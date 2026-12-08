@@ -1,0 +1,521 @@
+"use client";
+
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CopyPlus,
+  Download,
+  FileUp,
+  RotateCw,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { downloadBlob } from "@/lib/browser";
+import {
+  assemblePdfDocument,
+  generateSamplePdfFile,
+  inspectFilesForWorkbench,
+  type PageTile,
+  type SourceDocument,
+} from "@/lib/pdfTools";
+import type { ToolComponentProps } from "@/tools/types";
+
+export default function PdfWorkbench({
+  tool,
+  stagedInput,
+  onClearStagedInput,
+  onRecordFile,
+  notify,
+}: ToolComponentProps) {
+  const [docs, setDocs] = useState<SourceDocument[]>([]);
+  const [tiles, setTiles] = useState<PageTile[]>([]);
+  const [watermarkText, setWatermarkText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const handoffLoadedRef = useRef<string | null>(null);
+
+  const appendFiles = useCallback(
+    async (files: File[]) => {
+      if (files.length === 0) return;
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await inspectFilesForWorkbench(files);
+        setDocs((prev) => [...prev, ...res.docs]);
+        setTiles((prev) => [...prev, ...res.pages]);
+        for (const f of files) {
+          onRecordFile(f, tool.slug);
+        }
+        notify(
+          `Added ${res.pages.length} ${res.pages.length === 1 ? "page" : "pages"} locally`,
+          "success"
+        );
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : "Failed to parse PDF/image";
+        setError(msg);
+        notify(msg, "warn");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [notify, onRecordFile, tool.slug]
+  );
+
+  useEffect(() => {
+    if (stagedInput?.mode !== "file" || !stagedInput.file) return;
+    if (handoffLoadedRef.current === stagedInput.id) return;
+    const isSupported =
+      stagedInput.mime === "application/pdf" ||
+      stagedInput.mime.startsWith("image/") ||
+      /\.(pdf|png|jpe?g)$/i.test(stagedInput.name);
+    if (!isSupported) return;
+
+    handoffLoadedRef.current = stagedInput.id;
+    const file = stagedInput.file;
+    const timer = window.setTimeout(() => {
+      onClearStagedInput();
+      void appendFiles([file]);
+    }, 20);
+    return () => window.clearTimeout(timer);
+  }, [appendFiles, onClearStagedInput, stagedInput]);
+
+  const docsMap = useMemo(() => {
+    const map = new Map<string, SourceDocument>();
+    for (const d of docs) map.set(d.id, d);
+    return map;
+  }, [docs]);
+
+  const selectedCount = useMemo(
+    () => tiles.filter((t) => t.selected).length,
+    [tiles]
+  );
+
+  const handleGenerateSample = async () => {
+    setBusy(true);
+    try {
+      const samplePdf = await generateSamplePdfFile();
+      await appendFiles([samplePdf]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const moveTile = (idx: number, delta: -1 | 1) => {
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= tiles.length) return;
+    setTiles((prev) => {
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(nextIdx, 0, item);
+      return copy;
+    });
+  };
+
+  const rotateTile = (uid: string) => {
+    setTiles((prev) =>
+      prev.map((t) =>
+        t.uid === uid
+          ? { ...t, rotationDelta: (t.rotationDelta + 90) % 360 }
+          : t
+      )
+    );
+  };
+
+  const duplicateTile = (idx: number) => {
+    setTiles((prev) => {
+      const target = prev[idx];
+      if (!target) return prev;
+      const clone: PageTile = {
+        ...target,
+        uid: `${target.docId}-dup-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      };
+      const copy = [...prev];
+      copy.splice(idx + 1, 0, clone);
+      return copy;
+    });
+    notify("Duplicated page", "info");
+  };
+
+  const deleteTile = (uid: string) => {
+    setTiles((prev) => prev.filter((t) => t.uid !== uid));
+  };
+
+  const toggleSelect = (uid: string) => {
+    setTiles((prev) =>
+      prev.map((t) => (t.uid === uid ? { ...t, selected: !t.selected } : t))
+    );
+  };
+
+  const handleExportPdf = async (onlySelected: boolean) => {
+    const subset = onlySelected ? tiles.filter((t) => t.selected) : tiles;
+    if (subset.length === 0) {
+      notify("No pages selected to export", "warn");
+      return;
+    }
+    setBusy(true);
+    try {
+      const pdfBytes = await assemblePdfDocument(docsMap, subset, {
+        watermarkText,
+      });
+      const filename = onlySelected
+        ? "weiber-extracted.pdf"
+        : "weiber-assembled.pdf";
+      downloadBlob(
+        new Blob([pdfBytes.slice()], { type: "application/pdf" }),
+        filename
+      );
+      notify(`Exported ${filename} (${subset.length} pages)`, "success");
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "Failed to assemble PDF",
+        "warn"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="studio-card overflow-hidden rounded-3xl">
+      <input
+        ref={fileRef}
+        type="file"
+        multiple
+        accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+        className="sr-only"
+        onChange={(e) => {
+          const list = e.target.files ? Array.from(e.target.files) : [];
+          void appendFiles(list);
+          e.target.value = "";
+        }}
+      />
+
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => fileRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+          >
+            <FileUp className="size-3.5 text-[var(--accent)]" />
+            <span>Add PDF / Images</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void handleGenerateSample()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          >
+            <Sparkles className="size-3.5 text-[var(--amber)]" />
+            <span>Generate Sample PDF</span>
+          </button>
+
+          {tiles.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setTiles((prev) =>
+                    prev.map((t) => ({
+                      ...t,
+                      rotationDelta: (t.rotationDelta + 90) % 360,
+                    }))
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <RotateCw className="size-3.5" />
+                <span>Rotate All</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setDocs([]);
+                  setTiles([]);
+                  setError(null);
+                  onClearStagedInput();
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--rose)]"
+              >
+                <Trash2 className="size-3.5" />
+                <span>Clear</span>
+              </button>
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedCount > 0 && selectedCount < tiles.length && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleExportPdf(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent)]"
+            >
+              <Download className="size-3.5" />
+              <span>Export Selected ({selectedCount})</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            disabled={busy || tiles.length === 0}
+            onClick={() => void handleExportPdf(false)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
+          >
+            <Download className="size-3.5" />
+            <span>Export PDF ({tiles.length})</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Split */}
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsDragging(false);
+            const list = Array.from(e.dataTransfer.files);
+            void appendFiles(list);
+          }}
+          className={`min-h-[380px] border-b border-[var(--border-subtle)] p-5 sm:p-6 lg:border-b-0 lg:border-r ${
+            isDragging ? "bg-[var(--accent-soft)]" : ""
+          }`}
+        >
+          {error && (
+            <div className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--rose)]/40 bg-[var(--rose)]/10 p-3 text-xs text-[var(--rose)]">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {tiles.length === 0 ? (
+            <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/50 p-8 text-center">
+              <p className="text-base font-bold text-[var(--text-primary)]">
+                Drop PDFs or PNG/JPEG images to assemble
+              </p>
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
+                Merge multiple documents, reorder pages, rotate, duplicate, extract subsets, or stamp a watermark locally via pdf-lib.
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-contrast)]"
+                >
+                  <FileUp className="size-3.5" />
+                  Select PDF / Images
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleGenerateSample()}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <Sparkles className="size-3.5 text-[var(--amber)]" />
+                  Try 3-Page Sample PDF
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {tiles.map((tile, idx) => (
+                <div
+                  key={tile.uid}
+                  className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
+                    tile.selected
+                      ? "border-[var(--accent)]/60 bg-[var(--bg-elevated)]/60"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-70"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
+                        <input
+                          type="checkbox"
+                          checked={tile.selected}
+                          onChange={() => toggleSelect(tile.uid)}
+                          className="size-4 accent-[var(--accent)]"
+                        />
+                        <span>Page {idx + 1}</span>
+                      </label>
+                      {tile.rotationDelta !== 0 && (
+                        <span className="rounded bg-[var(--amber-soft)] px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[var(--amber)]">
+                          +{tile.rotationDelta}°
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-3 flex h-24 flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-center">
+                      <p className="w-full truncate font-[family-name:var(--font-mono)] text-[11px] font-medium text-[var(--text-primary)]">
+                        {tile.docName}
+                      </p>
+                      <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                        {tile.kind === "pdf"
+                          ? `Source p.${tile.sourcePageIndex + 1}`
+                          : "Embedded Image"}{" "}
+                        · {tile.widthPt}×{tile.heightPt} pt
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-1 border-t border-[var(--border-subtle)] pt-3">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveTile(idx, -1)}
+                        aria-label={`Move page ${idx + 1} left`}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35"
+                      >
+                        <ArrowLeft className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === tiles.length - 1}
+                        onClick={() => moveTile(idx, 1)}
+                        aria-label={`Move page ${idx + 1} right`}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35"
+                      >
+                        <ArrowRight className="size-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => rotateTile(tile.uid)}
+                        aria-label={`Rotate page ${idx + 1}`}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                      >
+                        <RotateCw className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => duplicateTile(idx)}
+                        aria-label={`Duplicate page ${idx + 1}`}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                      >
+                        <CopyPlus className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteTile(tile.uid)}
+                        aria-label={`Delete page ${idx + 1}`}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-muted)] hover:border-[var(--rose)] hover:text-[var(--rose)]"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right Rail: Document Stats & Watermark */}
+        <aside className="space-y-6 bg-[var(--bg-elevated)]/40 p-5">
+          <div>
+            <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Assembly Summary
+            </h2>
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+                <p className="text-[11px] text-[var(--text-muted)]">Source Docs</p>
+                <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
+                  {docs.length}
+                </p>
+              </div>
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
+                <p className="text-[11px] text-[var(--text-muted)]">Total Pages</p>
+                <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
+                  {tiles.length}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="pdf-watermark"
+              className="block font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+            >
+              Optional Watermark
+            </label>
+            <input
+              id="pdf-watermark"
+              type="text"
+              value={watermarkText}
+              onChange={(e) => setWatermarkText(e.target.value)}
+              placeholder="e.g. CONFIDENTIAL"
+              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+            />
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Stamped diagonally across all exported pages on export.
+            </p>
+          </div>
+
+          {tiles.length > 0 && (
+            <div className="space-y-2">
+              <p className="font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Quick Selection
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTiles((prev) => prev.map((t) => ({ ...t, selected: true })))
+                  }
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTiles((prev) =>
+                      prev.map((t) => ({ ...t, selected: false }))
+                    )
+                  }
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Clear Sel.
+                </button>
+              </div>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* Status Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">
+        <span className="font-medium text-[var(--accent)]">
+          {busy
+            ? "Processing PDF in memory…"
+            : `${tiles.length} pages ready (${selectedCount} selected)`}
+        </span>
+        <span className="text-[var(--text-muted)]">
+          Assembled locally via pdf-lib · 0 bytes uploaded
+        </span>
+      </div>
+    </div>
+  );
+}

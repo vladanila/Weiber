@@ -1,0 +1,644 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Compass,
+  Cpu,
+  Grid,
+  Home,
+  Info,
+  Moon,
+  Search,
+  Settings,
+  Shield,
+  Star,
+  Sun,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useApp } from "@/components/AppContext";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { StudioLink } from "@/components/StudioLink";
+import {
+  CATEGORIES,
+  TOOLS,
+  formatBytes,
+  getCategoryById,
+  getToolsByCategory,
+  type CategoryId,
+} from "@/data/catalog";
+
+function WeiberMark() {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      className="size-7 shrink-0"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        width="28"
+        height="28"
+        rx="7"
+        fill="var(--bg-elevated)"
+        stroke="var(--border-strong)"
+      />
+      <rect x="5" y="5" width="7.5" height="7.5" rx="2" fill="var(--accent)" />
+      <rect x="15.5" y="5" width="7.5" height="7.5" rx="3.75" fill="var(--amber)" />
+      <rect x="5" y="15.5" width="7.5" height="7.5" rx="3.75" fill="var(--sky)" />
+      <rect x="15.5" y="15.5" width="7.5" height="7.5" rx="2" fill="var(--text-primary)" />
+    </svg>
+  );
+}
+
+export function StudioShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const {
+    prefs,
+    resolvedTheme,
+    toggleTheme,
+    searchOpen,
+    setSearchOpen,
+    toasts,
+    dismissToast,
+    stagedInput,
+  } = useApp();
+
+  const [exploreOpen, setExploreOpen] = useState(false);
+  const [localOpen, setLocalOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState<CategoryId | "all">("all");
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const exploreRef = useRef<HTMLDivElement | null>(null);
+  const localRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const timer = window.setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 20);
+    return () => window.clearTimeout(timer);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (exploreRef.current && !exploreRef.current.contains(target)) {
+        setExploreOpen(false);
+      }
+      if (localRef.current && !localRef.current.contains(target)) {
+        setLocalOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setExploreOpen(false);
+        setLocalOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [setSearchOpen]);
+
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return TOOLS.filter((tool) => {
+      if (activeCategory !== "all" && tool.categoryId !== activeCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        tool.name.toLowerCase().includes(q) ||
+        tool.tagline.toLowerCase().includes(q) ||
+        tool.tags.some((tag) => tag.includes(q)) ||
+        tool.categoryId.includes(q)
+      );
+    }).slice(0, 14);
+  }, [query, activeCategory]);
+
+  const handleCloseSearch = () => {
+    setSearchOpen(false);
+    setQuery("");
+    setActiveCategory("all");
+    setSelectedIndex(0);
+  };
+
+  const handleSelectTool = (slug: string) => {
+    handleCloseSearch();
+    router.push(`/tools/${slug}/`);
+  };
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (searchResults.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev + 1) % searchResults.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelectedIndex(
+        (prev) => (prev - 1 + searchResults.length) % searchResults.length
+      );
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const target = searchResults[selectedIndex] ?? searchResults[0];
+      if (target) handleSelectTool(target.slug);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] studio-grid-bg">
+      {/* Top Studio Bar */}
+      <header className="sticky top-0 z-40 glass-bar">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Left: Brand + Explore Mega Popover */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <StudioLink
+              href="/"
+              className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-[var(--bg-elevated)]"
+            >
+              <WeiberMark />
+              <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--text-primary)]">
+                weiber
+              </span>
+            </StudioLink>
+
+            <div className="relative hidden md:block" ref={exploreRef}>
+              <button
+                type="button"
+                onClick={() => setExploreOpen((prev) => !prev)}
+                aria-expanded={exploreOpen}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              >
+                <Compass className="size-4 text-[var(--accent)]" />
+                <span>Explore</span>
+                <ChevronDown
+                  className={`size-3.5 transition-transform ${
+                    exploreOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {exploreOpen && (
+                <div className="glass-floating anim-spotlight absolute left-0 top-full mt-2 w-[640px] rounded-2xl p-4">
+                  <div className="mb-3 flex items-center justify-between px-1">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                      {CATEGORIES.length} Categories · {TOOLS.length} Tools
+                    </span>
+                    <StudioLink
+                      href="/recent/"
+                      onClick={() => setExploreOpen(false)}
+                      className="flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
+                    >
+                      <Clock className="size-3.5" />
+                      Recent ({prefs.recentTools.length})
+                    </StudioLink>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {CATEGORIES.map((cat) => {
+                      const count = getToolsByCategory(cat.id).length;
+                      return (
+                        <StudioLink
+                          key={cat.id}
+                          href={`/categories/${cat.id}/`}
+                          onClick={() => setExploreOpen(false)}
+                          className="group flex items-center gap-3 rounded-xl border border-transparent p-2.5 transition hover:border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)]"
+                        >
+                          <div
+                            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                            style={{ color: cat.accentVar }}
+                          >
+                            <CategoryIcon categoryId={cat.id} className="size-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                                {cat.name}
+                              </span>
+                              <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--text-muted)]">
+                                {count}
+                              </span>
+                            </div>
+                            <p className="truncate text-xs text-[var(--text-muted)]">
+                              {cat.tagline}
+                            </p>
+                          </div>
+                        </StudioLink>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Center: Spotlight Trigger */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="hidden max-w-md flex-1 items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)] sm:flex"
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Search className="size-4 shrink-0 text-[var(--accent)]" />
+              <span className="truncate">
+                Jump to a tool, format, or category…
+              </span>
+            </span>
+            <kbd className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-secondary)]">
+              Ctrl K
+            </kbd>
+          </button>
+
+          {/* Right: Local Engine Popover, Recent, Theme, Settings */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Open command search"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] sm:hidden"
+            >
+              <Search className="size-4" />
+            </button>
+
+            <div className="relative" ref={localRef}>
+              <button
+                type="button"
+                onClick={() => setLocalOpen((prev) => !prev)}
+                aria-expanded={localOpen}
+                className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--accent)] transition hover:border-[var(--accent)]"
+              >
+                <span className="size-2 rounded-full bg-[var(--accent)]" />
+                <span>Offline</span>
+              </button>
+
+              {localOpen && (
+                <div className="glass-floating anim-spotlight absolute right-0 top-full mt-2 w-72 rounded-2xl p-4">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                    <Shield className="size-4 text-[var(--accent)]" />
+                    <span>Zero-Upload Architecture</span>
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    Weiber is a client-only static studio. Tools run via Web Workers, Canvas, Web Crypto, and Browser APIs inside this browser tab.
+                  </p>
+                  <div className="mt-3 space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[var(--text-muted)]">Server uploads</span>
+                      <span className="font-[family-name:var(--font-mono)] font-semibold text-[var(--accent)]">
+                        0 bytes
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[var(--text-muted)]">Handoff buffer</span>
+                      <span className="font-[family-name:var(--font-mono)] text-[var(--text-primary)]">
+                        {stagedInput ? formatBytes(stagedInput.size) : "Empty"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[var(--text-muted)]">Pinned favorites</span>
+                      <span className="font-[family-name:var(--font-mono)] text-[var(--text-primary)]">
+                        {prefs.favorites.length}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between text-xs">
+                    <StudioLink
+                      href="/privacy/"
+                      onClick={() => setLocalOpen(false)}
+                      className="font-medium text-[var(--accent)] hover:underline"
+                    >
+                      Inspect browser capabilities →
+                    </StudioLink>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <StudioLink
+              href="/recent/"
+              aria-label="Recent tools"
+              className={`hidden size-9 items-center justify-center rounded-lg border transition sm:flex ${
+                pathname === "/recent/"
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Clock className="size-4" />
+            </StudioLink>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                resolvedTheme === "dark"
+                  ? "Switch to light theme"
+                  : "Switch to dark theme"
+              }
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            >
+              {resolvedTheme === "dark" ? (
+                <Sun className="size-4 text-[var(--amber)]" />
+              ) : (
+                <Moon className="size-4 text-[var(--indigo)]" />
+              )}
+            </button>
+
+            <StudioLink
+              href="/settings/"
+              aria-label="Settings"
+              className={`flex size-9 items-center justify-center rounded-lg border transition ${
+                pathname === "/settings/"
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Settings className="size-4" />
+            </StudioLink>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Page Content */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
+        {children}
+      </main>
+
+      {/* Minimalist Studio Footer */}
+      <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/70">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-center gap-3">
+            <WeiberMark />
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Weiber
+              </p>
+              <p className="text-xs text-[var(--text-muted)]">
+                Browser utility studio · Static export · Zero uploads
+              </p>
+            </div>
+          </div>
+          <nav
+            aria-label="Footer navigation"
+            className="flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--text-secondary)]"
+          >
+            <StudioLink href="/" className="hover:text-[var(--text-primary)]">
+              Studio Cover
+            </StudioLink>
+            <StudioLink href="/recent/" className="hover:text-[var(--text-primary)]">
+              Recent
+            </StudioLink>
+            <StudioLink href="/privacy/" className="hover:text-[var(--text-primary)]">
+              Privacy & Capabilities
+            </StudioLink>
+            <StudioLink href="/settings/" className="hover:text-[var(--text-primary)]">
+              Settings
+            </StudioLink>
+          </nav>
+        </div>
+      </footer>
+
+      {/* Mobile Floating Bottom Dock */}
+      <nav
+        aria-label="Mobile dock"
+        className="fixed inset-x-4 bottom-4 z-40 flex items-center justify-around rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-glass)] p-2 shadow-lg backdrop-blur-md md:hidden"
+      >
+        <StudioLink
+          href="/"
+          className={`flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium ${
+            pathname === "/"
+              ? "text-[var(--accent)]"
+              : "text-[var(--text-secondary)]"
+          }`}
+        >
+          <Home className="size-4" />
+          <span>Cover</span>
+        </StudioLink>
+        <StudioLink
+          href="/categories/images/"
+          className={`flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium ${
+            pathname.startsWith("/categories")
+              ? "text-[var(--accent)]"
+              : "text-[var(--text-secondary)]"
+          }`}
+        >
+          <Grid className="size-4" />
+          <span>Browse</span>
+        </StudioLink>
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          className="flex size-10 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] shadow-sm"
+          aria-label="Search tools"
+        >
+          <Search className="size-4" />
+        </button>
+        <StudioLink
+          href="/privacy/"
+          className={`flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium ${
+            pathname === "/privacy/"
+              ? "text-[var(--accent)]"
+              : "text-[var(--text-secondary)]"
+          }`}
+        >
+          <Cpu className="size-4" />
+          <span>Privacy</span>
+        </StudioLink>
+        <StudioLink
+          href="/settings/"
+          className={`flex flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] font-medium ${
+            pathname === "/settings/"
+              ? "text-[var(--accent)]"
+              : "text-[var(--text-secondary)]"
+          }`}
+        >
+          <Settings className="size-4" />
+          <span>Settings</span>
+        </StudioLink>
+      </nav>
+
+      {/* Toast Stack */}
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed bottom-20 right-4 z-50 flex flex-col items-end gap-2 md:bottom-5"
+      >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className="glass-floating anim-spotlight pointer-events-auto flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
+          >
+            {toast.tone === "success" ? (
+              <CheckCircle2 className="size-4 shrink-0 text-[var(--accent)]" />
+            ) : toast.tone === "warn" ? (
+              <AlertTriangle className="size-4 shrink-0 text-[var(--amber)]" />
+            ) : (
+              <Info className="size-4 shrink-0 text-[var(--sky)]" />
+            )}
+            <span>{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => dismissToast(toast.id)}
+              aria-label="Dismiss notification"
+              className="rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {/* Spotlight Search Dialog (Ctrl+K or /) */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 px-4 pt-16 backdrop-blur-xs sm:pt-24"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) handleCloseSearch();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Spotlight tool search"
+            className="glass-floating anim-spotlight w-full max-w-2xl overflow-hidden rounded-2xl"
+          >
+            <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">
+              <Search className="size-5 shrink-0 text-[var(--accent)]" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSelectedIndex(0);
+                }}
+                onKeyDown={handleSearchKeyDown}
+                placeholder={`Search ${TOOLS.length} tools, file types, or engines…`}
+                className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleCloseSearch}
+                aria-label="Close search"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {/* Category filter strip */}
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveCategory("all");
+                  setSelectedIndex(0);
+                }}
+                className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition ${
+                  activeCategory === "all"
+                    ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
+                    : "bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                All ({TOOLS.length})
+              </button>
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(cat.id);
+                    setSelectedIndex(0);
+                  }}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition ${
+                    activeCategory === cat.id
+                      ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
+                      : "bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+
+            {/* Results */}
+            <div className="max-h-96 overflow-y-auto p-2">
+              {searchResults.length === 0 ? (
+                <div className="py-12 text-center text-sm text-[var(--text-muted)]">
+                  No tools matched &ldquo;{query}&rdquo;.
+                </div>
+              ) : (
+                <ul className="space-y-1">
+                  {searchResults.map((tool, index) => {
+                    const cat = getCategoryById(tool.categoryId);
+                    const isPinned = prefs.favorites.includes(tool.slug);
+                    const isActive = index === selectedIndex;
+                    return (
+                      <li key={tool.slug}>
+                        <button
+                          type="button"
+                          onMouseEnter={() => setSelectedIndex(index)}
+                          onClick={() => handleSelectTool(tool.slug)}
+                          className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition ${
+                            isActive
+                              ? "bg-[var(--accent-soft)] text-[var(--text-primary)]"
+                              : "hover:bg-[var(--bg-elevated)]"
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div
+                              className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+                              style={{ color: cat?.accentVar ?? "var(--accent)" }}
+                            >
+                              <CategoryIcon
+                                categoryId={tool.categoryId}
+                                className="size-4"
+                              />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                                  {tool.name}
+                                </span>
+                                {isPinned && (
+                                  <Star className="size-3 fill-[var(--amber)] text-[var(--amber)]" />
+                                )}
+                              </div>
+                              <p className="truncate text-xs text-[var(--text-muted)]">
+                                {tool.tagline}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span className="hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-muted)] sm:inline-block">
+                              {tool.engineTarget}
+                            </span>
+                            <ArrowRight className="size-3.5 text-[var(--text-muted)]" />
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-4 py-2 text-[11px] text-[var(--text-muted)]">
+              <span>↑↓ navigate · Enter open · / or Ctrl+K search</span>
+              <span>Esc close</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

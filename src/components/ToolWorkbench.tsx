@@ -1,0 +1,176 @@
+"use client";
+
+import { ArrowRight, ChevronRight, Copy, Cpu, Star } from "lucide-react";
+import { Suspense, useEffect } from "react";
+import { useApp } from "@/components/AppContext";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { StudioLink } from "@/components/StudioLink";
+import type { CategoryMeta, ToolEntry } from "@/data/catalog";
+import { copyToClipboard } from "@/lib/browser";
+import { TOOL_REGISTRY } from "@/tools/registry";
+
+interface ToolWorkbenchProps {
+  tool: ToolEntry;
+  category: CategoryMeta;
+  relatedTools: ToolEntry[];
+}
+
+export function ToolWorkbench({
+  tool,
+  category,
+  relatedTools,
+}: ToolWorkbenchProps) {
+  const {
+    prefs,
+    toggleFavorite,
+    recordToolVisit,
+    stagedInput,
+    recordRecentFile,
+    clearStagedInput,
+    notify,
+  } = useApp();
+
+  useEffect(() => {
+    recordToolVisit(tool.slug);
+  }, [tool.slug, recordToolVisit]);
+
+  const isFav = prefs.favorites.includes(tool.slug);
+  const RegisteredTool = TOOL_REGISTRY[tool.slug];
+
+  const handleCopySlug = async () => {
+    const ok = await copyToClipboard(tool.slug);
+    notify(
+      ok ? `Copied "${tool.slug}"` : "Clipboard unavailable",
+      ok ? "success" : "warn"
+    );
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Workbench Header Bar */}
+      <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]"
+          >
+            <StudioLink href="/" className="hover:text-[var(--text-primary)]">
+              Studio
+            </StudioLink>
+            <ChevronRight className="size-3.5" />
+            <StudioLink
+              href={`/categories/${category.id}/`}
+              className="hover:text-[var(--text-primary)]"
+            >
+              {category.name}
+            </StudioLink>
+            <ChevronRight className="size-3.5" />
+            <span className="font-medium text-[var(--text-primary)]">
+              {tool.name}
+            </span>
+          </nav>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <div
+              className="flex size-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+              style={{ color: category.accentVar }}
+            >
+              <CategoryIcon categoryId={category.id} className="size-5" />
+            </div>
+            <div>
+              <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+                {tool.name}
+              </h1>
+              <p className="text-sm text-[var(--text-secondary)]">
+                {tool.description}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCopySlug}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          >
+            <Copy className="size-3.5" />
+            <span>{tool.slug}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleFavorite(tool.slug)}
+            aria-pressed={isFav}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              isFav
+                ? "border-[var(--amber)] bg-[var(--amber-soft)] text-[var(--amber)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+            }`}
+          >
+            <Star
+              className={`size-3.5 ${isFav ? "fill-[var(--amber)]" : ""}`}
+            />
+            <span>{isFav ? "Pinned" : "Pin tool"}</span>
+          </button>
+
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[var(--text-secondary)]">
+            <Cpu className="size-3.5 text-[var(--accent)]" />
+            {tool.engineTarget}
+          </span>
+        </div>
+      </div>
+
+      {RegisteredTool ? (
+        <Suspense
+          fallback={
+            <div className="studio-card flex min-h-[320px] items-center justify-center rounded-3xl p-8 text-sm text-[var(--text-muted)]">
+              Loading {tool.name} module…
+            </div>
+          }
+        >
+          <RegisteredTool
+            tool={tool}
+            category={category}
+            stagedInput={stagedInput}
+            onClearStagedInput={clearStagedInput}
+            onRecordFile={recordRecentFile}
+            notify={notify}
+          />
+        </Suspense>
+      ) : (
+        <div className="studio-card rounded-3xl p-8 text-center text-sm text-[var(--text-muted)]">
+          Workbench module &ldquo;{tool.slug}&rdquo; is unavailable in this build.
+        </div>
+      )}
+
+      {/* Related Tools */}
+      {relatedTools.length > 0 && (
+        <section className="space-y-3 pt-2">
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--text-primary)]">
+            More in {category.name}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {relatedTools.map((rel) => (
+              <StudioLink
+                key={rel.slug}
+                href={`/tools/${rel.slug}/`}
+                className="studio-card group flex items-center justify-between gap-3 rounded-2xl p-4 transition hover:border-[var(--border-strong)]"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)]">
+                    {rel.name}
+                  </p>
+                  <p className="truncate text-xs text-[var(--text-muted)]">
+                    {rel.tagline}
+                  </p>
+                </div>
+                <ArrowRight className="size-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--accent)]" />
+              </StudioLink>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
