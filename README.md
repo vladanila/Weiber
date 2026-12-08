@@ -15,14 +15,21 @@ Weiber is a privacy-focused, static Next.js studio where **22 client-side tools*
 - **Archives & Files**: Archive Studio (`zip-studio`), QR & Barcode Studio (`qr-studio`)
 - **Calculators & Units**: Unit Matrix (`unit-converter`)
 
+## Live Deployment
+
+Hosted live on **Cloudflare Workers Static Assets** via [`cloudflare.config.ts`](./cloudflare.config.ts):
+
+- **Production URL**: https://weiber.geetarthasarma1.workers.dev
+
 ## Scripts
 
 ```bash
-npm run dev    # Start local Next.js dev server
-npm run lint   # Run ESLint across src/
-npm run build  # Build static export into out/
+npm run dev     # Start local Next.js dev server
+npm run lint    # Run ESLint across src/
+npm run build   # Build static export into out/
+npm run deploy  # Build static export and deploy to Cloudflare Workers
 ```
 
 ## Static Hosting Note
 
-The production build outputs a purely static site into `out/` (`output: "export"`). Ensure static file servers map `.mjs` files (including `out/pdf/pdf.worker.min.mjs`) to `application/javascript`.
+The production build outputs a purely static site into `out/` (`output: "export"`). Cloudflare Workers Static Assets (`cloudflare.config.ts`) serves directory trailing slashes (`auto-trailing-slash`), the custom `out/404.html` page (`404-page`), and `.mjs` worker modules (including `out/pdf/pdf.worker.min.mjs`) with the proper `application/javascript` MIME type.
