@@ -20,6 +20,7 @@ import {
 } from "@/lib/audioTools";
 import { downloadBlob } from "@/lib/browser";
 import { useObjectUrl } from "@/lib/useObjectUrl";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import type { ToolComponentProps } from "@/tools/types";
 
 export default function AudioMerger({
@@ -230,6 +231,13 @@ export default function AudioMerger({
                     Merged Preview · {formatDuration(merged.durationSeconds)} · {merged.sampleRate} Hz
                   </p>
                   <audio controls src={previewUrl} className="w-full" />
+                  {merged && (
+                    <ToolChainBar
+                      file={new File([merged.blob], "weiber-merged.wav", { type: "audio/wav" })}
+                      currentSlug="audio-merge"
+                      targetSlugs={["audio-speed", "audio-convert", "audio-trimmer", "audio-inspector"]}
+                    />
+                  )}
                 </div>
               )}
             </div>

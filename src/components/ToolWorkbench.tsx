@@ -1,7 +1,15 @@
 "use client";
 
-import { ArrowRight, ChevronRight, Copy, Cpu, Star } from "lucide-react";
-import { Suspense, useEffect } from "react";
+import {
+  ArrowRight,
+  ChevronRight,
+  Copy,
+  Cpu,
+  Maximize2,
+  Minimize2,
+  Star,
+} from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
@@ -30,9 +38,20 @@ export function ToolWorkbench({
     notify,
   } = useApp();
 
+  const [focusMode, setFocusMode] = useState(false);
+
   useEffect(() => {
     recordToolVisit(tool.slug);
   }, [tool.slug, recordToolVisit]);
+
+  useEffect(() => {
+    if (!focusMode) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFocusMode(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [focusMode]);
 
   const isFav = prefs.favorites.includes(tool.slug);
   const RegisteredTool = TOOL_REGISTRY[tool.slug];
@@ -46,7 +65,13 @@ export function ToolWorkbench({
   };
 
   return (
-    <div className="space-y-8">
+    <div
+      className={
+        focusMode
+          ? "fixed inset-0 z-40 overflow-y-auto bg-[var(--bg-canvas)] p-4 sm:p-6 space-y-6"
+          : "space-y-8"
+      }
+    >
       {/* Workbench Header Bar */}
       <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
@@ -89,6 +114,25 @@ export function ToolWorkbench({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFocusMode((prev) => !prev)}
+            aria-pressed={focusMode}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+          >
+            {focusMode ? (
+              <>
+                <Minimize2 className="size-3.5" />
+                <span>Exit focus</span>
+              </>
+            ) : (
+              <>
+                <Maximize2 className="size-3.5" />
+                <span>Expand</span>
+              </>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={handleCopySlug}

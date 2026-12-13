@@ -12,6 +12,7 @@ import {
   Grid,
   Home,
   Info,
+  Keyboard,
   Menu,
   Monitor,
   Moon,
@@ -54,6 +55,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const [exploreOpen, setExploreOpen] = useState(false);
   const [localOpen, setLocalOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryId | "all">("all");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -85,7 +87,22 @@ export function StudioShell({ children }: { children: ReactNode }) {
         setExploreOpen(false);
         setLocalOpen(false);
         setMobileDrawerOpen(false);
+        setShortcutsOpen(false);
         setSearchOpen(false);
+        return;
+      }
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        if (
+          tag !== "input" &&
+          tag !== "textarea" &&
+          tag !== "select" &&
+          !target?.isContentEditable
+        ) {
+          e.preventDefault();
+          setShortcutsOpen((prev) => !prev);
+        }
       }
     };
     document.addEventListener("mousedown", onPointerDown);
@@ -345,6 +362,16 @@ export function StudioShell({ children }: { children: ReactNode }) {
             >
               <Clock className="size-4" />
             </StudioLink>
+
+            <button
+              type="button"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts (?)"
+              className="hidden size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:flex"
+            >
+              <Keyboard className="size-4" />
+            </button>
 
             <div
               role="group"
@@ -700,6 +727,58 @@ export function StudioShell({ children }: { children: ReactNode }) {
               </StudioLink>
             </div>
           </aside>
+        </div>
+      )}
+
+      {/* Keyboard Shortcuts Modal (?) */}
+      {shortcutsOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-xs"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShortcutsOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Keyboard shortcuts"
+            className="glass-floating anim-spotlight w-full max-w-md rounded-2xl p-5"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Keyboard className="size-4 text-[var(--accent)]" />
+                <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-[var(--text-primary)]">
+                  Keyboard Shortcuts
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(false)}
+                aria-label="Close shortcuts"
+                className="flex size-7 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+            <div className="space-y-2 text-xs">
+              {[
+                { keys: "Ctrl + K  or  /", desc: "Open Spotlight tool search" },
+                { keys: "Ctrl + V", desc: "Quick-drop clipboard file or text on Home" },
+                { keys: "?", desc: "Toggle this keyboard shortcuts sheet" },
+                { keys: "Esc", desc: "Close dialogs, drawers, or Exit focus mode" },
+              ].map((row) => (
+                <div
+                  key={row.keys}
+                  className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
+                >
+                  <span className="text-[var(--text-secondary)]">{row.desc}</span>
+                  <kbd className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[var(--text-primary)]">
+                    {row.keys}
+                  </kbd>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { downloadBlob } from "@/lib/browser";
 import {
   IMAGE_FORMAT_OPTIONS,
@@ -310,6 +311,29 @@ export default function ImageCompressor({
                   label="Compressed image preview"
                 />
               </div>
+
+              {encoded && sourceFile && (
+                <div className="sm:col-span-2">
+                  <ToolChainBar
+                    file={
+                      new File(
+                        [encoded.blob],
+                        `${sourceFile.name.replace(/\.[^.]+$/, "") || "image"}-compressed.${
+                          IMAGE_FORMAT_OPTIONS.find((f) => f.mime === format)?.ext ?? "webp"
+                        }`,
+                        { type: encoded.blob.type }
+                      )
+                    }
+                    currentSlug="image-compress"
+                    targetSlugs={[
+                      "image-resize",
+                      "image-watermark",
+                      "image-crop",
+                      "images-to-pdf",
+                    ]}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>
