@@ -39,7 +39,9 @@ export type InputKind =
 
 export interface CategoryMeta {
   id: CategoryId;
+  indexLabel: string;
   name: string;
+  shortLabel: string;
   group: CategoryGroup;
   tagline: string;
   description: string;
@@ -57,13 +59,17 @@ export interface ToolEntry {
   accepts: InputKind[];
   tags: string[];
   featured?: boolean;
+  popular?: boolean;
+  formatBadge?: string;
   capabilities: string[];
 }
 
 export const CATEGORIES: CategoryMeta[] = [
   {
     id: "images",
+    indexLabel: "01",
     name: "Images",
+    shortLabel: "Images",
     group: "Media & Design",
     tagline: "Edit, compress & convert",
     description:
@@ -73,7 +79,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "pdf",
+    indexLabel: "02",
     name: "PDF & Docs",
+    shortLabel: "PDF",
     group: "Documents & Data",
     tagline: "Assemble, redact & render",
     description:
@@ -83,7 +91,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "data",
+    indexLabel: "03",
     name: "Data & Tables",
+    shortLabel: "Data",
     group: "Documents & Data",
     tagline: "Inspect, clean & transform",
     description:
@@ -93,7 +103,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "developer",
+    indexLabel: "04",
     name: "Developer",
+    shortLabel: "Dev",
     group: "Dev & Security",
     tagline: "Debug, diff & decode",
     description:
@@ -103,7 +115,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "text",
+    indexLabel: "05",
     name: "Text & Writing",
+    shortLabel: "Writing",
     group: "Documents & Data",
     tagline: "Draft, sanitize & preview",
     description:
@@ -113,7 +127,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "design",
+    indexLabel: "06",
     name: "Design & SVG",
+    shortLabel: "Design",
     group: "Media & Design",
     tagline: "Gradients & high-res PNGs",
     description:
@@ -123,7 +139,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "media",
+    indexLabel: "07",
     name: "Audio & Video",
+    shortLabel: "Media",
     group: "Media & Design",
     tagline: "Inspect, clip & extract",
     description:
@@ -133,7 +151,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "security",
+    indexLabel: "08",
     name: "Security & Crypto",
+    shortLabel: "Security",
     group: "Dev & Security",
     tagline: "Hash & verify checksums",
     description:
@@ -143,7 +163,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "files",
+    indexLabel: "09",
     name: "Archives & Files",
+    shortLabel: "Files",
     group: "Core Utilities",
     tagline: "Pack, extract & encode QR",
     description:
@@ -153,7 +175,9 @@ export const CATEGORIES: CategoryMeta[] = [
   },
   {
     id: "utilities",
+    indexLabel: "10",
     name: "Calculators & Units",
+    shortLabel: "Units",
     group: "Core Utilities",
     tagline: "Convert, scale & measure",
     description:
@@ -176,6 +200,8 @@ export const TOOLS: ToolEntry[] = [
     accepts: ["image"],
     tags: ["crop", "filter", "resize", "png", "jpeg", "webp"],
     featured: true,
+    popular: true,
+    formatBadge: "Image",
     capabilities: ["Aspect Ratio", "Exposure & Contrast", "Caption Stamp", "Export Format"],
   },
   {
@@ -189,6 +215,8 @@ export const TOOLS: ToolEntry[] = [
     accepts: ["image"],
     tags: ["compress", "optimize", "webp", "avif", "size"],
     featured: true,
+    popular: true,
+    formatBadge: "Image",
     capabilities: ["Target Format", "Quality (1-100)", "Strip EXIF", "Max Width"],
   },
   {
@@ -201,6 +229,7 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Canvas / OffscreenCanvas",
     accepts: ["image", "svg"],
     tags: ["convert", "png", "webp", "svg", "batch"],
+    formatBadge: "SVG / PNG",
     capabilities: ["Output Codec", "Background Fill", "Scale Factor"],
   },
   {
@@ -215,6 +244,99 @@ export const TOOLS: ToolEntry[] = [
     tags: ["mockup", "screenshot", "padding", "shadow"],
     capabilities: ["Canvas Ratio", "Corner Radius", "Shadow Depth", "Backdrop Preset"],
   },
+  {
+    slug: "contact-sheet",
+    name: "Contact Sheet",
+    categoryId: "images",
+    tagline: "Lay out many images in a grid",
+    description:
+      "Arrange multiple photos into a clean captioned grid with custom columns and export PNG or PDF.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["contact", "sheet", "grid", "collage", "thumbnails"],
+    featured: true,
+    formatBadge: "Image",
+    capabilities: ["Column Grid", "Tile Aspect", "Filename Labels", "PNG & PDF Export"],
+  },
+  {
+    slug: "batch-image",
+    name: "Batch Image Processor",
+    categoryId: "images",
+    tagline: "Resize, convert & compress to ZIP",
+    description:
+      "Process dozens of PNG, JPEG, or WebP images simultaneously, strip EXIF, and download as ZIP.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["batch", "resize", "compress", "webp", "zip"],
+    popular: true,
+    formatBadge: "ZIP archive",
+    capabilities: ["Max Width", "Format Transcode", "Quality Scale", "ZIP Bundle"],
+  },
+  {
+    slug: "image-resize",
+    name: "Resize Image",
+    categoryId: "images",
+    tagline: "Scale exact pixel width & height",
+    description:
+      "Resize images to exact pixel dimensions or percentage presets with locked aspect ratio.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["resize", "dimensions", "pixels", "scale"],
+    formatBadge: "Image",
+    capabilities: ["Exact Pixels", "Aspect Lock", "Scale %", "Output Codec"],
+  },
+  {
+    slug: "image-crop",
+    name: "Crop & Rotate Image",
+    categoryId: "images",
+    tagline: "Aspect crop, 90° rotate & flip",
+    description:
+      "Trim photos to 16:9, 4:3, 1:1, or 9:16 presets, rotate, and mirror horizontally or vertically.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["crop", "rotate", "flip", "aspect"],
+    formatBadge: "Image",
+    capabilities: ["Aspect Ratio", "90° Rotate", "Flip Axis", "Clean Export"],
+  },
+  {
+    slug: "image-redact",
+    name: "Pixelate & Blur",
+    categoryId: "images",
+    tagline: "Mask sensitive regions locally",
+    description:
+      "Drag pixelate or Gaussian blur boxes over faces, keys, or private text before sharing.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["pixelate", "blur", "censor", "redact", "privacy"],
+    formatBadge: "Image",
+    capabilities: ["Mosaic Mode", "Blur Effect", "Block Strength", "EXIF Scrubbed"],
+  },
+  {
+    slug: "image-watermark",
+    name: "Image Watermark",
+    categoryId: "images",
+    tagline: "Stamp tiled or corner text",
+    description:
+      "Overlay diagonal tiled patterns or subtle corner text stamps cleanly in-browser.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["watermark", "stamp", "copyright", "brand"],
+    formatBadge: "Image",
+    capabilities: ["Tiled / Corner", "Opacity Control", "Scale & Color"],
+  },
+  {
+    slug: "image-color-picker",
+    name: "Image Color Picker",
+    categoryId: "images",
+    tagline: "Sample pixels & extract palettes",
+    description:
+      "Click any pixel to copy exact HEX, RGB, and HSL codes plus automatic dominant image colors.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["color", "eyedropper", "palette", "hex", "rgb"],
+    formatBadge: "HEX / RGB",
+    capabilities: ["Pixel Sampler", "Dominant Palette", "Swatch History", "CSS Vars"],
+  },
 
   // PDF
   {
@@ -223,12 +345,29 @@ export const TOOLS: ToolEntry[] = [
     categoryId: "pdf",
     tagline: "Merge, split, reorder & annotate",
     description:
-      "Multi-document page grid to reorganize, rotate, merge, and export PDFs client-side.",
+      "Multi-document page grid to reorganize, rotate, merge, reverse, and export PDFs client-side.",
     engineTarget: "Web Worker",
     accepts: ["pdf", "image"],
     tags: ["pdf", "merge", "split", "rotate", "pages"],
     featured: true,
-    capabilities: ["Page Selection", "Rotation Step", "Merge Order", "Output Mode"],
+    popular: true,
+    formatBadge: "PDF",
+    capabilities: ["Page Selection", "Rotation Step", "Merge Order", "Watermark"],
+  },
+  {
+    slug: "pdf-sign",
+    name: "Sign PDF",
+    categoryId: "pdf",
+    tagline: "Draw, type & place signatures",
+    description:
+      "Create a drawn, typed, or image signature and stamp it precisely onto any PDF page locally.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf", "image"],
+    tags: ["pdf", "sign", "signature", "stamp", "contract"],
+    featured: true,
+    popular: true,
+    formatBadge: "PDF",
+    capabilities: ["Draw Ink Pad", "Typed Script", "PNG Stamp", "Scale & Placement"],
   },
   {
     slug: "pdf-compress",
@@ -240,7 +379,143 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Web Worker",
     accepts: ["pdf"],
     tags: ["pdf", "compress", "shrink", "dpi"],
+    featured: true,
+    popular: true,
+    formatBadge: "PDF",
     capabilities: ["Compression Preset", "Target DPI", "Grayscale Mode"],
+  },
+  {
+    slug: "pdf-viewer",
+    name: "PDF Viewer",
+    categoryId: "pdf",
+    tagline: "Read, zoom & search PDFs",
+    description:
+      "Fast, private local PDF reader with zoom controls, page navigation, and full-text search.",
+    engineTarget: "Browser Native",
+    accepts: ["pdf"],
+    tags: ["pdf", "view", "reader", "search", "zoom"],
+    formatBadge: "PDF",
+    capabilities: ["Zoom (75–200%)", "Text Search", "Page List", "Page Text Drawer"],
+  },
+  {
+    slug: "pdf-split",
+    name: "Split PDF",
+    categoryId: "pdf",
+    tagline: "Split by ranges or pages to ZIP",
+    description:
+      "Divide a PDF by custom page ranges, every N pages, or individual sheets into downloadable ZIP files.",
+    engineTarget: "Web Worker",
+    accepts: ["pdf"],
+    tags: ["pdf", "split", "range", "zip", "pages"],
+    popular: true,
+    formatBadge: "ZIP archive",
+    capabilities: ["Every Page", "Every N Pages", "Custom Ranges", "ZIP Export"],
+  },
+  {
+    slug: "merge-pdf",
+    name: "Merge PDF",
+    categoryId: "pdf",
+    tagline: "Combine multiple PDFs cleanly",
+    description:
+      "Append multiple PDF documents, organize page order, and combine them into one file offline.",
+    engineTarget: "Web Worker",
+    accepts: ["pdf"],
+    tags: ["pdf", "merge", "combine", "join"],
+    popular: true,
+    formatBadge: "PDF",
+    capabilities: ["Multi-File Drop", "Page Reorder", "Clean Export"],
+  },
+  {
+    slug: "images-to-pdf",
+    name: "Images to PDF",
+    categoryId: "pdf",
+    tagline: "Convert PNG & JPEG into PDF",
+    description:
+      "Combine multiple images cleanly into a single scaled PDF document strictly inside your browser.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["pdf", "images", "png", "jpeg", "scan"],
+    formatBadge: "Image",
+    capabilities: ["Multi-Image Add", "Page Rotate", "Reorder Tiles"],
+  },
+  {
+    slug: "pdf-to-images",
+    name: "PDF to Images",
+    categoryId: "pdf",
+    tagline: "Render PDF pages at custom DPI",
+    description:
+      "Export individual pages or ZIP bundles as high-DPI PNG, JPEG, or WebP images.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf"],
+    tags: ["pdf", "png", "export", "dpi"],
+    popular: true,
+    formatBadge: "ZIP archive",
+    capabilities: ["Page Range", "Render Scale (DPI)", "Output Archive"],
+  },
+  {
+    slug: "pdf-to-text",
+    name: "PDF to Text",
+    categoryId: "pdf",
+    tagline: "Extract text layer per page",
+    description:
+      "Pull selectable text cleanly from every page with search filtering, clipboard copy, and .txt/.md export.",
+    engineTarget: "Browser Native",
+    accepts: ["pdf"],
+    tags: ["pdf", "text", "extract", "ocr", "markdown"],
+    formatBadge: "TXT / MD",
+    capabilities: ["Page Separation", "Word Count", "Search Filter", "Export .txt/.md"],
+  },
+  {
+    slug: "pdf-organize",
+    name: "Page Organizer",
+    categoryId: "pdf",
+    tagline: "Reorder, rotate & duplicate pages",
+    description:
+      "Visual page grid to turn, rearrange, duplicate, and clean up document pages locally.",
+    engineTarget: "Web Worker",
+    accepts: ["pdf"],
+    tags: ["pdf", "organize", "reorder", "rotate", "duplicate"],
+    formatBadge: "PDF",
+    capabilities: ["Rotate 90°", "Duplicate Page", "Reorder Arrows"],
+  },
+  {
+    slug: "pdf-extract-delete",
+    name: "Extract & Delete Pages",
+    categoryId: "pdf",
+    tagline: "Keep or remove selected sheets",
+    description:
+      "Pick odd, even, or individual pages to either extract into a new PDF or delete cleanly.",
+    engineTarget: "Web Worker",
+    accepts: ["pdf"],
+    tags: ["pdf", "extract", "delete", "remove", "subset"],
+    formatBadge: "PDF",
+    capabilities: ["Odd / Even Pick", "Export Selected", "Delete Selected"],
+  },
+  {
+    slug: "pdf-reverse",
+    name: "Reverse Pages",
+    categoryId: "pdf",
+    tagline: "Flip page order back-to-front",
+    description:
+      "Instantly reverse the page sequence of any PDF document without re-encoding vectors.",
+    engineTarget: "Web Worker",
+    accepts: ["pdf"],
+    tags: ["pdf", "reverse", "flip", "order"],
+    formatBadge: "PDF",
+    capabilities: ["One-Click Reverse", "Instant Preview", "Lossless Save"],
+  },
+  {
+    slug: "pdf-metadata",
+    name: "PDF Metadata Editor",
+    categoryId: "pdf",
+    tagline: "View, edit & strip document tags",
+    description:
+      "Inspect or update PDF Title, Author, Subject, and Keywords, or wipe all metadata tags without rasterizing.",
+    engineTarget: "Browser Native",
+    accepts: ["pdf"],
+    tags: ["pdf", "metadata", "xmp", "author", "strip"],
+    formatBadge: "PDF",
+    capabilities: ["Edit Fields", "Strip All Tags", "Inspect Dates"],
   },
   {
     slug: "pdf-redact",
@@ -252,19 +527,8 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Canvas / OffscreenCanvas",
     accepts: ["pdf"],
     tags: ["redact", "privacy", "flatten", "security"],
+    formatBadge: "PDF",
     capabilities: ["Redaction Color", "Flatten DPI", "Strip Metadata"],
-  },
-  {
-    slug: "pdf-to-images",
-    name: "PDF to Images",
-    categoryId: "pdf",
-    tagline: "Render PDF pages at custom DPI",
-    description:
-      "Export individual pages or ZIP bundles as high-DPI PNG or WebP images.",
-    engineTarget: "Canvas / OffscreenCanvas",
-    accepts: ["pdf"],
-    tags: ["pdf", "png", "export", "dpi"],
-    capabilities: ["Page Range", "Render Scale (DPI)", "Output Archive"],
   },
 
   // Data
@@ -279,6 +543,8 @@ export const TOOLS: ToolEntry[] = [
     accepts: ["json", "text"],
     tags: ["json", "format", "validate", "yaml", "schema"],
     featured: true,
+    popular: true,
+    formatBadge: "JSON",
     capabilities: ["Indentation", "Sort Keys", "JSON Lines", "View Mode (Raw/Tree/YAML)"],
   },
   {
@@ -291,7 +557,8 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Web Worker",
     accepts: ["csv", "text"],
     tags: ["csv", "tsv", "table", "spreadsheet", "profile"],
-    featured: true,
+    popular: true,
+    formatBadge: "CSV",
     capabilities: ["Delimiter", "Header Row", "Trim Cells", "Export Target"],
   },
 
@@ -307,6 +574,7 @@ export const TOOLS: ToolEntry[] = [
     accepts: ["text", "code"],
     tags: ["regex", "pattern", "match", "replace"],
     featured: true,
+    popular: true,
     capabilities: ["Flags (g, i, m, u)", "Replacement Pattern", "Timeout Guard"],
   },
   {
@@ -334,7 +602,74 @@ export const TOOLS: ToolEntry[] = [
     accepts: ["markdown", "text"],
     tags: ["markdown", "md", "preview", "editor", "html"],
     featured: true,
+    formatBadge: "Markdown",
     capabilities: ["View Split", "Block Remote Images", "Export Format"],
+  },
+  {
+    slug: "word-counter",
+    name: "Word Counter",
+    categoryId: "text",
+    tagline: "Words, chars, reading time & keywords",
+    description:
+      "Count words, characters, sentences, paragraphs, estimated reading speed, and top keyword density locally.",
+    engineTarget: "Browser Native",
+    accepts: ["text", "markdown"],
+    tags: ["word", "character", "counter", "reading time", "seo"],
+    featured: true,
+    popular: true,
+    formatBadge: "Text",
+    capabilities: ["Word & Char Count", "Reading Time", "Keyword Frequency"],
+  },
+  {
+    slug: "text-transform",
+    name: "Case & Line Formatter",
+    categoryId: "text",
+    tagline: "Convert case, sort, dedupe & clean lines",
+    description:
+      "Transform case (Title, camel, snake, kebab), sort lines, deduplicate items, and strip HTML tags.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["case", "uppercase", "sort", "deduplicate", "lines"],
+    formatBadge: "Text",
+    capabilities: ["Case Convert", "Line Sort / Dedupe", "HTML Strip"],
+  },
+  {
+    slug: "text-replace",
+    name: "Text Find & Replace",
+    categoryId: "text",
+    tagline: "Live batch replace with regex support",
+    description:
+      "Run instant find-and-replace across prose with case sensitivity, whole-word matching, and regex toggles.",
+    engineTarget: "Browser Native",
+    accepts: ["text", "code"],
+    tags: ["find", "replace", "regex", "search", "edit"],
+    formatBadge: "Text",
+    capabilities: ["Whole Word", "Regex Pattern", "Match Counter"],
+  },
+  {
+    slug: "lorem-generator",
+    name: "Dummy Text Generator",
+    categoryId: "text",
+    tagline: "Generate placeholder paragraphs & copy",
+    description:
+      "Create classic Latin or clean studio placeholder copy by paragraphs, sentences, or exact word counts.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["lorem", "ipsum", "placeholder", "dummy", "copy"],
+    capabilities: ["Classic / Studio", "Word or Paragraph", "Markdown Headings"],
+  },
+  {
+    slug: "text-compare",
+    name: "Text Compare",
+    categoryId: "text",
+    tagline: "Compare two drafts side by side",
+    description:
+      "Highlight added and removed lines across articles or revisions with whitespace and case normalization.",
+    engineTarget: "Browser Native",
+    accepts: ["text", "markdown"],
+    tags: ["compare", "draft", "diff", "prose", "revision"],
+    formatBadge: "Diff",
+    capabilities: ["Added / Removed", "Whitespace Norm", "Swap Drafts"],
   },
 
   // Design
@@ -349,7 +684,75 @@ export const TOOLS: ToolEntry[] = [
     accepts: ["color", "text"],
     tags: ["gradient", "css", "conic", "design", "png"],
     featured: true,
+    formatBadge: "CSS / PNG",
     capabilities: ["Gradient Type", "Angle & Origin", "Color Stops", "PNG Resolution"],
+  },
+  {
+    slug: "contrast-checker",
+    name: "Contrast & Scale Lab",
+    categoryId: "design",
+    tagline: "WCAG AA/AAA ratio & 100–900 scales",
+    description:
+      "Verify foreground-to-background accessibility contrast ratios and generate matching 9-step tint scales.",
+    engineTarget: "Browser Native",
+    accepts: ["color"],
+    tags: ["contrast", "wcag", "accessibility", "a11y", "palette"],
+    featured: true,
+    formatBadge: "WCAG",
+    capabilities: ["AA / AAA Check", "Live Preview", "9-Step Scale"],
+  },
+  {
+    slug: "color-converter",
+    name: "Color Converter",
+    categoryId: "design",
+    tagline: "Convert HEX, RGB, HSL & OKLCH",
+    description:
+      "Inspect and convert any color across CSS formats alongside complementary and triadic color harmonies.",
+    engineTarget: "Browser Native",
+    accepts: ["color"],
+    tags: ["color", "hex", "rgb", "hsl", "oklch"],
+    popular: true,
+    formatBadge: "OKLCH",
+    capabilities: ["HEX / RGB / HSL / OKLCH", "Sliders", "Color Harmonies"],
+  },
+  {
+    slug: "shadow-generator",
+    name: "Box Shadow Studio",
+    categoryId: "design",
+    tagline: "Visual CSS box-shadow & radius",
+    description:
+      "Tune offset, blur, spread, opacity, and corner radius with curated presets and instant CSS export.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["shadow", "box-shadow", "css", "elevation", "radius"],
+    formatBadge: "CSS",
+    capabilities: ["Inset / Outset", "Presets", "One-Click CSS"],
+  },
+  {
+    slug: "svg-optimizer",
+    name: "SVG Optimizer",
+    categoryId: "design",
+    tagline: "Minify markup & preview vector output",
+    description:
+      "Strip XML comments, round long coordinate decimals, collapse whitespace, and shrink SVG file weight.",
+    engineTarget: "Browser Native",
+    accepts: ["svg"],
+    tags: ["svg", "optimize", "minify", "vector", "clean"],
+    formatBadge: "SVG",
+    capabilities: ["Strip Comments", "Round Decimals", "currentColor"],
+  },
+  {
+    slug: "favicon-generator",
+    name: "Favicon & Icon Pack",
+    categoryId: "design",
+    tagline: "Export 16–512px PNG icons in a ZIP",
+    description:
+      "Turn any logo or custom vector badge into 16px, 32px, 64px, Apple Touch, and Android PNG favicons.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image", "svg"],
+    tags: ["favicon", "icon", "pwa", "apple-touch", "zip"],
+    formatBadge: "ZIP archive",
+    capabilities: ["6 Icon Sizes", "Vector Badge", "ZIP & HTML Tags"],
   },
 
   // Media
@@ -363,6 +766,8 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Browser Native",
     accepts: ["audio"],
     tags: ["audio", "waveform", "mp3", "wav", "metadata"],
+    featured: true,
+    formatBadge: "Audio",
     capabilities: ["Waveform Zoom", "Channel Split", "Loudness View"],
   },
   {
@@ -375,6 +780,7 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Browser Native",
     accepts: ["audio"],
     tags: ["trim", "cut", "wav", "audio"],
+    formatBadge: "WAV",
     capabilities: ["Start / End Range", "Fade In / Out", "Sample Rate"],
   },
   {
@@ -387,6 +793,7 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Canvas / OffscreenCanvas",
     accepts: ["video"],
     tags: ["video", "frame", "screenshot", "mp4", "webm"],
+    formatBadge: "Image",
     capabilities: ["Timestamp / Frame", "Export Format", "Batch Interval"],
   },
   {
@@ -399,7 +806,76 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Web Worker",
     accepts: ["video"],
     tags: ["gif", "video", "loop", "fps"],
+    featured: true,
+    popular: true,
+    formatBadge: "GIF",
     capabilities: ["Frame Rate (FPS)", "Target Width", "Palette Tuning"],
+  },
+  {
+    slug: "audio-recorder",
+    name: "Voice & Mic Recorder",
+    categoryId: "media",
+    tagline: "Record audio with live level meter",
+    description:
+      "Capture microphone recordings locally with a live frequency meter, pause/resume, and WAV or WebM export.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["record", "microphone", "voice", "wav", "webm"],
+    popular: true,
+    formatBadge: "WAV / WebM",
+    capabilities: ["Live Meter", "Pause / Resume", "Export WAV"],
+  },
+  {
+    slug: "audio-merge",
+    name: "Audio Merger",
+    categoryId: "media",
+    tagline: "Join multiple clips into one WAV",
+    description:
+      "Combine and reorder multiple audio tracks with optional silence gaps via Web Audio OfflineAudioContext.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["merge", "join", "concatenate", "audio", "wav"],
+    formatBadge: "WAV",
+    capabilities: ["Multi-Track Order", "Silence Gap", "Auto Resample"],
+  },
+  {
+    slug: "audio-convert",
+    name: "Audio Converter & Mono",
+    categoryId: "media",
+    tagline: "Resample Hz, mono mixdown & normalize",
+    description:
+      "Convert decoded audio tracks to 16–48 kHz WAV with optional mono mixdown and peak normalization.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["convert", "resample", "mono", "normalize", "wav"],
+    formatBadge: "WAV",
+    capabilities: ["16–48 kHz", "Stereo to Mono", "Peak Normalize"],
+  },
+  {
+    slug: "audio-speed",
+    name: "Audio Speed & Reverse",
+    categoryId: "media",
+    tagline: "Adjust tempo (0.5×–2×) or reverse",
+    description:
+      "Speed up, slow down, or reverse audio buffers completely inside your browser and save lossless WAV.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["speed", "tempo", "reverse", "backwards", "wav"],
+    formatBadge: "WAV",
+    capabilities: ["0.5×–2.0× Speed", "Reverse Buffer", "WAV Export"],
+  },
+  {
+    slug: "tone-generator",
+    name: "Tone & Noise Generator",
+    categoryId: "media",
+    tagline: "Sine/square waves, white & pink noise",
+    description:
+      "Synthesize test frequencies (60–2000 Hz) or white/pink ambient noise cleanly in Web Audio and save WAV.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["tone", "frequency", "hz", "white noise", "pink noise"],
+    formatBadge: "WAV",
+    capabilities: ["4 Waveforms", "White / Pink Noise", "WAV Export"],
   },
 
   // Security
@@ -414,7 +890,62 @@ export const TOOLS: ToolEntry[] = [
     accepts: ["text", "binary", "code"],
     tags: ["hash", "sha256", "checksum", "verify"],
     featured: true,
+    popular: true,
     capabilities: ["Digest Algorithm", "Output Encoding (Hex/Base64)", "Expected Checksum"],
+  },
+  {
+    slug: "password-generator",
+    name: "Password Generator",
+    categoryId: "security",
+    tagline: "CSPRNG secrets & diceware phrases",
+    description:
+      "Generate high-entropy character passwords and multi-word passphrases using Web Crypto getRandomValues.",
+    engineTarget: "Web Crypto",
+    accepts: ["text"],
+    tags: ["password", "passphrase", "entropy", "security", "random"],
+    featured: true,
+    popular: true,
+    formatBadge: "CSPRNG",
+    capabilities: ["8–64 Chars", "Diceware Words", "Entropy Meter"],
+  },
+  {
+    slug: "uuid-generator",
+    name: "UUID & API Key Gen",
+    categoryId: "security",
+    tagline: "Generate UUID v4, hex & Base64 tokens",
+    description:
+      "Create cryptographically random UUIDs, 256-bit hex strings, and prefixed API tokens in batch.",
+    engineTarget: "Web Crypto",
+    accepts: ["text"],
+    tags: ["uuid", "guid", "token", "api-key", "random"],
+    formatBadge: "UUID v4",
+    capabilities: ["UUID v4", "256-bit Hex", "Base64url Secret"],
+  },
+  {
+    slug: "exif-stripper",
+    name: "Photo EXIF Stripper",
+    categoryId: "security",
+    tagline: "Scrub GPS & camera metadata locally",
+    description:
+      "Remove embedded location coordinates, camera serial tags, and XMP data from photos at full resolution.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["exif", "gps", "metadata", "privacy", "photo"],
+    formatBadge: "Privacy",
+    capabilities: ["Full Resolution", "GPS Scrubbed", "Clean ZIP Pack"],
+  },
+  {
+    slug: "url-cleaner",
+    name: "URL Tracking Cleaner",
+    categoryId: "security",
+    tagline: "Strip UTM, fbclid, gclid & si params",
+    description:
+      "Remove marketing and analytics query trackers cleanly from pasted URLs while keeping functional parameters.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["url", "utm", "privacy", "tracking", "strip"],
+    formatBadge: "URL",
+    capabilities: ["UTM Removal", "Param Audit", "Bulk URLs"],
   },
 
   // Files
@@ -428,7 +959,89 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Web Worker",
     accepts: ["zip", "binary"],
     tags: ["zip", "archive", "extract", "compress"],
+    featured: true,
+    formatBadge: "ZIP archive",
     capabilities: ["Compression Level", "Folder Structure", "Filter Pattern"],
+  },
+  {
+    slug: "batch-rename",
+    name: "Batch Rename",
+    categoryId: "files",
+    tagline: "Rename many files & download ZIP",
+    description:
+      "Apply find/replace, regex, prefixes, numbering, and case formatting across files in one ZIP.",
+    engineTarget: "Web Worker",
+    accepts: ["binary", "text", "image", "pdf"],
+    tags: ["rename", "batch", "regex", "prefix", "zip"],
+    featured: true,
+    popular: true,
+    formatBadge: "ZIP archive",
+    capabilities: ["Regex Replace", "Case Rules", "Auto Numbering", "ZIP Bundle"],
+  },
+  {
+    slug: "zip-extractor",
+    name: "ZIP Extractor",
+    categoryId: "files",
+    tagline: "Browse & extract archive files",
+    description:
+      "Inspect contents inside any .zip archive without leaving your browser and save individual entries.",
+    engineTarget: "Web Worker",
+    accepts: ["zip"],
+    tags: ["zip", "unzip", "extract", "browse"],
+    formatBadge: "ZIP archive",
+    capabilities: ["File Tree", "Text Preview", "Single Extract"],
+  },
+  {
+    slug: "zip-creator",
+    name: "ZIP Creator",
+    categoryId: "files",
+    tagline: "Bundle local files into a ZIP",
+    description:
+      "Pack multiple dropped files into a compressed .zip archive with adjustable DEFLATE levels.",
+    engineTarget: "Web Worker",
+    accepts: ["binary", "image", "pdf", "text"],
+    tags: ["zip", "pack", "compress", "bundle"],
+    formatBadge: "ZIP archive",
+    capabilities: ["Level 0–9", "Multi-File Stage", "Worker Pack"],
+  },
+  {
+    slug: "duplicate-finder",
+    name: "Duplicate File Finder",
+    categoryId: "files",
+    tagline: "Group identical files by SHA-256",
+    description:
+      "Scan dropped files or folders using Web Crypto SHA-256 to spot identical copies and export unique ZIPs.",
+    engineTarget: "Web Crypto",
+    accepts: ["binary", "image", "pdf", "text"],
+    tags: ["duplicate", "hash", "dedupe", "cleanup"],
+    formatBadge: "SHA-256",
+    capabilities: ["Content Hash", "Waste Bytes", "Export Unique ZIP"],
+  },
+  {
+    slug: "folder-analyzer",
+    name: "Folder Size Analyzer",
+    categoryId: "files",
+    tagline: "Count types & spot large files",
+    description:
+      "Analyze dropped directories by file extension, footprint share, and largest items locally.",
+    engineTarget: "Browser Native",
+    accepts: ["binary", "text"],
+    tags: ["folder", "size", "analyzer", "extensions", "csv"],
+    formatBadge: "CSV / Tree",
+    capabilities: ["Extension Share", "Largest Files", "CSV Report"],
+  },
+  {
+    slug: "file-compare",
+    name: "File Compare",
+    categoryId: "files",
+    tagline: "Byte-for-byte binary comparison",
+    description:
+      "Compare two files with SHA-256 verification and inspect the exact byte offset where contents differ.",
+    engineTarget: "Web Crypto",
+    accepts: ["binary", "text"],
+    tags: ["compare", "binary", "verify", "checksum"],
+    formatBadge: "Binary Diff",
+    capabilities: ["Byte Equality", "Diff Offset", "SHA-256 Verify"],
   },
   {
     slug: "qr-studio",
@@ -440,6 +1053,8 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Canvas / OffscreenCanvas",
     accepts: ["text"],
     tags: ["qr", "barcode", "svg", "wifi"],
+    popular: true,
+    formatBadge: "SVG / PNG",
     capabilities: ["Error Correction", "Quiet Zone", "Foreground / Background"],
   },
 
@@ -454,8 +1069,89 @@ export const TOOLS: ToolEntry[] = [
     engineTarget: "Browser Native",
     accepts: ["text"],
     tags: ["unit", "convert", "bytes", "px", "rem"],
+    featured: true,
     capabilities: ["Dimension Group", "Precision", "Base Reference"],
   },
+  {
+    slug: "percentage-calc",
+    name: "Percentage & Ratio Calc",
+    categoryId: "utilities",
+    tagline: "Percent delta, share & aspect scaling",
+    description:
+      "Compute percentages, percentage growth/decline, share proportions, and locked aspect-ratio scaling.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["percentage", "ratio", "aspect", "math", "calculator"],
+    featured: true,
+    capabilities: ["X% of Y", "% Change", "Aspect Scaling"],
+  },
+  {
+    slug: "date-time-calc",
+    name: "Date & Timezone Calc",
+    categoryId: "utilities",
+    tagline: "Unix epoch, date diff & world clocks",
+    description:
+      "Convert Unix seconds or milliseconds to ISO dates, measure durations in days, and track global timezones.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["date", "epoch", "unix", "timestamp", "timezone"],
+    formatBadge: "Epoch",
+    capabilities: ["Unix Timestamp", "Date Duration", "World Clock"],
+  },
+  {
+    slug: "focus-timer",
+    name: "Stopwatch & Focus Timer",
+    categoryId: "utilities",
+    tagline: "Pomodoro countdown & lap stopwatch",
+    description:
+      "Track focused work blocks with gentle browser completion chimes or record lap splits offline.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["timer", "pomodoro", "stopwatch", "laps", "clock"],
+    capabilities: ["Focus Presets", "Audio Chime", "Lap History"],
+  },
+  {
+    slug: "number-base",
+    name: "Number Base & ETA Calc",
+    categoryId: "utilities",
+    tagline: "DEC/HEX/BIN/OCT & transfer time",
+    description:
+      "Convert integers across binary, octal, decimal, and hex, plus calculate bandwidth download ETAs.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["binary", "hex", "octal", "bandwidth", "eta"],
+    formatBadge: "HEX / BIN",
+    capabilities: ["Base 2/8/10/16", "File Transfer ETA"],
+  },
+  {
+    slug: "random-picker",
+    name: "Random Picker & Dice",
+    categoryId: "utilities",
+    tagline: "Pick names, shuffle lists & roll dice",
+    description:
+      "Choose random winners, shuffle lists, generate ranges, and roll polyhedral dice via Web Crypto.",
+    engineTarget: "Web Crypto",
+    accepts: ["text"],
+    tags: ["random", "picker", "dice", "shuffle", "coin"],
+    capabilities: ["List Shuffler", "Number Range", "d4–d20 Dice"],
+  },
+];
+
+export const HOME_FEATURED_SLUGS = [
+  "pdf-studio",
+  "image-compress",
+  "zip-studio",
+];
+
+export const HOME_POPULAR_SLUGS = [
+  "photo-editor",
+  "pdf-compress",
+  "pdf-to-images",
+  "json-formatter",
+  "csv-studio",
+  "regex-tester",
+  "hash-generator",
+  "qr-studio",
 ];
 
 export const QUICK_STARTER_SLUGS = [

@@ -319,6 +319,80 @@ export async function compressPdfViaRaster(
   });
 }
 
+export interface PdfPageTextResult {
+  pageNumber: number;
+  text: string;
+  wordCount: number;
+  charCount: number;
+}
+
+export async function extractPdfTextByPage(
+  pdfBytes: Uint8Array,
+  onProgress?: (done: number, total: number) => void
+): Promise<PdfPageTextResult[]> {
+  return withPdfJsDocument(pdfBytes, async (doc) => {
+    const results: PdfPageTextResult[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      try {
+        const content = await page.getTextContent();
+        const items = content.items as Array<{
+          str?: string;
+          hasEOL?: boolean;
+          transform?: number[];
+        }>;
+        const lines: string[] = [];
+        let current = "";
+        let lastY: number | null = null;
+
+        for (const item of items) {
+          const piece = item.str ?? "";
+          const y = Array.isArray(item.transform) ? item.transform[5] : null;
+          if (
+            lastY !== null &&
+            y !== null &&
+            Math.abs(y - lastY) > 4 &&
+            current.trim().length > 0
+          ) {
+            lines.push(current.trimEnd());
+            current = "";
+          }
+          current += piece;
+          if (item.hasEOL) {
+            lines.push(current.trimEnd());
+            current = "";
+          } else if (piece && !piece.endsWith(" ")) {
+            current += " ";
+          }
+          if (y !== null) lastY = y;
+        }
+        if (current.trim().length > 0) {
+          lines.push(current.trimEnd());
+        }
+
+        const cleanText = lines
+          .join("\n")
+          .replace(/[ \t]+\n/g, "\n")
+          .trim();
+        const words = cleanText
+          ? cleanText.split(/\s+/).filter(Boolean).length
+          : 0;
+
+        results.push({
+          pageNumber: i,
+          text: cleanText,
+          wordCount: words,
+          charCount: cleanText.length,
+        });
+      } finally {
+        page.cleanup();
+      }
+      onProgress?.(i, doc.numPages);
+    }
+    return results;
+  });
+}
+
 /**
  * Generates an image-heavy 2-page PDF (~500 KB - 1 MB) locally in memory
  * so PDF Compressor demonstrates dramatic DPI / JPEG savings cleanly.

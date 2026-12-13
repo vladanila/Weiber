@@ -268,3 +268,262 @@ export function generateSampleWavFile(): File {
   const blob = encodePcmWavBlob([left, right], sampleRate);
   return new File([blob], "weiber-chord-sample.wav", { type: "audio/wav" });
 }
+
+export async function decodeAudioBlob(file: Blob): Promise<AudioBuffer> {
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) {
+    throw new Error("Web Audio API is unavailable in this browser");
+  }
+  const ctx = new AudioCtx();
+  try {
+    const ab = await file.arrayBuffer();
+    return await ctx.decodeAudioData(ab);
+  } finally {
+    await ctx.close().catch(() => {});
+  }
+}
+
+export function generateSecondSampleWavFile(): File {
+  const sampleRate = 44100;
+  const durationSec = 1.8;
+  const numFrames = Math.floor(sampleRate * durationSec);
+  const left = new Float32Array(numFrames);
+  const right = new Float32Array(numFrames);
+
+  for (let i = 0; i < numFrames; i++) {
+    const t = i / sampleRate;
+    const envelope = Math.min(1, t / 0.06) * Math.min(1, (durationSec - t) / 0.25);
+    left[i] = Math.sin(2 * Math.PI * 523.25 * t) * 0.42 * envelope; // C5
+    right[i] = Math.sin(2 * Math.PI * 783.99 * t) * 0.42 * envelope; // G5
+  }
+
+  const blob = encodePcmWavBlob([left, right], sampleRate);
+  return new File([blob], "weiber-chime-sample.wav", { type: "audio/wav" });
+}
+
+export async function mergeAudioFilesToWav(
+  files: Blob[],
+  gapSeconds = 0
+): Promise<AudioTrimResult> {
+  if (files.length === 0) throw new Error("Add at least one audio track");
+  const decodedList = await Promise.all(files.map((f) => decodeAudioBlob(f)));
+  const targetRate = decodedList[0].sampleRate;
+  const targetChannels = Math.min(
+    2,
+    Math.max(...decodedList.map((b) => b.numberOfChannels))
+  );
+
+  // Resample each track to targetRate if mismatched
+  const normalizedBuffers: AudioBuffer[] = [];
+  for (const buf of decodedList) {
+    if (
+      buf.sampleRate === targetRate &&
+      buf.numberOfChannels === targetChannels
+    ) {
+      normalizedBuffers.push(buf);
+      continue;
+    }
+    const targetLen = Math.max(1, Math.round((buf.length / buf.sampleRate) * targetRate));
+    const offline = new OfflineAudioContext(targetChannels, targetLen, targetRate);
+    const src = offline.createBufferSource();
+    src.buffer = buf;
+    src.connect(offline.destination);
+    src.start(0);
+    normalizedBuffers.push(await offline.startRendering());
+  }
+
+  const gapFrames = Math.max(0, Math.round(gapSeconds * targetRate));
+  const totalFrames =
+    normalizedBuffers.reduce((acc, b) => acc + b.length, 0) +
+    gapFrames * Math.max(0, normalizedBuffers.length - 1);
+
+  const outChannels = Array.from(
+    { length: targetChannels },
+    () => new Float32Array(totalFrames)
+  );
+
+  let writeOffset = 0;
+  normalizedBuffers.forEach((buf, idx) => {
+    for (let ch = 0; ch < targetChannels; ch++) {
+      const srcData = buf.getChannelData(Math.min(ch, buf.numberOfChannels - 1));
+      outChannels[ch].set(srcData, writeOffset);
+    }
+    writeOffset += buf.length;
+    if (idx < normalizedBuffers.length - 1) writeOffset += gapFrames;
+  });
+
+  const blob = encodePcmWavBlob(outChannels, targetRate);
+  return {
+    blob,
+    durationSeconds: totalFrames / targetRate,
+    sampleRate: targetRate,
+    numberOfChannels: targetChannels,
+  };
+}
+
+export async function convertAudioFileToWav(
+  file: Blob,
+  options: {
+    targetSampleRate: 48000 | 44100 | 22050 | 16000;
+    mono: boolean;
+    normalizePeak: boolean;
+  }
+): Promise<AudioTrimResult> {
+  const decoded = await decodeAudioBlob(file);
+  const outChannelsCount = options.mono ? 1 : Math.min(2, decoded.numberOfChannels);
+  const targetLen = Math.max(
+    1,
+    Math.round((decoded.length / decoded.sampleRate) * options.targetSampleRate)
+  );
+
+  const offline = new OfflineAudioContext(
+    outChannelsCount,
+    targetLen,
+    options.targetSampleRate
+  );
+  const src = offline.createBufferSource();
+  src.buffer = decoded;
+  src.connect(offline.destination);
+  src.start(0);
+  const rendered = await offline.startRendering();
+
+  const channels: Float32Array[] = [];
+  let maxAbs = 0;
+  for (let ch = 0; ch < rendered.numberOfChannels; ch++) {
+    const data = rendered.getChannelData(ch).slice();
+    if (options.normalizePeak) {
+      for (let i = 0; i < data.length; i++) {
+        const a = Math.abs(data[i]);
+        if (a > maxAbs) maxAbs = a;
+      }
+    }
+    channels.push(data);
+  }
+
+  if (options.normalizePeak && maxAbs > 1e-5) {
+    const gain = 0.891 / maxAbs; // -1 dBFS target
+    for (const ch of channels) {
+      for (let i = 0; i < ch.length; i++) {
+        ch[i] = Math.max(-1, Math.min(1, ch[i] * gain));
+      }
+    }
+  }
+
+  const blob = encodePcmWavBlob(channels, options.targetSampleRate);
+  return {
+    blob,
+    durationSeconds: rendered.length / options.targetSampleRate,
+    sampleRate: options.targetSampleRate,
+    numberOfChannels: outChannelsCount,
+  };
+}
+
+export async function transformAudioSpeedReverse(
+  file: Blob,
+  options: { speed: number; reverse: boolean }
+): Promise<AudioTrimResult> {
+  const decoded = await decodeAudioBlob(file);
+  const safeSpeed = Math.max(0.5, Math.min(2.0, options.speed));
+  const channels: Float32Array[] = [];
+
+  for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
+    const data = decoded.getChannelData(ch).slice();
+    if (options.reverse) data.reverse();
+    channels.push(data);
+  }
+
+  // Resample by speed factor using OfflineAudioContext playbackRate
+  const targetLen = Math.max(1, Math.round(decoded.length / safeSpeed));
+  const offline = new OfflineAudioContext(
+    decoded.numberOfChannels,
+    targetLen,
+    decoded.sampleRate
+  );
+  const srcBuffer = offline.createBuffer(
+    decoded.numberOfChannels,
+    decoded.length,
+    decoded.sampleRate
+  );
+  for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
+    srcBuffer.getChannelData(ch).set(channels[ch]);
+  }
+  const src = offline.createBufferSource();
+  src.buffer = srcBuffer;
+  src.playbackRate.value = safeSpeed;
+  src.connect(offline.destination);
+  src.start(0);
+  const rendered = await offline.startRendering();
+
+  const outChannels: Float32Array[] = [];
+  for (let ch = 0; ch < rendered.numberOfChannels; ch++) {
+    outChannels.push(rendered.getChannelData(ch).slice());
+  }
+
+  const blob = encodePcmWavBlob(outChannels, rendered.sampleRate);
+  return {
+    blob,
+    durationSeconds: rendered.length / rendered.sampleRate,
+    sampleRate: rendered.sampleRate,
+    numberOfChannels: outChannels.length,
+  };
+}
+
+export function synthesizeToneOrNoiseWav(options: {
+  kind: "sine" | "square" | "triangle" | "sawtooth" | "white-noise" | "pink-noise";
+  frequencyHz: number;
+  durationSec: number;
+  volume: number; // 0.05..1
+}): Blob {
+  const sampleRate = 44100;
+  const duration = Math.max(0.5, Math.min(15, options.durationSec));
+  const numFrames = Math.floor(sampleRate * duration);
+  const out = new Float32Array(numFrames);
+  const fadeSamples = Math.min(Math.floor(sampleRate * 0.02), Math.floor(numFrames / 4));
+
+  let b0 = 0;
+  let b1 = 0;
+  let b2 = 0;
+
+  for (let i = 0; i < numFrames; i++) {
+    const t = i / sampleRate;
+    const phase = (t * options.frequencyHz) % 1;
+    let sample = 0;
+
+    switch (options.kind) {
+      case "sine":
+        sample = Math.sin(2 * Math.PI * options.frequencyHz * t);
+        break;
+      case "square":
+        sample = phase < 0.5 ? 1 : -1;
+        break;
+      case "triangle":
+        sample = 4 * Math.abs(phase - 0.5) - 1;
+        break;
+      case "sawtooth":
+        sample = 2 * phase - 1;
+        break;
+      case "white-noise":
+        sample = Math.random() * 2 - 1;
+        break;
+      case "pink-noise": {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + white * 0.099046;
+        b1 = 0.963 * b1 + white * 0.2965164;
+        b2 = 0.57 * b2 + white * 1.0526913;
+        sample = (b0 + b1 + b2 + white * 0.1848) * 0.22;
+        break;
+      }
+    }
+
+    let env = 1;
+    if (i < fadeSamples) env = i / Math.max(1, fadeSamples);
+    else if (i > numFrames - fadeSamples) env = (numFrames - i) / Math.max(1, fadeSamples);
+
+    out[i] = Math.max(-1, Math.min(1, sample * options.volume * env));
+  }
+
+  return encodePcmWavBlob([out], sampleRate);
+}

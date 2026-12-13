@@ -225,3 +225,233 @@ export async function generateSamplePdfFile(): Promise<File> {
     type: "application/pdf",
   });
 }
+
+export interface PdfMetadataFields {
+  title: string;
+  author: string;
+  subject: string;
+  keywords: string;
+  creator: string;
+  producer: string;
+  creationDate: string;
+  modificationDate: string;
+  pageCount: number;
+}
+
+export async function readPdfMetadata(
+  pdfBytes: Uint8Array
+): Promise<PdfMetadataFields> {
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const cDate = doc.getCreationDate();
+  const mDate = doc.getModificationDate();
+  return {
+    title: doc.getTitle() ?? "",
+    author: doc.getAuthor() ?? "",
+    subject: doc.getSubject() ?? "",
+    keywords: doc.getKeywords() ?? "",
+    creator: doc.getCreator() ?? "",
+    producer: doc.getProducer() ?? "",
+    creationDate: cDate ? cDate.toISOString() : "—",
+    modificationDate: mDate ? mDate.toISOString() : "—",
+    pageCount: doc.getPageCount(),
+  };
+}
+
+export async function updatePdfMetadata(
+  pdfBytes: Uint8Array,
+  fields: Partial<
+    Pick<
+      PdfMetadataFields,
+      "title" | "author" | "subject" | "keywords" | "creator" | "producer"
+    >
+  >,
+  stripAll = false
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  if (stripAll) {
+    doc.setTitle("");
+    doc.setAuthor("");
+    doc.setSubject("");
+    doc.setKeywords([]);
+    doc.setCreator("");
+    doc.setProducer("");
+    doc.setCreationDate(new Date(0));
+    doc.setModificationDate(new Date(0));
+  } else {
+    doc.setTitle(fields.title ?? "");
+    doc.setAuthor(fields.author ?? "");
+    doc.setSubject(fields.subject ?? "");
+    const kwList = (fields.keywords ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    doc.setKeywords(kwList);
+    doc.setCreator(fields.creator ?? "");
+    doc.setProducer(fields.producer ?? "");
+    doc.setModificationDate(new Date());
+  }
+  return doc.save({ useObjectStreams: true });
+}
+
+export interface PdfSplitChunkSpec {
+  id: string;
+  label: string;
+  filename: string;
+  pages: number[]; // 1-based page numbers
+}
+
+export interface PdfSplitOutputFile {
+  id: string;
+  filename: string;
+  pageNumbers: number[];
+  bytes: Uint8Array;
+}
+
+export function buildSplitChunkSpecs(
+  totalPages: number,
+  mode: "every-page" | "every-n" | "ranges",
+  everyN: number,
+  rangeInput: string,
+  baseName = "document"
+): PdfSplitChunkSpec[] {
+  const stem = baseName.replace(/\.pdf$/i, "") || "document";
+
+  if (mode === "every-page") {
+    return Array.from({ length: totalPages }, (_, i) => {
+      const p = i + 1;
+      return {
+        id: `p-${p}`,
+        label: `Page ${p}`,
+        filename: `${stem}-page-${p}.pdf`,
+        pages: [p],
+      };
+    });
+  }
+
+  if (mode === "every-n") {
+    const step = Math.max(1, Math.min(totalPages, Math.floor(everyN) || 1));
+    const chunks: PdfSplitChunkSpec[] = [];
+    for (let start = 1; start <= totalPages; start += step) {
+      const end = Math.min(totalPages, start + step - 1);
+      const pages = Array.from(
+        { length: end - start + 1 },
+        (_, idx) => start + idx
+      );
+      chunks.push({
+        id: `chunk-${start}-${end}`,
+        label: start === end ? `Page ${start}` : `Pages ${start}–${end}`,
+        filename:
+          start === end
+            ? `${stem}-page-${start}.pdf`
+            : `${stem}-pages-${start}-${end}.pdf`,
+        pages,
+      });
+    }
+    return chunks;
+  }
+
+  // Custom ranges: comma separates output PDF files, e.g. "1-2, 3"
+  const groups = rangeInput
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const chunks: PdfSplitChunkSpec[] = [];
+
+  groups.forEach((group, groupIdx) => {
+    const tokens = group.split(/\s+/).filter(Boolean);
+    const pages: number[] = [];
+    for (const token of tokens) {
+      const m = token.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (m) {
+        const a = Math.max(1, Math.min(totalPages, Number(m[1])));
+        const b = Math.max(1, Math.min(totalPages, Number(m[2])));
+        const dir = a <= b ? 1 : -1;
+        for (let p = a; dir > 0 ? p <= b : p >= b; p += dir) {
+          pages.push(p);
+        }
+      } else {
+        const num = Number(token);
+        if (Number.isInteger(num) && num >= 1 && num <= totalPages) {
+          pages.push(num);
+        }
+      }
+    }
+    if (pages.length > 0) {
+      chunks.push({
+        id: `range-${groupIdx + 1}`,
+        label: `Part ${groupIdx + 1} (${group})`,
+        filename: `${stem}-part-${groupIdx + 1}.pdf`,
+        pages,
+      });
+    }
+  });
+
+  return chunks;
+}
+
+export async function splitPdfIntoFiles(
+  pdfBytes: Uint8Array,
+  specs: PdfSplitChunkSpec[]
+): Promise<PdfSplitOutputFile[]> {
+  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const results: PdfSplitOutputFile[] = [];
+
+  for (const spec of specs) {
+    const outDoc = await PDFDocument.create();
+    const zeroIndices = spec.pages
+      .map((p) => p - 1)
+      .filter((idx) => idx >= 0 && idx < srcDoc.getPageCount());
+    if (zeroIndices.length === 0) continue;
+
+    const copied = await outDoc.copyPages(srcDoc, zeroIndices);
+    for (const page of copied) outDoc.addPage(page);
+    const bytes = await outDoc.save({ useObjectStreams: true });
+    results.push({
+      id: spec.id,
+      filename: spec.filename,
+      pageNumbers: spec.pages,
+      bytes,
+    });
+  }
+
+  return results;
+}
+
+export interface PdfSignaturePlacement {
+  id: string;
+  pageNumber: number; // 1-based
+  xPct: number; // 0..1 from left
+  yPct: number; // 0..1 from top
+  widthPct: number; // fraction of page width
+  aspectRatio: number; // width / height of signature image
+  pngBytes: Uint8Array;
+}
+
+export async function stampSignaturesOnPdf(
+  pdfBytes: Uint8Array,
+  placements: PdfSignaturePlacement[]
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const pages = doc.getPages();
+
+  for (const item of placements) {
+    const targetPage = pages[item.pageNumber - 1];
+    if (!targetPage) continue;
+    const pngImage = await doc.embedPng(item.pngBytes);
+    const { width: pageW, height: pageH } = targetPage.getSize();
+    const drawW = Math.max(24, Math.min(pageW, item.widthPct * pageW));
+    const drawH = drawW / Math.max(0.2, item.aspectRatio);
+    const drawX = Math.max(0, Math.min(pageW - drawW, item.xPct * pageW));
+    const topY = item.yPct * pageH;
+    const drawY = Math.max(0, Math.min(pageH - drawH, pageH - topY - drawH));
+
+    targetPage.drawImage(pngImage, {
+      x: drawX,
+      y: drawY,
+      width: drawW,
+      height: drawH,
+    });
+  }
+
+  return doc.save({ useObjectStreams: true });
+}

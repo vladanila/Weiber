@@ -152,21 +152,12 @@ export function UniversalSpotlightDrop() {
         setIsDragging(false);
         handleFiles(e.dataTransfer.files);
       }}
-      className={`studio-card relative overflow-hidden rounded-3xl transition-all ${
+      className={`studio-card relative overflow-hidden rounded-2xl transition-all ${
         isDragging
           ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/40"
           : "border-[var(--border-strong)]"
       }`}
     >
-      {/* Subtle top studio accent hairline */}
-      <div
-        className="h-1 w-full"
-        style={{
-          background:
-            "linear-gradient(90deg, var(--accent) 0%, var(--sky) 50%, var(--amber) 100%)",
-        }}
-      />
-
       <input
         ref={fileInputRef}
         type="file"
@@ -176,46 +167,73 @@ export function UniversalSpotlightDrop() {
       />
 
       {!result ? (
-        <div className="p-6 sm:p-8">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-medium text-[var(--text-secondary)]">
+        <div className="px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:gap-3">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
                 <Sparkles className="size-3.5 text-[var(--accent)]" />
-                <span>Instant Input Router</span>
-              </div>
-              <h2 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-                Drop any file or paste data here
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-                Weiber inspects MIME headers, extensions, and text structure right inside this tab and hands the payload directly into your chosen workbench—nothing touches a server.
+                <span>Quick File Drop</span>
+              </span>
+              <p className="text-xs text-[var(--text-secondary)] sm:text-sm">
+                Drop a file or{" "}
+                <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-medium text-[var(--text-primary)]">
+                  Ctrl V
+                </kbd>{" "}
+                to classify locally.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-[var(--accent-contrast)] shadow-sm transition hover:bg-[var(--accent-hover)]"
-              >
-                <FileUp className="size-4" />
-                <span>Choose file</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="hidden items-center gap-1 lg:flex">
+                <span className="mr-1 text-[11px] text-[var(--text-muted)]">Try:</span>
+                {SAMPLE_INPUTS.map((sample) => (
+                  <button
+                    key={sample.label}
+                    type="button"
+                    onClick={() => handleSample(sample)}
+                    className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    {sample.label.replace("Sample ", "")}
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
                 onClick={handleClipboardButton}
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-3 text-sm font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)]"
               >
-                <ClipboardPaste className="size-4 text-[var(--amber)]" />
+                <ClipboardPaste className="size-3.5 text-[var(--amber)]" />
                 <span>Paste</span>
-                <kbd className="hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)] sm:inline-block">
-                  Ctrl V
-                </kbd>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] shadow-2xs transition hover:bg-[var(--accent-hover)]"
+              >
+                <FileUp className="size-3.5" />
+                <span>Choose file</span>
               </button>
             </div>
           </div>
 
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 lg:hidden">
+            <span className="mr-1 text-[11px] text-[var(--text-muted)]">Try sample:</span>
+            {SAMPLE_INPUTS.map((sample) => (
+              <button
+                key={sample.label}
+                type="button"
+                onClick={() => handleSample(sample)}
+                className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+              >
+                {sample.label.replace("Sample ", "")}
+              </button>
+            ))}
+          </div>
+
           {manualTextOpen && (
-            <div className="mt-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+            <div className="mt-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
               {pasteNotice && (
                 <p className="mb-2 text-xs text-[var(--amber)]">{pasteNotice}</p>
               )}
@@ -244,35 +262,6 @@ export function UniversalSpotlightDrop() {
               </div>
             </div>
           )}
-
-          {/* Accepted kinds + Quick sample probes */}
-          <div className="mt-6 flex flex-col gap-3 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {["Image", "PDF", "JSON", "CSV", "SVG", "Markdown", "Audio", "Video", "ZIP"].map(
-                (fmt) => (
-                  <span
-                    key={fmt}
-                    className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]"
-                  >
-                    {fmt}
-                  </span>
-                )
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs text-[var(--text-muted)]">Try:</span>
-              {SAMPLE_INPUTS.map((sample) => (
-                <button
-                  key={sample.label}
-                  type="button"
-                  onClick={() => handleSample(sample)}
-                  className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                >
-                  {sample.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       ) : (
         <div className="grid gap-6 p-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] sm:p-8">

@@ -24,6 +24,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/AppContext";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
+import { WeiberLogo } from "@/components/WeiberLogo";
 import {
   CATEGORIES,
   TOOLS,
@@ -32,29 +33,6 @@ import {
   getToolsByCategory,
   type CategoryId,
 } from "@/data/catalog";
-
-function WeiberMark() {
-  return (
-    <svg
-      viewBox="0 0 28 28"
-      className="size-7 shrink-0"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect
-        width="28"
-        height="28"
-        rx="7"
-        fill="var(--bg-elevated)"
-        stroke="var(--border-strong)"
-      />
-      <rect x="5" y="5" width="7.5" height="7.5" rx="2" fill="var(--accent)" />
-      <rect x="15.5" y="5" width="7.5" height="7.5" rx="3.75" fill="var(--amber)" />
-      <rect x="5" y="15.5" width="7.5" height="7.5" rx="3.75" fill="var(--sky)" />
-      <rect x="15.5" y="15.5" width="7.5" height="7.5" rx="2" fill="var(--text-primary)" />
-    </svg>
-  );
-}
 
 export function StudioShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -169,7 +147,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
               href="/"
               className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-[var(--bg-elevated)]"
             >
-              <WeiberMark />
+              <WeiberLogo className="size-7 shrink-0" />
               <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--text-primary)]">
                 weiber
               </span>
@@ -378,7 +356,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
       <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/70">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
-            <WeiberMark />
+            <WeiberLogo className="size-7 shrink-0" />
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">
                 Weiber

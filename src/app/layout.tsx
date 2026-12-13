@@ -45,18 +45,18 @@ const THEME_INIT_SCRIPT = `
 (function() {
   try {
     var raw = localStorage.getItem('weiber:prefs:v1');
-    var theme = 'dark';
+    var theme = 'light';
     if (raw) {
       var parsed = JSON.parse(raw);
       if (parsed && (parsed.theme === 'light' || parsed.theme === 'dark')) {
         theme = parsed.theme;
       } else if (parsed && parsed.theme === 'system' && window.matchMedia) {
-        theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       }
     }
     document.documentElement.dataset.theme = theme;
   } catch (e) {
-    document.documentElement.dataset.theme = 'dark';
+    document.documentElement.dataset.theme = 'light';
   }
 })();
 `;
@@ -69,7 +69,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-theme="dark"
+      data-theme="light"
       suppressHydrationWarning
       className={`${plusJakarta.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >

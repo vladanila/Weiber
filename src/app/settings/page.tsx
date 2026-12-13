@@ -19,16 +19,16 @@ const THEME_OPTIONS: Array<{
   icon: typeof Moon;
 }> = [
   {
-    id: "dark",
-    label: "Obsidian Dark",
-    desc: "High-contrast slate ink surfaces (default)",
-    icon: Moon,
-  },
-  {
     id: "light",
     label: "Porcelain Light",
-    desc: "Warm alabaster paper with deep ink typography",
+    desc: "Warm editorial paper with high-contrast cards (default)",
     icon: Sun,
+  },
+  {
+    id: "dark",
+    label: "Obsidian Dark",
+    desc: "High-contrast slate ink surfaces for low-light work",
+    icon: Moon,
   },
   {
     id: "system",

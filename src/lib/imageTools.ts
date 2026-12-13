@@ -149,7 +149,7 @@ function encodeHtmlCanvasToBlob(
   });
 }
 
-async function renderDrawnCanvasToBlob(
+export async function renderDrawnCanvasToBlob(
   width: number,
   height: number,
   format: ImageOutputFormat,
@@ -691,4 +691,333 @@ export async function generateSamplePhotoFile(): Promise<File> {
     );
   });
   return new File([blob], "weiber-sample-frame.png", { type: "image/png" });
+}
+
+export async function generateSamplePhotoSet(count = 6): Promise<File[]> {
+  const palettes: Array<[string, string, string]> = [
+    ["#0b132b", "#2dd4bf", "Coastal Horizon"],
+    ["#3b0764", "#f43f5e", "Evening Neon"],
+    ["#14532d", "#34d399", "Forest Canopy"],
+    ["#78350f", "#f59e0b", "Amber Desert"],
+    ["#1e1b4b", "#38bdf8", "Nordic Midnight"],
+    ["#312e81", "#c084fc", "Studio Gradient"],
+  ];
+
+  const files: File[] = [];
+  for (let i = 0; i < count; i++) {
+    const [c1, c2, title] = palettes[i % palettes.length];
+    const width = 960;
+    const height = 640;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) continue;
+
+    const grad = ctx.createLinearGradient(0, 0, width, height);
+    grad.addColorStop(0, c1);
+    grad.addColorStop(1, c2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
+    ctx.beginPath();
+    ctx.arc(width * 0.72, height * 0.34, 150, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 44px sans-serif";
+    ctx.fillText(title, 56, 120);
+    ctx.font = "22px monospace";
+    ctx.fillStyle = "rgba(255,255,255,0.82)";
+    ctx.fillText(`IMG_${String(i + 1).padStart(3, "0")} · 960×640`, 56, 168);
+
+    const blob = await encodeHtmlCanvasToBlob(canvas, "image/png", 1);
+    files.push(
+      new File([blob], `sample-${String(i + 1).padStart(2, "0")}-${title.toLowerCase().replace(/\s+/g, "-")}.png`, {
+        type: "image/png",
+      })
+    );
+  }
+  return files;
+}
+
+export async function resizeImageAsset(
+  source: Blob,
+  options: {
+    targetWidth: number;
+    targetHeight: number;
+    format: ImageOutputFormat;
+    quality: number;
+  }
+): Promise<ImageEncodeResult> {
+  const asset = await decodeImageAsset(source);
+  try {
+    const w = Math.max(1, Math.min(6144, Math.round(options.targetWidth)));
+    const h = Math.max(1, Math.min(6144, Math.round(options.targetHeight)));
+    const q = Math.max(0.05, Math.min(1, options.quality / 100));
+    const blob = await renderDrawnCanvasToBlob(w, h, options.format, q, (ctx) => {
+      if (options.format === "image/jpeg") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+      }
+      asset.draw(ctx, 0, 0, w, h);
+    });
+    return {
+      blob,
+      width: w,
+      height: h,
+      originalWidth: asset.width,
+      originalHeight: asset.height,
+      actualMime: blob.type || options.format,
+    };
+  } finally {
+    asset.release();
+  }
+}
+
+export interface ImageRedactBox {
+  id: string;
+  xPct: number;
+  yPct: number;
+  wPct: number;
+  hPct: number;
+  mode: "pixelate" | "blur";
+}
+
+export async function renderRedactedImage(
+  source: Blob,
+  options: {
+    boxes: ImageRedactBox[];
+    intensity: number; // pixel size (8..40) or blur strength
+    format: "image/png" | "image/webp" | "image/jpeg";
+    quality: number;
+  }
+): Promise<ImageEncodeResult> {
+  const asset = await decodeImageAsset(source);
+  try {
+    const maxEdge = 3200;
+    const scale = Math.min(1, maxEdge / Math.max(1, asset.width, asset.height));
+    const w = Math.max(1, Math.round(asset.width * scale));
+    const h = Math.max(1, Math.round(asset.height * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D context unavailable");
+
+    if (options.format === "image/jpeg") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+    }
+    asset.draw(ctx, 0, 0, w, h);
+
+    for (const box of options.boxes) {
+      const rx = Math.max(0, Math.round(box.xPct * w));
+      const ry = Math.max(0, Math.round(box.yPct * h));
+      const rw = Math.max(4, Math.min(w - rx, Math.round(box.wPct * w)));
+      const rh = Math.max(4, Math.min(h - ry, Math.round(box.hPct * h)));
+
+      if (box.mode === "blur") {
+        const tmp = document.createElement("canvas");
+        tmp.width = rw;
+        tmp.height = rh;
+        const tCtx = tmp.getContext("2d");
+        if (!tCtx) continue;
+        tCtx.filter = `blur(${Math.max(4, Math.round(options.intensity * 0.65))}px)`;
+        tCtx.drawImage(canvas, rx, ry, rw, rh, 0, 0, rw, rh);
+        ctx.drawImage(tmp, 0, 0, rw, rh, rx, ry, rw, rh);
+      } else {
+        const block = Math.max(4, options.intensity);
+        const smallW = Math.max(1, Math.round(rw / block));
+        const smallH = Math.max(1, Math.round(rh / block));
+        const tmp = document.createElement("canvas");
+        tmp.width = smallW;
+        tmp.height = smallH;
+        const tCtx = tmp.getContext("2d");
+        if (!tCtx) continue;
+        tCtx.imageSmoothingEnabled = false;
+        tCtx.drawImage(canvas, rx, ry, rw, rh, 0, 0, smallW, smallH);
+
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(tmp, 0, 0, smallW, smallH, rx, ry, rw, rh);
+        ctx.restore();
+      }
+    }
+
+    const blob = await encodeHtmlCanvasToBlob(
+      canvas,
+      options.format,
+      Math.max(0.1, Math.min(1, options.quality / 100))
+    );
+    return {
+      blob,
+      width: w,
+      height: h,
+      originalWidth: asset.width,
+      originalHeight: asset.height,
+      actualMime: blob.type || options.format,
+    };
+  } finally {
+    asset.release();
+  }
+}
+
+export interface ImageWatermarkConfig {
+  text: string;
+  mode: "tiled" | "corner";
+  opacity: number; // 10..90
+  fontScale: number; // 18..64
+  color: string;
+  format: "image/png" | "image/webp" | "image/jpeg";
+  quality: number;
+}
+
+export async function renderWatermarkedImage(
+  source: Blob,
+  config: ImageWatermarkConfig
+): Promise<ImageEncodeResult> {
+  const asset = await decodeImageAsset(source);
+  try {
+    const maxEdge = 3600;
+    const scale = Math.min(1, maxEdge / Math.max(1, asset.width, asset.height));
+    const w = Math.max(1, Math.round(asset.width * scale));
+    const h = Math.max(1, Math.round(asset.height * scale));
+    const q = Math.max(0.1, Math.min(1, config.quality / 100));
+
+    const blob = await renderDrawnCanvasToBlob(w, h, config.format, q, (ctx) => {
+      if (config.format === "image/jpeg") {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+      }
+      asset.draw(ctx, 0, 0, w, h);
+
+      const label = config.text.trim();
+      if (!label) return;
+
+      const fontSize = Math.max(14, Math.round((w / 800) * config.fontScale));
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, config.opacity / 100));
+      ctx.fillStyle = config.color;
+      ctx.font = `700 ${fontSize}px sans-serif`;
+
+      if (config.mode === "tiled") {
+        const textWidth = ctx.measureText(label).width;
+        const stepX = Math.max(160, Math.round(textWidth + fontSize * 2.5));
+        const stepY = Math.max(120, Math.round(fontSize * 3.8));
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate((-28 * Math.PI) / 180);
+        const span = Math.hypot(w, h);
+        for (let y = -span; y <= span; y += stepY) {
+          for (let x = -span; x <= span; x += stepX) {
+            ctx.fillText(label, x, y);
+          }
+        }
+      } else {
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        const pad = Math.max(18, Math.round(w * 0.03));
+        ctx.fillText(label, w - pad, h - pad);
+      }
+      ctx.restore();
+    });
+
+    return {
+      blob,
+      width: w,
+      height: h,
+      originalWidth: asset.width,
+      originalHeight: asset.height,
+      actualMime: blob.type || config.format,
+    };
+  } finally {
+    asset.release();
+  }
+}
+
+export interface ContactSheetConfig {
+  columns: number;
+  gap: number;
+  cellAspect: "1:1" | "4:3" | "16:9";
+  backdrop: "#ffffff" | "#faf9f5" | "#111827";
+  showCaptions: boolean;
+  headerTitle: string;
+}
+
+export async function renderContactSheetImage(
+  files: File[],
+  config: ContactSheetConfig
+): Promise<ImageEncodeResult> {
+  if (files.length === 0) throw new Error("Add at least one image");
+  const cols = Math.max(1, Math.min(6, config.columns));
+  const gap = Math.max(8, Math.min(48, config.gap));
+  const cellW = 360;
+  const aspectMult =
+    config.cellAspect === "1:1" ? 1 : config.cellAspect === "4:3" ? 0.75 : 0.5625;
+  const imgH = Math.round(cellW * aspectMult);
+  const captionH = config.showCaptions ? 30 : 0;
+  const cellH = imgH + captionH;
+  const headerH = config.headerTitle.trim() ? 64 : 0;
+  const rows = Math.ceil(files.length / cols);
+  const pad = gap;
+
+  const canvasW = pad * 2 + cols * cellW + (cols - 1) * gap;
+  const canvasH = pad * 2 + headerH + rows * cellH + (rows - 1) * gap;
+
+  const assets = await Promise.all(files.map((f) => decodeImageAsset(f)));
+  try {
+    const isDarkBg = config.backdrop === "#111827";
+    const blob = await renderDrawnCanvasToBlob(canvasW, canvasH, "image/png", 1, (ctx) => {
+      ctx.fillStyle = config.backdrop;
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      if (headerH > 0) {
+        ctx.fillStyle = isDarkBg ? "#f8fafc" : "#18181b";
+        ctx.font = "bold 26px sans-serif";
+        ctx.textBaseline = "middle";
+        ctx.fillText(config.headerTitle.trim(), pad, pad + headerH / 2 - 4);
+      }
+
+      assets.forEach((asset, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = pad + col * (cellW + gap);
+        const y = pad + headerH + row * (cellH + gap);
+
+        ctx.fillStyle = isDarkBg ? "#1e293b" : "#f3f1eb";
+        drawRoundedRectPath(ctx, x, y, cellW, imgH, 12);
+        ctx.save();
+        ctx.clip();
+        ctx.fillRect(x, y, cellW, imgH);
+
+        // Cover fit inside tile
+        const scale = Math.max(cellW / asset.width, imgH / asset.height);
+        const dw = asset.width * scale;
+        const dh = asset.height * scale;
+        asset.draw(ctx, x + (cellW - dw) / 2, y + (imgH - dh) / 2, dw, dh);
+        ctx.restore();
+
+        if (config.showCaptions) {
+          ctx.fillStyle = isDarkBg ? "#cbd5e1" : "#52525b";
+          ctx.font = "500 13px monospace";
+          ctx.textBaseline = "middle";
+          const label = files[idx].name;
+          ctx.fillText(label.slice(0, 36), x + 2, y + imgH + captionH / 2 + 2);
+        }
+      });
+    });
+
+    return {
+      blob,
+      width: canvasW,
+      height: canvasH,
+      originalWidth: canvasW,
+      originalHeight: canvasH,
+      actualMime: "image/png",
+    };
+  } finally {
+    assets.forEach((a) => a.release());
+  }
 }

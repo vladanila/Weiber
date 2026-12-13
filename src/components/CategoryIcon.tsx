@@ -1,23 +1,84 @@
 import {
+  Activity,
+  AlignJustify,
+  AlignLeft,
+  AppWindow,
   Archive,
+  ArrowDownUp,
+  Binary,
+  BookOpen,
+  Braces,
   Calculator,
+  CalendarClock,
+  Camera,
+  CaseSensitive,
+  CheckSquare,
   Code2,
+  Contrast,
+  Copy,
+  CopyCheck,
+  Crop,
+  Dices,
+  EyeOff,
+  FileDiff,
   FileText,
   Film,
+  Fingerprint,
+  FolderOpen,
+  FolderPlus,
+  Frame,
+  Gauge,
+  GitCompare,
+  GitCompareArrows,
+  Grid2x2,
+  HardDrive,
+  Hash,
   Image as ImageIcon,
+  ImagePlus,
+  Images,
+  Key,
+  KeyRound,
+  Layers,
+  LayoutGrid,
+  Link2,
+  ListPlus,
+  Maximize2,
+  Mic,
+  Minimize2,
+  PackageOpen,
+  Paintbrush,
   Palette,
+  PenTool,
+  Percent,
+  Pipette,
+  QrCode,
+  Radio,
+  RefreshCw,
+  Replace,
+  Scale,
+  Scissors,
+  Search,
   ShieldCheck,
+  ShieldOff,
+  Shrink,
+  Sliders,
+  SquareStack,
+  Stamp,
   Table2,
+  Tag,
+  Timer,
   Type,
+  Wand2,
 } from "lucide-react";
 import type { CategoryId } from "@/data/catalog";
 
 interface CategoryIconProps {
   categoryId: CategoryId;
   className?: string;
+  strokeWidth?: number;
 }
 
-const ICON_MAP = {
+const CATEGORY_ICON_MAP = {
   images: ImageIcon,
   pdf: FileText,
   data: Table2,
@@ -26,14 +87,119 @@ const ICON_MAP = {
   design: Palette,
   media: Film,
   security: ShieldCheck,
-  files: Archive,
+  files: FolderOpen,
   utilities: Calculator,
+} as const;
+
+const TOOL_ICON_MAP = {
+  "photo-editor": Sliders,
+  "image-compress": Minimize2,
+  "image-convert": RefreshCw,
+  "screenshot-studio": Frame,
+  "contact-sheet": Grid2x2,
+  "batch-image": Images,
+  "image-resize": Maximize2,
+  "image-crop": Crop,
+  "image-redact": EyeOff,
+  "image-watermark": Stamp,
+  "image-color-picker": Pipette,
+  "pdf-studio": Layers,
+  "pdf-sign": PenTool,
+  "pdf-compress": Shrink,
+  "pdf-viewer": BookOpen,
+  "pdf-split": Scissors,
+  "merge-pdf": Copy,
+  "images-to-pdf": ImagePlus,
+  "pdf-to-images": Images,
+  "pdf-to-text": AlignLeft,
+  "pdf-organize": LayoutGrid,
+  "pdf-extract-delete": CheckSquare,
+  "pdf-reverse": ArrowDownUp,
+  "pdf-metadata": Tag,
+  "pdf-redact": EyeOff,
+  "json-formatter": Braces,
+  "csv-studio": Table2,
+  "regex-tester": Code2,
+  "diff-checker": GitCompareArrows,
+  "markdown-studio": FileText,
+  "word-counter": Hash,
+  "text-transform": CaseSensitive,
+  "text-replace": Search,
+  "lorem-generator": AlignJustify,
+  "text-compare": GitCompare,
+  "gradient-lab": Palette,
+  "contrast-checker": Contrast,
+  "color-converter": Paintbrush,
+  "shadow-generator": SquareStack,
+  "svg-optimizer": Wand2,
+  "favicon-generator": AppWindow,
+  "audio-inspector": Activity,
+  "audio-trimmer": Scissors,
+  "audio-recorder": Mic,
+  "audio-merge": ListPlus,
+  "audio-convert": RefreshCw,
+  "audio-speed": Gauge,
+  "tone-generator": Radio,
+  "video-frame-grab": Camera,
+  "gif-maker": Film,
+  "hash-generator": Fingerprint,
+  "password-generator": KeyRound,
+  "uuid-generator": Key,
+  "exif-stripper": ShieldOff,
+  "url-cleaner": Link2,
+  "zip-studio": Archive,
+  "batch-rename": Replace,
+  "zip-extractor": PackageOpen,
+  "zip-creator": FolderPlus,
+  "duplicate-finder": CopyCheck,
+  "folder-analyzer": HardDrive,
+  "file-compare": FileDiff,
+  "qr-studio": QrCode,
+  "unit-converter": Scale,
+  "percentage-calc": Percent,
+  "date-time-calc": CalendarClock,
+  "focus-timer": Timer,
+  "number-base": Binary,
+  "random-picker": Dices,
 } as const;
 
 export function CategoryIcon({
   categoryId,
   className = "size-4",
+  strokeWidth,
 }: CategoryIconProps) {
-  const Icon = ICON_MAP[categoryId] ?? Code2;
-  return <Icon className={className} aria-hidden="true" />;
+  const Icon = CATEGORY_ICON_MAP[categoryId] ?? Code2;
+  return (
+    <Icon
+      className={className}
+      strokeWidth={strokeWidth}
+      aria-hidden="true"
+    />
+  );
+}
+
+interface ToolIconProps {
+  slug: string;
+  categoryId: CategoryId;
+  className?: string;
+  strokeWidth?: number;
+}
+
+export function ToolIcon({
+  slug,
+  categoryId,
+  className = "size-4",
+  strokeWidth = 1.9,
+}: ToolIconProps) {
+  const Icon =
+    TOOL_ICON_MAP[slug as keyof typeof TOOL_ICON_MAP] ??
+    CATEGORY_ICON_MAP[categoryId] ??
+    Code2;
+  return (
+    <Icon
+      className={className}
+      strokeWidth={strokeWidth}
+      aria-hidden="true"
+    />
+  );
 }

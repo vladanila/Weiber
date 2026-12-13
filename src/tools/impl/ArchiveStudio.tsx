@@ -197,6 +197,25 @@ export default function ArchiveStudio({
     notify(`Extracted ${filename}`, "success");
   };
 
+  const archivePreset =
+    tool.slug === "zip-extractor"
+      ? {
+          emptyTitle: "Drop a .zip archive to browse and extract selected files",
+          primaryLabel: "Open .zip archive",
+          primaryAction: () => zipRef.current?.click(),
+        }
+      : tool.slug === "zip-creator"
+        ? {
+            emptyTitle: "Drop or add files to bundle into a compressed .zip",
+            primaryLabel: "Choose files to pack",
+            primaryAction: () => packRef.current?.click(),
+          }
+        : {
+            emptyTitle: "Drop a .zip archive to extract, or drop files to pack",
+            primaryLabel: "Open .zip archive",
+            primaryAction: () => zipRef.current?.click(),
+          };
+
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
       <input
@@ -323,7 +342,7 @@ export default function ArchiveStudio({
           <div className="p-6">
             <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/50 p-8 text-center">
               <p className="text-base font-bold text-[var(--text-primary)]">
-                Drop a .zip archive to extract, or drop files to pack
+                {archivePreset.emptyTitle}
               </p>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
                 Runs off-thread via fflate inside a Web Worker. Inspect contents, preview text files, remove entries, and export compressed archives.
@@ -331,11 +350,11 @@ export default function ArchiveStudio({
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => zipRef.current?.click()}
+                  onClick={archivePreset.primaryAction}
                   className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-contrast)]"
                 >
                   <FolderArchive className="size-3.5" />
-                  Open .zip archive
+                  {archivePreset.primaryLabel}
                 </button>
                 <button
                   type="button"

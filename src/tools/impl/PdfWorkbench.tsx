@@ -2,6 +2,7 @@
 
 import {
   AlertCircle,
+  ArrowDownUp,
   ArrowLeft,
   ArrowRight,
   CopyPlus,
@@ -38,6 +39,59 @@ export default function PdfWorkbench({
 
   const fileRef = useRef<HTMLInputElement | null>(null);
   const handoffLoadedRef = useRef<string | null>(null);
+
+  const preset = useMemo(() => {
+    switch (tool.slug) {
+      case "merge-pdf":
+        return {
+          accept: ".pdf,application/pdf",
+          emptyTitle: "Drop two or more PDFs to merge in any order",
+          emptyBody: "Combine documents, rearrange pages if needed, and export one clean merged PDF locally via pdf-lib.",
+          addLabel: "Add PDFs",
+          exportLabel: "Merge & Export",
+        };
+      case "images-to-pdf":
+        return {
+          accept: ".png,.jpg,.jpeg,image/png,image/jpeg",
+          emptyTitle: "Drop PNG or JPEG images to build a PDF",
+          emptyBody: "Turn photos or scanned PNG/JPEG pages into a neatly scaled PDF document strictly inside your browser.",
+          addLabel: "Add Images",
+          exportLabel: "Create PDF",
+        };
+      case "pdf-reverse":
+        return {
+          accept: ".pdf,application/pdf",
+          emptyTitle: "Drop a PDF to reverse page order",
+          emptyBody: "Flip pages from back-to-front cleanly in one click and download the reversed PDF locally.",
+          addLabel: "Select PDF",
+          exportLabel: "Export Reversed",
+        };
+      case "pdf-extract-delete":
+        return {
+          accept: ".pdf,application/pdf",
+          emptyTitle: "Drop a PDF to extract or delete pages",
+          emptyBody: "Check the pages you want to keep or remove, then export either your selection or the remaining pages.",
+          addLabel: "Select PDF",
+          exportLabel: "Export All",
+        };
+      case "pdf-organize":
+        return {
+          accept: ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg",
+          emptyTitle: "Drop a PDF to rotate, reorder, or duplicate pages",
+          emptyBody: "Visual page grid to turn pages, reorder sequence, duplicate sheets, or reverse order offline.",
+          addLabel: "Select PDF",
+          exportLabel: "Export PDF",
+        };
+      default:
+        return {
+          accept: ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg",
+          emptyTitle: "Drop PDFs or PNG/JPEG images to assemble",
+          emptyBody: "Merge multiple documents, reorder pages, rotate, duplicate, extract subsets, reverse order, or stamp a watermark locally via pdf-lib.",
+          addLabel: "Add PDF / Images",
+          exportLabel: "Export PDF",
+        };
+    }
+  }, [tool.slug]);
 
   const appendFiles = useCallback(
     async (files: File[]) => {
@@ -146,6 +200,18 @@ export default function PdfWorkbench({
     setTiles((prev) => prev.filter((t) => t.uid !== uid));
   };
 
+  const deleteSelectedTiles = () => {
+    if (selectedCount === 0) return;
+    setTiles((prev) => prev.filter((t) => !t.selected));
+    notify(`Removed ${selectedCount} selected pages`, "info");
+  };
+
+  const reverseTiles = () => {
+    if (tiles.length < 2) return;
+    setTiles((prev) => [...prev].reverse());
+    notify("Reversed page order", "info");
+  };
+
   const toggleSelect = (uid: string) => {
     setTiles((prev) =>
       prev.map((t) => (t.uid === uid ? { ...t, selected: !t.selected } : t))
@@ -187,7 +253,7 @@ export default function PdfWorkbench({
         ref={fileRef}
         type="file"
         multiple
-        accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+        accept={preset.accept}
         className="sr-only"
         onChange={(e) => {
           const list = e.target.files ? Array.from(e.target.files) : [];
@@ -206,7 +272,7 @@ export default function PdfWorkbench({
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
           >
             <FileUp className="size-3.5 text-[var(--accent)]" />
-            <span>Add PDF / Images</span>
+            <span>{preset.addLabel}</span>
           </button>
 
           <button
@@ -236,6 +302,28 @@ export default function PdfWorkbench({
                 <RotateCw className="size-3.5" />
                 <span>Rotate All</span>
               </button>
+
+              {tiles.length > 1 && (
+                <button
+                  type="button"
+                  onClick={reverseTiles}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  <ArrowDownUp className="size-3.5" />
+                  <span>Reverse Order</span>
+                </button>
+              )}
+
+              {selectedCount > 0 && selectedCount < tiles.length && (
+                <button
+                  type="button"
+                  onClick={deleteSelectedTiles}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[var(--rose)]/30 bg-[var(--rose)]/10 px-3 py-1.5 text-xs font-medium text-[var(--rose)] hover:bg-[var(--rose)]/15"
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>Delete Selected ({selectedCount})</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -274,7 +362,9 @@ export default function PdfWorkbench({
             className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
           >
             <Download className="size-3.5" />
-            <span>Export PDF ({tiles.length})</span>
+            <span>
+              {preset.exportLabel} ({tiles.length})
+            </span>
           </button>
         </div>
       </div>
@@ -310,10 +400,10 @@ export default function PdfWorkbench({
           {tiles.length === 0 ? (
             <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/50 p-8 text-center">
               <p className="text-base font-bold text-[var(--text-primary)]">
-                Drop PDFs or PNG/JPEG images to assemble
+                {preset.emptyTitle}
               </p>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
-                Merge multiple documents, reorder pages, rotate, duplicate, extract subsets, or stamp a watermark locally via pdf-lib.
+                {preset.emptyBody}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button
@@ -322,7 +412,7 @@ export default function PdfWorkbench({
                   className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-contrast)]"
                 >
                   <FileUp className="size-3.5" />
-                  Select PDF / Images
+                  {preset.addLabel}
                 </button>
                 <button
                   type="button"
@@ -498,6 +588,28 @@ export default function PdfWorkbench({
                   className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   Clear Sel.
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTiles((prev) =>
+                      prev.map((t, i) => ({ ...t, selected: i % 2 === 0 }))
+                    )
+                  }
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Odd Pages
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setTiles((prev) =>
+                      prev.map((t, i) => ({ ...t, selected: i % 2 === 1 }))
+                    )
+                  }
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  Even Pages
                 </button>
               </div>
             </div>

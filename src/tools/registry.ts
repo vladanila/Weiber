@@ -48,6 +48,46 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "pdf-sign": dynamic(() => import("@/tools/impl/PdfSign"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-viewer": dynamic(() => import("@/tools/impl/PdfViewer"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-split": dynamic(() => import("@/tools/impl/PdfSplit"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-to-text": dynamic(() => import("@/tools/impl/PdfToText"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-metadata": dynamic(() => import("@/tools/impl/PdfMetadata"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "merge-pdf": dynamic(() => import("@/tools/impl/PdfWorkbench"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "images-to-pdf": dynamic(() => import("@/tools/impl/PdfWorkbench"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-organize": dynamic(() => import("@/tools/impl/PdfWorkbench"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-extract-delete": dynamic(() => import("@/tools/impl/PdfWorkbench"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-reverse": dynamic(() => import("@/tools/impl/PdfWorkbench"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "zip-studio": dynamic(() => import("@/tools/impl/ArchiveStudio"), {
     ssr: false,
     loading: ToolChunkFallback,
@@ -84,6 +124,26 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "audio-recorder": dynamic(() => import("@/tools/impl/AudioRecorder"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "audio-merge": dynamic(() => import("@/tools/impl/AudioMerger"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "audio-convert": dynamic(() => import("@/tools/impl/AudioConverter"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "audio-speed": dynamic(() => import("@/tools/impl/AudioSpeed"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "tone-generator": dynamic(() => import("@/tools/impl/ToneGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "pdf-to-images": dynamic(() => import("@/tools/impl/PdfToImages"), {
     ssr: false,
     loading: ToolChunkFallback,
@@ -97,6 +157,134 @@ export const TOOL_REGISTRY: Partial<
     loading: ToolChunkFallback,
   }),
   "photo-editor": dynamic(() => import("@/tools/impl/PhotoStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "contact-sheet": dynamic(() => import("@/tools/impl/ContactSheet"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "batch-image": dynamic(() => import("@/tools/impl/BatchImage"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-resize": dynamic(() => import("@/tools/impl/ImageResize"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-crop": dynamic(() => import("@/tools/impl/PhotoStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-redact": dynamic(() => import("@/tools/impl/ImageRedact"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-watermark": dynamic(() => import("@/tools/impl/ImageWatermark"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-color-picker": dynamic(() => import("@/tools/impl/ImageColorPicker"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "batch-rename": dynamic(() => import("@/tools/impl/BatchRename"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "zip-extractor": dynamic(() => import("@/tools/impl/ArchiveStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "zip-creator": dynamic(() => import("@/tools/impl/ArchiveStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "duplicate-finder": dynamic(() => import("@/tools/impl/DuplicateFinder"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "folder-analyzer": dynamic(() => import("@/tools/impl/FolderAnalyzer"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "file-compare": dynamic(() => import("@/tools/impl/FileCompare"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "word-counter": dynamic(() => import("@/tools/impl/WordCounter"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "text-transform": dynamic(() => import("@/tools/impl/TextTransform"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "text-replace": dynamic(() => import("@/tools/impl/TextReplace"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "lorem-generator": dynamic(() => import("@/tools/impl/LoremGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "text-compare": dynamic(() => import("@/tools/impl/TextCompare"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "contrast-checker": dynamic(() => import("@/tools/impl/ContrastChecker"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "color-converter": dynamic(() => import("@/tools/impl/ColorConverter"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "shadow-generator": dynamic(() => import("@/tools/impl/ShadowStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "svg-optimizer": dynamic(() => import("@/tools/impl/SvgOptimizer"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "favicon-generator": dynamic(() => import("@/tools/impl/FaviconGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "password-generator": dynamic(() => import("@/tools/impl/PasswordGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "uuid-generator": dynamic(() => import("@/tools/impl/UuidGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "exif-stripper": dynamic(() => import("@/tools/impl/ExifStripper"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "url-cleaner": dynamic(() => import("@/tools/impl/UrlCleaner"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "percentage-calc": dynamic(() => import("@/tools/impl/PercentageCalc"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "date-time-calc": dynamic(() => import("@/tools/impl/DateTimeCalc"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "focus-timer": dynamic(() => import("@/tools/impl/FocusTimer"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "number-base": dynamic(() => import("@/tools/impl/NumberBaseCalc"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "random-picker": dynamic(() => import("@/tools/impl/RandomPicker"), {
     ssr: false,
     loading: ToolChunkFallback,
   }),

@@ -17,8 +17,8 @@ export const STORAGE_KEY = "weiber:prefs:v1";
 const STORAGE_EVENT = "weiber:prefs-updated";
 
 export const DEFAULT_PREFS: WeiberPrefs = {
-  theme: "dark",
-  favorites: ["image-compress", "json-formatter"],
+  theme: "light",
+  favorites: ["image-compress", "pdf-studio"],
   recentTools: [],
   rememberRecents: true,
   keepLocalCopies: false,
@@ -113,7 +113,7 @@ export function resolveTheme(pref: ThemePreference): "dark" | "light" {
       ? "light"
       : "dark";
   }
-  return "dark";
+  return "light";
 }
 
 export function estimateStorageBytes(): number {
