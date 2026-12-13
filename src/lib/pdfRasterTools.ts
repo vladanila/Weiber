@@ -30,7 +30,8 @@ export interface RedactionBox {
 async function getPdfJs() {
   const pdfjs = await import("pdfjs-dist");
   if (typeof window !== "undefined") {
-    pdfjs.GlobalWorkerOptions.workerSrc = "/pdf/pdf.worker.min.mjs";
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
+    pdfjs.GlobalWorkerOptions.workerSrc = `${basePath}/pdf/pdf.worker.min.mjs`;
   }
   return pdfjs;
 }
