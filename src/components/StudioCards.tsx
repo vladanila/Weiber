@@ -74,7 +74,9 @@ export function FeaturedToolCard({
         {/* Diagonal hatched illustration preview strip */}
         <StudioLink href={`/tools/${tool.slug}/`} className="block">
           <div className="studio-hatch flex h-28 w-full items-center justify-center overflow-hidden rounded-xl border border-[var(--border-subtle)]">
-            <ToolPreviewArt slug={tool.slug} />
+            <div className="studio-art-hover">
+              <ToolPreviewArt slug={tool.slug} />
+            </div>
           </div>
         </StudioLink>
 

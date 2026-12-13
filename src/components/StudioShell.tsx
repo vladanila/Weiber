@@ -12,6 +12,7 @@ import {
   Grid,
   Home,
   Info,
+  Menu,
   Moon,
   Search,
   Settings,
@@ -50,6 +51,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
 
   const [exploreOpen, setExploreOpen] = useState(false);
   const [localOpen, setLocalOpen] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryId | "all">("all");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -80,6 +82,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
       if (e.key === "Escape") {
         setExploreOpen(false);
         setLocalOpen(false);
+        setMobileDrawerOpen(false);
         setSearchOpen(false);
       }
     };
@@ -152,6 +155,15 @@ export function StudioShell({ children }: { children: ReactNode }) {
                 weiber
               </span>
             </StudioLink>
+
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open categories menu"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] md:hidden"
+            >
+              <Menu className="size-4" />
+            </button>
 
             <div className="relative hidden md:block" ref={exploreRef}>
               <button
@@ -474,6 +486,96 @@ export function StudioShell({ children }: { children: ReactNode }) {
           </div>
         ))}
       </div>
+
+      {/* Mobile Category Drawer */}
+      {mobileDrawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-xs md:hidden"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setMobileDrawerOpen(false);
+          }}
+        >
+          <aside
+            aria-label="Mobile categories"
+            className="anim-drawer flex h-full w-80 max-w-[85vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
+              <StudioLink
+                href="/"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="flex items-center gap-2.5"
+              >
+                <WeiberLogo className="size-7" />
+                <span className="font-[family-name:var(--font-display)] text-base font-bold tracking-tight text-[var(--text-primary)]">
+                  Weiber
+                </span>
+              </StudioLink>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                aria-label="Close categories menu"
+                className="flex size-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-3 py-3">
+              <div className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {CATEGORIES.length} Categories · {TOOLS.length} Tools
+              </div>
+              <div className="space-y-1">
+                {CATEGORIES.map((cat) => {
+                  const count = getToolsByCategory(cat.id).length;
+                  const active = pathname?.startsWith(`/categories/${cat.id}`);
+                  return (
+                    <StudioLink
+                      key={cat.id}
+                      href={`/categories/${cat.id}/`}
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className={`flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition ${
+                        active
+                          ? "bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]"
+                          : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      <div
+                        className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                        style={{ color: cat.accentVar }}
+                      >
+                        <CategoryIcon categoryId={cat.id} className="size-4" />
+                      </div>
+                      <span className="min-w-0 flex-1 truncate">{cat.name}</span>
+                      <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--text-muted)]">
+                        {count}
+                      </span>
+                    </StudioLink>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-3 text-xs font-medium text-[var(--text-secondary)]">
+              <StudioLink
+                href="/recent/"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="flex items-center gap-1.5 hover:text-[var(--text-primary)]"
+              >
+                <Clock className="size-3.5" />
+                Recent ({prefs.recentTools.length})
+              </StudioLink>
+              <StudioLink
+                href="/settings/"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="flex items-center gap-1.5 hover:text-[var(--text-primary)]"
+              >
+                <Settings className="size-3.5" />
+                Settings
+              </StudioLink>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* Spotlight Search Dialog (Ctrl+K or /) */}
       {searchOpen && (

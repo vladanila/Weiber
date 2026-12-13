@@ -119,13 +119,13 @@ export function HomeCover() {
   }, [groupFilter]);
 
   return (
-    <div className="space-y-8 sm:space-y-10">
+    <div className="anim-page space-y-8 sm:space-y-10">
       {/* 1. Compact Editorial Hero with Big Brand Logo + Oversized Watermark */}
       <section aria-labelledby="hero-heading" className="space-y-3">
-        <div className="cat-tone-security relative overflow-hidden rounded-3xl border border-[var(--cat-border)] bg-[var(--cat-bg)] px-6 py-5 sm:px-8 sm:py-6">
+        <div className="cat-tone-security group relative overflow-hidden rounded-3xl border border-[var(--cat-border)] bg-[var(--cat-bg)] px-6 py-5 sm:px-8 sm:py-6">
           {/* Oversized faint logo watermark anchored on right */}
           <div
-            className="pointer-events-none absolute -bottom-6 -right-4 sm:-bottom-8 sm:right-6"
+            className="studio-watermark-hover pointer-events-none absolute -bottom-6 -right-4 sm:-bottom-8 sm:right-6"
             style={{ color: "var(--cat-watermark)" }}
             aria-hidden="true"
           >
@@ -302,7 +302,7 @@ export function HomeCover() {
               >
                 {/* Oversized category logo watermark */}
                 <div
-                  className="pointer-events-none absolute -bottom-4 -right-3"
+                  className="studio-watermark-hover pointer-events-none absolute -bottom-4 -right-3"
                   style={{ color: "var(--cat-watermark)" }}
                   aria-hidden="true"
                 >
