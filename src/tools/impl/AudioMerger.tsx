@@ -21,6 +21,7 @@ import {
 import { downloadBlob } from "@/lib/browser";
 import { useObjectUrl } from "@/lib/useObjectUrl";
 import { ToolChainBar } from "@/components/ToolChainBar";
+import { AudioWaveform } from "@/components/AudioWaveform";
 import type { ToolComponentProps } from "@/tools/types";
 
 export default function AudioMerger({
@@ -230,6 +231,7 @@ export default function AudioMerger({
                   <p className="mb-2 font-semibold text-[var(--text-primary)]">
                     Merged Preview · {formatDuration(merged.durationSeconds)} · {merged.sampleRate} Hz
                   </p>
+                  <AudioWaveform blob={merged?.blob ?? null} />
                   <audio controls src={previewUrl} className="w-full" />
                   {merged && (
                     <ToolChainBar

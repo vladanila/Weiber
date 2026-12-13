@@ -10,6 +10,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import { ToolChainBar } from "@/components/ToolChainBar";
+import { useObjectUrl } from "@/lib/useObjectUrl";
 import { downloadBlob } from "@/lib/browser";
 import {
   IMAGE_FORMAT_OPTIONS,
@@ -85,6 +86,11 @@ export default function ImageCompressor({
   const [encoded, setEncoded] = useState<ImageEncodeResult | null>(null);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [compareMode, setCompareMode] = useState<"side-by-side" | "split">("side-by-side");
+  const [splitPct, setSplitPct] = useState(50);
+
+  const originalUrl = useObjectUrl(sourceFile);
+  const compressedUrl = useObjectUrl(encoded?.blob ?? null);
   const [isDragging, setIsDragging] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -276,7 +282,76 @@ export default function ImageCompressor({
               <p className="mt-2 font-semibold">{error}</p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setCompareMode("side-by-side")}
+                    className={`rounded-lg px-2.5 py-1 font-medium transition ${
+                      compareMode === "side-by-side"
+                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    Side-by-Side
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCompareMode("split")}
+                    className={`rounded-lg px-2.5 py-1 font-medium transition ${
+                      compareMode === "split"
+                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    Split Slider
+                  </button>
+                </div>
+                {compareMode === "split" && (
+                  <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+                    Original {splitPct}% · Compressed {100 - splitPct}%
+                  </span>
+                )}
+              </div>
+
+              {compareMode === "split" && originalUrl && compressedUrl ? (
+                <div className="space-y-2">
+                  <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={compressedUrl}
+                      alt="Compressed"
+                      className="max-h-[420px] w-full object-contain select-none"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={originalUrl}
+                      alt="Original"
+                      style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
+                      className="absolute inset-0 m-auto max-h-[420px] w-full object-contain select-none"
+                    />
+                    <div
+                      style={{ left: `${splitPct}%` }}
+                      className="pointer-events-none absolute inset-y-0 w-0.5 bg-[var(--accent)] shadow-sm"
+                    >
+                      <div className="absolute left-1/2 top-1/2 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] font-[family-name:var(--font-mono)] text-[10px] font-bold text-[var(--text-primary)] shadow">
+                        ↔
+                      </div>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={splitPct}
+                      onChange={(e) => setSplitPct(Number(e.target.value))}
+                      aria-label="Before and after split position"
+                      className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-[var(--text-secondary)]">
@@ -332,6 +407,8 @@ export default function ImageCompressor({
                       "images-to-pdf",
                     ]}
                   />
+                </div>
+              )}
                 </div>
               )}
             </div>
