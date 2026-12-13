@@ -96,7 +96,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return TOOLS.filter((tool) => {
+    const filtered = TOOLS.filter((tool) => {
       if (activeCategory !== "all" && tool.categoryId !== activeCategory) {
         return false;
       }
@@ -107,8 +107,25 @@ export function StudioShell({ children }: { children: ReactNode }) {
         tool.tags.some((tag) => tag.includes(q)) ||
         tool.categoryId.includes(q)
       );
-    }).slice(0, 14);
-  }, [query, activeCategory]);
+    });
+
+    if (!q && activeCategory === "all") {
+      const favSet = new Set(prefs.favorites);
+      const recentOrder = new Map(
+        prefs.recentTools.map((rec, idx) => [rec.slug, idx])
+      );
+      filtered.sort((a, b) => {
+        const aFav = favSet.has(a.slug) ? 0 : 1;
+        const bFav = favSet.has(b.slug) ? 0 : 1;
+        if (aFav !== bFav) return aFav - bFav;
+        const aRec = recentOrder.has(a.slug) ? recentOrder.get(a.slug)! : 999;
+        const bRec = recentOrder.has(b.slug) ? recentOrder.get(b.slug)! : 999;
+        return aRec - bRec;
+      });
+    }
+
+    return filtered.slice(0, 14);
+  }, [query, activeCategory, prefs.favorites, prefs.recentTools]);
 
   const handleCloseSearch = () => {
     setSearchOpen(false);
@@ -359,10 +376,84 @@ export function StudioShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {/* Main Page Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
-        {children}
-      </main>
+      {/* Main Page Content + Desktop Sticky Category Rail */}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
+        <aside
+          aria-label="Category navigation"
+          className="hidden w-56 shrink-0 xl:block"
+        >
+          <div className="sticky top-20 space-y-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 shadow-xs">
+            <StudioLink
+              href="/"
+              className={`flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
+                pathname === "/"
+                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Home className="size-3.5 text-[var(--accent)]" />
+                All Tools
+              </span>
+              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+                {TOOLS.length}
+              </span>
+            </StudioLink>
+
+            <div className="my-1 h-px bg-[var(--border-subtle)]" />
+
+            {CATEGORIES.map((cat) => {
+              const count = getToolsByCategory(cat.id).length;
+              const active = pathname?.startsWith(`/categories/${cat.id}`);
+              return (
+                <StudioLink
+                  key={cat.id}
+                  href={`/categories/${cat.id}/`}
+                  className={`flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-xs transition ${
+                    active
+                      ? "bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <span
+                    className="flex size-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                    style={{ color: cat.accentVar }}
+                  >
+                    <CategoryIcon categoryId={cat.id} className="size-3.5" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{cat.shortLabel}</span>
+                  <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+                    {count}
+                  </span>
+                </StudioLink>
+              );
+            })}
+
+            <div className="my-1 h-px bg-[var(--border-subtle)]" />
+
+            <StudioLink
+              href="/recent/"
+              className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs transition ${
+                pathname?.startsWith("/recent")
+                  ? "bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Clock className="size-3.5 text-[var(--text-muted)]" />
+                Recent
+              </span>
+              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+                {prefs.recentTools.length}
+              </span>
+            </StudioLink>
+          </div>
+        </aside>
+
+        <main className="min-w-0 flex-1">
+          {children}
+        </main>
+      </div>
 
       {/* Minimalist Studio Footer */}
       <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/70">
