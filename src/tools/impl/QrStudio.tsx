@@ -61,6 +61,7 @@ export default function QrStudio({
     body: "Generated offline inside Weiber.",
   });
   const [ecLevel, setEcLevel] = useState<QRCodeErrorCorrectionLevel>("M");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [qrMargin, setQrMargin] = useState(3);
   const [qrPngWidth, setQrPngWidth] = useState(512);
 
@@ -152,6 +153,7 @@ export default function QrStudio({
     studioMode,
     effectiveQrPayload,
     ecLevel,
+    logoFile,
     qrMargin,
     barcodeValue,
     barcodeFormat,
@@ -187,6 +189,7 @@ export default function QrStudio({
           margin: qrMargin,
           darkColor,
           lightColor,
+          logoFile,
         });
         downloadBlob(blob, "weiber-qr-code.png");
         notify(`Exported weiber-qr-code.png (${qrPngWidth}×${qrPngWidth})`, "success");
@@ -314,6 +317,36 @@ export default function QrStudio({
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      Center Logo (PNG/SVG)
+                    </span>
+                    {logoFile && (
+                      <button
+                        type="button"
+                        onClick={() => setLogoFile(null)}
+                        className="text-[11px] font-medium text-[var(--rose)] hover:underline"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]">
+                    <span>{logoFile ? logoFile.name : "Upload center badge…"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        setLogoFile(file);
+                        if (file) setEcLevel("H");
+                      }}
+                    />
+                  </label>
                 </div>
 
                 {payloadKind === "text" && (
@@ -479,6 +512,36 @@ export default function QrStudio({
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      Center Logo (PNG/SVG)
+                    </span>
+                    {logoFile && (
+                      <button
+                        type="button"
+                        onClick={() => setLogoFile(null)}
+                        className="text-[11px] font-medium text-[var(--rose)] hover:underline"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <label className="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]">
+                    <span>{logoFile ? logoFile.name : "Upload center badge…"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        setLogoFile(file);
+                        if (file) setEcLevel("H");
+                      }}
+                    />
+                  </label>
                 </div>
 
                 <div>

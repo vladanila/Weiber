@@ -110,6 +110,7 @@ export async function generateQrPngBlob(
     margin: number;
     darkColor: string;
     lightColor: string;
+    logoFile?: File | null;
   }
 ): Promise<Blob> {
   if (!payload.trim()) {
@@ -125,6 +126,32 @@ export async function generateQrPngBlob(
       light: options.lightColor,
     },
   });
+
+  if (options.logoFile) {
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const bmp = await createImageBitmap(options.logoFile);
+      const badgeSize = Math.round(canvas.width * 0.22);
+      const pad = Math.max(6, Math.round(badgeSize * 0.14));
+      const x = Math.round((canvas.width - badgeSize) / 2);
+      const y = Math.round((canvas.height - badgeSize) / 2);
+
+      ctx.fillStyle = options.lightColor;
+      ctx.beginPath();
+      ctx.roundRect(x, y, badgeSize, badgeSize, Math.round(badgeSize * 0.22));
+      ctx.fill();
+
+      ctx.drawImage(
+        bmp,
+        x + pad,
+        y + pad,
+        badgeSize - pad * 2,
+        badgeSize - pad * 2
+      );
+      bmp.close();
+    }
+  }
+
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error("QR PNG export failed"))),
