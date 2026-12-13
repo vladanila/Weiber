@@ -1,4 +1,4 @@
-# Weiber — Local-First Browser Utility Studio
+# Weiber: Local-First Browser Utility Studio
 
 Weiber is a privacy-focused, static Next.js studio where **69 client-side tools** execute strictly inside your browser tab via `OffscreenCanvas`, `Web Workers`, `Web Crypto`, `Web Audio`, `pdf-lib`, `pdfjs-dist`, and `fflate`. Zero server uploads, zero backend APIs.
 
