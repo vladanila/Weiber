@@ -13,6 +13,7 @@ import {
   Home,
   Info,
   Menu,
+  Monitor,
   Moon,
   Search,
   Settings,
@@ -41,6 +42,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const {
     prefs,
     resolvedTheme,
+    setTheme,
     toggleTheme,
     searchOpen,
     setSearchOpen,
@@ -344,6 +346,39 @@ export function StudioShell({ children }: { children: ReactNode }) {
               <Clock className="size-4" />
             </StudioLink>
 
+            <div
+              role="group"
+              aria-label="Theme switcher"
+              className="hidden items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 sm:flex"
+            >
+              {(
+                [
+                  { id: "light", label: "Light", icon: Sun },
+                  { id: "dark", label: "Dark", icon: Moon },
+                  { id: "system", label: "Auto", icon: Monitor },
+                ] as const
+              ).map(({ id, label, icon: Icon }) => {
+                const active = prefs.theme === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTheme(id)}
+                    aria-pressed={active}
+                    title={`${label} theme`}
+                    className={`flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                      active
+                        ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-2xs"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <Icon className="size-3.5" />
+                    <span className="hidden lg:inline">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -352,7 +387,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
                   ? "Switch to light theme"
                   : "Switch to dark theme"
               }
-              className="flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:hidden"
             >
               {resolvedTheme === "dark" ? (
                 <Sun className="size-4 text-[var(--amber)]" />
