@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Clock,
   Compass,
   Cpu,
@@ -537,12 +538,12 @@ export function StudioShell({ children }: { children: ReactNode }) {
                   key={cat.id}
                   href={`/categories/${cat.id}/`}
                   title={cat.name}
-                  className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs transition ${
+                  className={`group flex items-center gap-2.5 rounded-xl border px-2 py-1.5 text-xs transition ${
                     railCollapsed ? "justify-center" : ""
                   } ${
                     active
-                      ? "bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                      ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)] shadow-2xs"
+                      : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <span
@@ -557,6 +558,13 @@ export function StudioShell({ children }: { children: ReactNode }) {
                       <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
                         {count}
                       </span>
+                      <ChevronRight
+                        className={`size-3 shrink-0 transition ${
+                          active
+                            ? "text-[var(--text-primary)] opacity-80"
+                            : "text-[var(--text-muted)] opacity-0 group-hover:opacity-70"
+                        }`}
+                      />
                     </>
                   )}
                 </StudioLink>

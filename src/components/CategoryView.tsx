@@ -73,21 +73,45 @@ export function CategoryView({ category, tools }: CategoryViewProps) {
       ? "grid gap-5 md:grid-cols-2 lg:grid-cols-3"
       : featuredTools.length === 2
         ? "grid gap-5 md:grid-cols-2"
-        : "grid gap-5 md:grid-cols-2";
+        : "grid gap-5 grid-cols-1";
 
   const showAllToolsSection = tools.length >= 2 || isFiltering;
 
   return (
     <div className="space-y-9">
-      {/* Breadcrumb + Tinted Category Hero Banner */}
+      {/* Breadcrumb + Sibling Category Switcher + Tinted Category Hero Banner */}
       <div className="space-y-4">
-        <StudioLink
-          href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-        >
-          <ArrowLeft className="size-3.5" />
-          Back to Studio Cover
-        </StudioLink>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <StudioLink
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to Studio Cover
+          </StudioLink>
+
+          <nav
+            aria-label="Switch category"
+            className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto py-0.5"
+          >
+            {CATEGORIES.map((cat) => {
+              const current = cat.id === category.id;
+              return (
+                <StudioLink
+                  key={cat.id}
+                  href={`/categories/${cat.id}/`}
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    current
+                      ? "border-[var(--border-strong)] bg-[var(--ink-pill-bg)] text-[var(--ink-pill-fg)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {cat.shortLabel}
+                </StudioLink>
+              );
+            })}
+          </nav>
+        </div>
 
         <div
           className={`cat-tone-${category.id} relative overflow-hidden rounded-3xl border border-[var(--cat-border)] bg-[var(--cat-bg)] px-6 py-7 sm:px-10 sm:py-9`}
