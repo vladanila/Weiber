@@ -16,6 +16,8 @@ import {
   Menu,
   Monitor,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Settings,
   Shield,
@@ -33,6 +35,7 @@ import {
   TOOLS,
   formatBytes,
   getCategoryById,
+  getToolBySlug,
   getToolsByCategory,
   type CategoryId,
 } from "@/data/catalog";
@@ -56,6 +59,20 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const [localOpen, setLocalOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
+
+  const activeCategoryId = useMemo(() => {
+    if (!pathname) return null;
+    if (pathname.startsWith("/categories/")) {
+      const seg = pathname.split("/")[2];
+      return seg || null;
+    }
+    if (pathname.startsWith("/tools/")) {
+      const slug = pathname.split("/")[2];
+      return slug ? getToolBySlug(slug)?.categoryId ?? null : null;
+    }
+    return null;
+  }, [pathname]);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryId | "all">("all");
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -460,36 +477,69 @@ export function StudioShell({ children }: { children: ReactNode }) {
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 gap-6 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
         <aside
           aria-label="Category navigation"
-          className="hidden w-56 shrink-0 xl:block"
+          className={`hidden shrink-0 transition-all duration-200 xl:block ${
+            railCollapsed ? "w-14" : "w-56"
+          }`}
         >
-          <div className="sticky top-20 space-y-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 shadow-xs">
-            <StudioLink
-              href="/"
-              className={`flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
-                pathname === "/"
-                  ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <Home className="size-3.5 text-[var(--accent)]" />
-                All Tools
-              </span>
-              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
-                {TOOLS.length}
-              </span>
-            </StudioLink>
+          <div className="sticky top-20 space-y-1.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 shadow-xs">
+            <div className="flex items-center justify-between gap-1">
+              <StudioLink
+                href="/"
+                title="All Tools"
+                className={`flex flex-1 items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
+                  pathname === "/"
+                    ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <Home className="size-3.5 shrink-0 text-[var(--accent)]" />
+                  {!railCollapsed && <span>All Tools</span>}
+                </span>
+                {!railCollapsed && (
+                  <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+                    {TOOLS.length}
+                  </span>
+                )}
+              </StudioLink>
+              {!railCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setRailCollapsed(true)}
+                  aria-label="Collapse sidebar"
+                  title="Collapse sidebar"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] transition hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                >
+                  <PanelLeftClose className="size-3.5" />
+                </button>
+              )}
+            </div>
+
+            {railCollapsed && (
+              <button
+                type="button"
+                onClick={() => setRailCollapsed(false)}
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+                className="flex w-full items-center justify-center rounded-xl py-1.5 text-[var(--text-muted)] transition hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+              >
+                <PanelLeftOpen className="size-3.5" />
+              </button>
+            )}
 
             <div className="my-1 h-px bg-[var(--border-subtle)]" />
 
             {CATEGORIES.map((cat) => {
               const count = getToolsByCategory(cat.id).length;
-              const active = pathname?.startsWith(`/categories/${cat.id}`);
+              const active = activeCategoryId === cat.id;
               return (
                 <StudioLink
                   key={cat.id}
                   href={`/categories/${cat.id}/`}
-                  className={`flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-xs transition ${
+                  title={cat.name}
+                  className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs transition ${
+                    railCollapsed ? "justify-center" : ""
+                  } ${
                     active
                       ? "bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]"
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
@@ -501,10 +551,14 @@ export function StudioShell({ children }: { children: ReactNode }) {
                   >
                     <CategoryIcon categoryId={cat.id} className="size-3.5" />
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{cat.shortLabel}</span>
-                  <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
-                    {count}
-                  </span>
+                  {!railCollapsed && (
+                    <>
+                      <span className="min-w-0 flex-1 truncate">{cat.shortLabel}</span>
+                      <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+                        {count}
+                      </span>
+                    </>
+                  )}
                 </StudioLink>
               );
             })}
@@ -513,24 +567,29 @@ export function StudioShell({ children }: { children: ReactNode }) {
 
             <StudioLink
               href="/recent/"
-              className={`flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs transition ${
+              title="Recent"
+              className={`flex items-center rounded-xl px-2.5 py-1.5 text-xs transition ${
+                railCollapsed ? "justify-center" : "justify-between"
+              } ${
                 pathname?.startsWith("/recent")
                   ? "bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               }`}
             >
               <span className="flex items-center gap-2">
-                <Clock className="size-3.5 text-[var(--text-muted)]" />
-                Recent
+                <Clock className="size-3.5 shrink-0 text-[var(--text-muted)]" />
+                {!railCollapsed && <span>Recent</span>}
               </span>
-              <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
-                {prefs.recentTools.length}
-              </span>
+              {!railCollapsed && (
+                <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+                  {prefs.recentTools.length}
+                </span>
+              )}
             </StudioLink>
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1">
+        <main key={pathname} className="anim-page min-w-0 flex-1">
           {children}
         </main>
       </div>
