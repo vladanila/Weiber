@@ -337,6 +337,32 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "HEX / RGB",
     capabilities: ["Pixel Sampler", "Dominant Palette", "Swatch History", "CSS Vars"],
   },
+  {
+    slug: "image-splitter",
+    name: "Image Grid Splitter",
+    categoryId: "images",
+    tagline: "Slice images into M×N tiles",
+    description:
+      "Split any image into equal grid tiles (2×2, 3×3, or custom rows & columns) and download as ZIP.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["split", "grid", "slice", "tiles", "zip"],
+    formatBadge: "ZIP archive",
+    capabilities: ["Custom Grid", "Presets", "ZIP Export"],
+  },
+  {
+    slug: "exif-viewer",
+    name: "EXIF & Metadata Viewer",
+    categoryId: "images",
+    tagline: "Inspect image segments & dimensions",
+    description:
+      "Inspect dimensions, MIME type, aspect ratio, and embedded EXIF/XMP/IPTC segments locally.",
+    engineTarget: "Browser Native",
+    accepts: ["image"],
+    tags: ["exif", "metadata", "xmp", "iptc", "inspect"],
+    formatBadge: "Metadata",
+    capabilities: ["Segment Scan", "Dimensions", "Chain to Stripper"],
+  },
 
   // PDF
   {
@@ -806,6 +832,19 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "ZIP archive",
     capabilities: ["6 Icon Sizes", "Vector Badge", "ZIP & HTML Tags"],
   },
+  {
+    slug: "palette-extractor",
+    name: "Color Palette Extractor",
+    categoryId: "design",
+    tagline: "Extract dominant swatches & CSS vars",
+    description:
+      "Extract the top 8 dominant colors from any image and copy hex codes or CSS custom properties.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["palette", "colors", "hex", "css", "swatches"],
+    formatBadge: "CSS / HEX",
+    capabilities: ["8 Swatches", "1-Click Copy", "CSS Variables"],
+  },
 
   // Media
   {
@@ -999,6 +1038,19 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "URL",
     capabilities: ["UTM Removal", "Param Audit", "Bulk URLs"],
   },
+  {
+    slug: "jwt-decoder",
+    name: "JWT Inspector",
+    categoryId: "security",
+    tagline: "Decode JWT header & payload locally",
+    description:
+      "Inspect JSON Web Token headers and claims completely offline without sending tokens to a server.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["jwt", "token", "decode", "json", "auth"],
+    formatBadge: "JWT",
+    capabilities: ["Header JSON", "Payload JSON", "Offline Only"],
+  },
 
   // Files
   {
@@ -1094,6 +1146,19 @@ export const TOOLS: ToolEntry[] = [
     tags: ["compare", "binary", "verify", "checksum"],
     formatBadge: "Binary Diff",
     capabilities: ["Byte Equality", "Diff Offset", "SHA-256 Verify"],
+  },
+  {
+    slug: "mime-lookup",
+    name: "MIME Type Lookup",
+    categoryId: "files",
+    tagline: "Search extensions & MIME types",
+    description:
+      "Bidirectional instant lookup between file extensions and standard MIME content types.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["mime", "extension", "content-type", "lookup"],
+    formatBadge: "MIME",
+    capabilities: ["Instant Search", "Copy Type", "25+ Formats"],
   },
   {
     slug: "qr-studio",

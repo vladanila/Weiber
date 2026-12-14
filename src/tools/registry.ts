@@ -228,6 +228,26 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "image-splitter": dynamic(() => import("@/tools/impl/ImageSplitter"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "exif-viewer": dynamic(() => import("@/tools/impl/ExifViewer"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "palette-extractor": dynamic(() => import("@/tools/impl/PaletteExtractor"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "jwt-decoder": dynamic(() => import("@/tools/impl/JwtDecoder"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "mime-lookup": dynamic(() => import("@/tools/impl/MimeLookup"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "word-counter": dynamic(() => import("@/tools/impl/WordCounter"), {
     ssr: false,
     loading: ToolChunkFallback,
