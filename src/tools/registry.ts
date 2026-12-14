@@ -152,6 +152,22 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "pdf-annotator": dynamic(() => import("@/tools/impl/PdfAnnotator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-watermark": dynamic(() => import("@/tools/impl/PdfWatermark"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-page-numbers": dynamic(() => import("@/tools/impl/PdfPageNumbers"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-flatten": dynamic(() => import("@/tools/impl/PdfFlatten"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "pdf-compress": dynamic(() => import("@/tools/impl/PdfCompressor"), {
     ssr: false,
     loading: ToolChunkFallback,

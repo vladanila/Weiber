@@ -455,3 +455,179 @@ export async function stampSignaturesOnPdf(
 
   return doc.save({ useObjectStreams: true });
 }
+
+export interface PdfWatermarkOptions {
+  text: string;
+  opacity: number; // 0.05..0.9
+  fontSize: number;
+  rotationDeg: number;
+  colorHex: string;
+}
+
+function hexToRgbNorm(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.replace("#", "").trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return { r: 0.4, g: 0.4, b: 0.4 };
+  return {
+    r: parseInt(clean.slice(0, 2), 16) / 255,
+    g: parseInt(clean.slice(2, 4), 16) / 255,
+    b: parseInt(clean.slice(4, 6), 16) / 255,
+  };
+}
+
+export async function watermarkPdfFile(
+  file: File,
+  options: PdfWatermarkOptions
+): Promise<Uint8Array> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const pdfDoc = await PDFDocument.load(bytes);
+  const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const { r, g, b } = hexToRgbNorm(options.colorHex);
+  const label = options.text.trim() || "CONFIDENTIAL";
+
+  for (const page of pdfDoc.getPages()) {
+    const { width, height } = page.getSize();
+    const textWidth = font.widthOfTextAtSize(label, options.fontSize);
+    page.drawText(label, {
+      x: Math.max(24, (width - textWidth * Math.cos((options.rotationDeg * Math.PI) / 180)) / 2),
+      y: height / 2,
+      size: options.fontSize,
+      font,
+      color: rgb(r, g, b),
+      opacity: Math.min(0.95, Math.max(0.05, options.opacity)),
+      rotate: degrees(options.rotationDeg),
+    });
+  }
+  return pdfDoc.save();
+}
+
+export type PageNumberPosition =
+  | "bottom-center"
+  | "bottom-right"
+  | "bottom-left"
+  | "top-center"
+  | "top-right";
+
+export async function addPageNumbersToPdf(
+  file: File,
+  options: {
+    position: PageNumberPosition;
+    fontSize: number;
+    startNumber: number;
+    format: "page-of" | "number-only";
+  }
+): Promise<Uint8Array> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const pdfDoc = await PDFDocument.load(bytes);
+  const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const pages = pdfDoc.getPages();
+  const total = pages.length;
+
+  pages.forEach((page, idx) => {
+    const { width, height } = page.getSize();
+    const num = options.startNumber + idx;
+    const text =
+      options.format === "page-of"
+        ? `Page ${num} of ${options.startNumber + total - 1}`
+        : `${num}`;
+    const textW = font.widthOfTextAtSize(text, options.fontSize);
+    const margin = 28;
+
+    let x = (width - textW) / 2;
+    if (options.position.endsWith("right")) x = width - textW - margin;
+    if (options.position.endsWith("left")) x = margin;
+
+    const y = options.position.startsWith("top") ? height - margin - options.fontSize : margin;
+
+    page.drawText(text, {
+      x,
+      y,
+      size: options.fontSize,
+      font,
+      color: rgb(0.2, 0.22, 0.28),
+    });
+  });
+
+  return pdfDoc.save();
+}
+
+export async function flattenPdfFile(file: File): Promise<{
+  bytes: Uint8Array;
+  fieldCount: number;
+}> {
+  const input = new Uint8Array(await file.arrayBuffer());
+  const pdfDoc = await PDFDocument.load(input);
+  let fieldCount = 0;
+  try {
+    const form = pdfDoc.getForm();
+    fieldCount = form.getFields().length;
+    if (fieldCount > 0) {
+      form.flatten();
+    }
+  } catch {
+    // Document may not have an AcroForm
+  }
+  const bytes = await pdfDoc.save();
+  return { bytes, fieldCount };
+}
+
+export interface PdfAnnotationBox {
+  id: string;
+  pageNumber: number; // 1-based
+  kind: "highlight" | "note";
+  xPct: number;
+  yPct: number;
+  wPct: number;
+  hPct: number;
+  text?: string;
+}
+
+export async function annotatePdfFile(
+  file: File,
+  annotations: PdfAnnotationBox[]
+): Promise<Uint8Array> {
+  const input = new Uint8Array(await file.arrayBuffer());
+  const pdfDoc = await PDFDocument.load(input);
+  const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const pages = pdfDoc.getPages();
+
+  for (const ann of annotations) {
+    const page = pages[ann.pageNumber - 1];
+    if (!page) continue;
+    const { width, height } = page.getSize();
+    const x = ann.xPct * width;
+    const w = Math.max(18, ann.wPct * width);
+    const h = Math.max(14, ann.hPct * height);
+    const y = height - (ann.yPct + ann.hPct) * height;
+
+    if (ann.kind === "highlight") {
+      page.drawRectangle({
+        x,
+        y,
+        width: w,
+        height: h,
+        color: rgb(0.98, 0.85, 0.22),
+        opacity: 0.38,
+      });
+    } else {
+      page.drawRectangle({
+        x,
+        y,
+        width: w,
+        height: h,
+        color: rgb(1, 0.97, 0.82),
+        borderColor: rgb(0.85, 0.55, 0.12),
+        borderWidth: 1,
+      });
+      const label = (ann.text ?? "Note").slice(0, 60);
+      page.drawText(label, {
+        x: x + 6,
+        y: y + h - 14,
+        size: 10,
+        font,
+        color: rgb(0.18, 0.14, 0.08),
+      });
+    }
+  }
+
+  return pdfDoc.save();
+}

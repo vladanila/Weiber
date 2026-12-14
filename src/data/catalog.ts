@@ -530,6 +530,58 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "PDF",
     capabilities: ["Redaction Color", "Flatten DPI", "Strip Metadata"],
   },
+  {
+    slug: "pdf-annotator",
+    name: "PDF Annotator",
+    categoryId: "pdf",
+    tagline: "Highlight & add sticky notes",
+    description:
+      "Place highlight bars and sticky text notes onto PDF pages locally and export.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf"],
+    tags: ["pdf", "annotate", "highlight", "note"],
+    formatBadge: "PDF",
+    capabilities: ["Sticky Notes", "Highlight Bars", "Multi-Page"],
+  },
+  {
+    slug: "pdf-watermark",
+    name: "PDF Watermark",
+    categoryId: "pdf",
+    tagline: "Stamp text watermarks across pages",
+    description:
+      "Stamp customizable text watermarks with opacity, rotation, and color across every PDF page.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf"],
+    tags: ["pdf", "watermark", "stamp", "confidential"],
+    formatBadge: "PDF",
+    capabilities: ["Opacity", "Rotation", "Custom Color"],
+  },
+  {
+    slug: "pdf-page-numbers",
+    name: "PDF Page Numbers",
+    categoryId: "pdf",
+    tagline: "Add Page X of Y numbering",
+    description:
+      "Stamp clean page numbers in headers or footers with custom start index and corner placement.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf"],
+    tags: ["pdf", "page numbers", "footer", "header"],
+    formatBadge: "PDF",
+    capabilities: ["Page X of Y", "5 Positions", "Start Offset"],
+  },
+  {
+    slug: "pdf-flatten",
+    name: "Flatten PDF",
+    categoryId: "pdf",
+    tagline: "Lock fillable form fields",
+    description:
+      "Flatten interactive AcroForm fields into static, non-editable PDF page content.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf"],
+    tags: ["pdf", "flatten", "forms", "lock"],
+    formatBadge: "PDF",
+    capabilities: ["Form Flatten", "Static Export", "Offline"],
+  },
 
   // Data
   {
