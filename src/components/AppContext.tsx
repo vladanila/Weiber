@@ -98,6 +98,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [resolvedTheme]);
 
   useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
+    void navigator.serviceWorker.register(`${basePath}/sw.js`).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     const timers = toastTimersRef.current;
     return () => {
       for (const timer of timers.values()) {

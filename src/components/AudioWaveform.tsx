@@ -5,9 +5,10 @@ import { useEffect, useRef } from "react";
 interface AudioWaveformProps {
   blob: Blob | null;
   height?: number;
+  onSeek?: (ratio: number) => void;
 }
 
-export function AudioWaveform({ blob, height = 56 }: AudioWaveformProps) {
+export function AudioWaveform({ blob, height = 56, onSeek }: AudioWaveformProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -73,7 +74,16 @@ export function AudioWaveform({ blob, height = 56 }: AudioWaveformProps) {
       width={640}
       height={height}
       aria-label="Audio waveform"
-      className="h-14 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+      onClick={(e) => {
+        if (!onSeek) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        onSeek(ratio);
+      }}
+      className={`h-14 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] ${
+        onSeek ? "cursor-pointer" : ""
+      }`}
     />
   );
 }
