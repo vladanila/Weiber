@@ -158,7 +158,7 @@ export function CompactToolCard({
             className={`flex size-6 items-center justify-center rounded-md transition ${
               isFavorite
                 ? "opacity-100"
-                : "opacity-0 group-hover:opacity-100 focus:opacity-100"
+                : "opacity-40 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
             }`}
           >
             <Star

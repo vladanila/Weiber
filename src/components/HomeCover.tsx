@@ -198,6 +198,44 @@ export function HomeCover() {
         <UniversalSpotlightDrop />
       </section>
 
+      {/* 2. Pinned Tools Quick-Launch Strip (shown when user has pinned favorites) */}
+      {prefs.favorites.length > 0 && (
+        <section aria-label="Pinned tools" className="space-y-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Your Pinned Tools ({prefs.favorites.length})
+            </span>
+            <StudioLink
+              href="/recent/"
+              className="font-semibold text-[var(--text-secondary)] hover:text-[var(--accent)]"
+            >
+              Manage →
+            </StudioLink>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {prefs.favorites
+              .map((slug) => getToolBySlug(slug))
+              .filter((t): t is ToolEntry => Boolean(t))
+              .map((tool) => {
+                const cat = getCategoryById(tool.categoryId);
+                return (
+                  <StudioLink
+                    key={tool.slug}
+                    href={`/tools/${tool.slug}/`}
+                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] shadow-2xs transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: cat?.accentVar ?? "var(--accent)" }}
+                    />
+                    <span>{tool.name}</span>
+                  </StudioLink>
+                );
+              })}
+          </div>
+        </section>
+      )}
+
       {/* 2. Featured Tools Showcase (Above the fold on desktop) */}
       <section aria-labelledby="featured-heading" className="space-y-4">
         <SectionHeader
@@ -354,7 +392,7 @@ export function HomeCover() {
                   >
                     {catTools.length} {catTools.length === 1 ? "tool" : "tools"}
                   </span>
-                  {catTools.map((tool) => (
+                  {catTools.slice(0, 5).map((tool) => (
                     <StudioLink
                       key={tool.slug}
                       href={`/tools/${tool.slug}/`}
@@ -363,6 +401,14 @@ export function HomeCover() {
                       {tool.name}
                     </StudioLink>
                   ))}
+                  {catTools.length > 5 && (
+                    <StudioLink
+                      href={`/categories/${cat.id}/`}
+                      className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)]/70 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    >
+                      +{catTools.length - 5} more →
+                    </StudioLink>
+                  )}
                 </div>
               </div>
             );
