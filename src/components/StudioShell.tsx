@@ -487,7 +487,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <div className="flex items-center justify-between gap-1">
               <StudioLink
                 href="/"
-                title="All Tools"
+                title="Studio Cover"
                 className={`flex flex-1 items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold transition ${
                   pathname === "/"
                     ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
@@ -496,14 +496,22 @@ export function StudioShell({ children }: { children: ReactNode }) {
               >
                 <span className="flex items-center gap-2">
                   <Home className="size-3.5 shrink-0 text-[var(--accent)]" />
-                  {!railCollapsed && <span>All Tools</span>}
+                  {!railCollapsed && <span>Home</span>}
                 </span>
-                {!railCollapsed && (
-                  <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
-                    {TOOLS.length}
-                  </span>
-                )}
               </StudioLink>
+              {!railCollapsed && (
+                <StudioLink
+                  href="/tools/"
+                  title="All tools directory"
+                  className={`rounded-lg px-2 py-1 font-[family-name:var(--font-mono)] text-[11px] font-semibold transition ${
+                    pathname === "/tools/"
+                      ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                      : "text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  All {TOOLS.length}
+                </StudioLink>
+              )}
               {!railCollapsed && (
                 <button
                   type="button"
@@ -660,6 +668,9 @@ export function StudioShell({ children }: { children: ReactNode }) {
           >
             <StudioLink href="/" className="hover:text-[var(--text-primary)]">
               Studio Cover
+            </StudioLink>
+            <StudioLink href="/tools/" className="hover:text-[var(--text-primary)]">
+              All Tools ({TOOLS.length})
             </StudioLink>
             <StudioLink href="/recent/" className="hover:text-[var(--text-primary)]">
               Recent
