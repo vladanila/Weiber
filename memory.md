@@ -1,0 +1,212 @@
+# Weiber — Project Memory & Architecture Reference
+
+> **Purpose:** Complete technical reference for continuing development, debugging, and deploying **Weiber** across sessions without losing architectural context, conventions, tool inventory, or user preferences.
+
+---
+
+## 1. Project Identity, Ownership & Live URLs
+
+- **Project Name:** Weiber — Local-First Browser Utility Studio
+- **Local Workspace:** `c:\Users\Geetartha Sarma\Desktop\github projects\Weiber`
+- **GitHub Repository:** `https://github.com/vladanila/Weiber` (`main` branch, git author email `geetarthasarma1@gmail.com`)
+- **Live Deployments:**
+  - **Cloudflare Workers Static Assets:** `https://weiber.geetarthasarma1.workers.dev` (Worker name: `weiber`)
+  - **GitHub Pages:** `https://vladanila.github.io/Weiber/` (built with `NEXT_PUBLIC_BASE_PATH=/Weiber`)
+- **Core Promise:** `100%` client-side browser studio. Static HTML/JS/CSS export (`output: "export"` into `out/`), zero backend APIs, and zero server uploads. All file/text/media processing executes locally via `Canvas / OffscreenCanvas`, `Web Workers`, `Web Crypto`, `Web Audio`, `pdf-lib`, `pdfjs-dist`, `fflate`, `gifenc`, `qrcode`, `jsqr`, and `jsbarcode`.
+
+---
+
+## 2. User Preferences & Scope Boundaries
+
+Keep these explicit product decisions intact when adding features or tools:
+
+- **Default Theme:** **Porcelain Light (`light`)** (`Obsidian Dark` and `System` are secondary toggles).
+- **Visual Direction:** Editorial pastel-tinted catalog inspired by `https://jellykit.site/` — prominent hero + `WeiberLogo` watermark, compact Spotlight file/text drop near the top fold, `Featured` + `Popular` sections, color-coded category cards (`+N more ->`), collapsible desktop category rail with expandable previews, in-tool status bar, `Related` tool popover, and `ToolChainBar` workflow chaining.
+- **Intentionally Excluded Tools / Categories:**
+  - **AES-256 File Encrypt/Decrypt** (excluded)
+  - **Hex & Magic-Byte File Inspector** (excluded)
+  - **Career** category (excluded)
+  - **Business** category (excluded, except QR / barcode utilities)
+  - **Social** category (excluded)
+  - **Extra Video tools** (only **Frame Extractor (`video-frame-grab`)** and **Clip to GIF (`gif-maker`)** are kept in `Audio & Video`)
+
+---
+
+## 3. Tech Stack & Exact Dependencies
+
+Verified from `package.json`:
+
+| Layer | Package / Tool | Version | Notes |
+|---|---|---|---|
+| Framework | `next` | `16.5.1` | App Router, static export (`output: "export"`), Turbopack |
+| UI Runtime | `react`, `react-dom` | `19.3.1` | React 19 with ESLint React Compiler rules |
+| Language | `typescript` | `^5` | `strict: true`, `@/*` -> `./src/*` |
+| Styling | `tailwindcss`, `@tailwindcss/turbopack` | `4.3.3` | Tailwind v4 CSS variables in `src/app/globals.css` |
+| Icons | `lucide-react` | `^1.88.0` | Brand SVGs (e.g., GitHub) written inline as JSX |
+| Archives | `fflate` | `^0.8.4` | Fast client-side ZIP read/write (`zipSync`, `unzipSync`) |
+| PDF Engine | `pdf-lib`, `pdfjs-dist` | `^1.17.1`, `^6.5.438` | `pdfjs-dist` uses `public/pdf/pdf.worker.min.mjs` |
+| GIF / QR / Barcodes | `gifenc`, `qrcode`, `jsqr`, `jsbarcode` | `^1.0.3`, `^1.5.4`, `^1.4.0`, `^3.12.3` | `src/types/gifenc.d.ts` supplies `gifenc` types |
+| Testing | `vitest` | `^3.2.4` | Node test environment (`vitest.config.ts`) |
+| Linting | `eslint`, `eslint-config-next` | `^10`, `16.5.1` | Core Web Vitals + TypeScript + React hooks checks |
+| Deployment CLI | `cf` | `^1.0.0-rc.6` | Cloudflare CLI (`cf.cmd deploy ./out`) |
+
+**Fonts (`src/app/layout.tsx`):** `Plus Jakarta Sans` (`--font-jakarta`), `Space Grotesk` (`--font-space`), `JetBrains Mono` (`--font-jetbrains`).
+
+---
+
+## 4. Architecture & Repository Map
+
+### Top-Level Files
+- `next.config.ts` — Enables `output: "export"`, `trailingSlash: true`, `images: { unoptimized: true }`, `@tailwindcss/turbopack` rule, and optional `basePath` from `NEXT_PUBLIC_BASE_PATH`.
+- `cloudflare.config.ts` — Configures Worker `weiber` (`compatibilityDate: "2026-12-08"`, `assets.htmlHandling: "auto-trailing-slash"`, `assets.notFoundHandling: "404-page"`, observability logs/traces enabled).
+- `.github/workflows/deploy-pages.yml` — GitHub Actions workflow triggered on `push` to `main` (and `workflow_dispatch`): Node `22`, `npm ci`, builds with `NEXT_PUBLIC_BASE_PATH=/Weiber`, adds `out/.nojekyll`, configures/uploads/deploys to GitHub Pages.
+- `eslint.config.mjs` — ESLint v9 flat config extending `eslint-config-next/core-web-vitals` and `typescript`, ignoring `.next/**`, `out/**`, `.cloudflare/**`, `build/**`, `next-env.d.ts`, `public/pdf/**`.
+- `vitest.config.ts` — Sets `environment: "node"` and `@` -> `./src` alias.
+- `AGENTS.md` — Next.js `16.5.1` agent notice (auto-managed by Next.js CLI; preserve existing blocks).
+- `public/pdf/pdf.worker.min.mjs` — Static PDF.js worker script.
+- `public/sw.js` — Offline service worker (`CACHE_NAME = "weiber-offline-v1"`); caches `./`, `./icon.svg`, `./manifest.webmanifest` on install and uses network-first with cache fallback for same-origin `GET` requests.
+
+### App Router Routes (`src/app/`)
+Static export generates `146` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 125):
+- `src/app/page.tsx` — Home page (`HomeCover`)
+- `src/app/categories/[category]/page.tsx` — Category landing pages (`CategoryView`)
+- `src/app/tools/page.tsx` — Full tool directory (`AllToolsDirectory`)
+- `src/app/tools/[slug]/page.tsx` — Individual tool workbench (`ToolWorkbench`)
+- `src/app/recent/page.tsx` — Recent tools & IndexedDB file vault history
+- `src/app/privacy/page.tsx` — Privacy & local execution guarantee documentation
+- `src/app/settings/page.tsx` — Theme, recents, local file copy toggle, data reset
+- `src/app/manifest.ts`, `robots.ts`, `sitemap.ts`, `icon.svg`, `not-found.tsx` — Metadata & PWA manifest (subpath-aware via `NEXT_PUBLIC_BASE_PATH`)
+
+### Core Application Systems
+1. **Catalog & Auto-Classifier (`src/data/catalog.ts`)**
+   - Exports `CATEGORIES` (`10` categories across `4` groups: `"Documents & Data"`, `"Media & Design"`, `"Dev & Security"`, `"Core Utilities"`) and `TOOLS` (`125` `ToolEntry` definitions).
+   - Exports `classifyFileInput(file)` and `classifyTextInput(raw)` used by `UniversalSpotlightDrop` to detect file MIME/extensions or pasted JSON/SVG/CSS colors/Markdown/CSV/config snippets and route directly to matching tools.
+   - Allowed `EngineTarget` union values:
+     - `"Canvas / OffscreenCanvas"`
+     - `"Web Worker"`
+     - `"Web Crypto"`
+     - `"Browser Native"`
+2. **Lazy Dynamic Registry (`src/tools/registry.ts` & `src/tools/types.ts`)**
+   - `TOOL_REGISTRY` maps all `125` slugs to `next/dynamic(() => import("@/tools/impl/..."), { ssr: false, loading: ToolChunkFallback })` across `117` component modules in `src/tools/impl/`.
+   - Multi-mode shared workbenches include `PdfWorkbench.tsx` (powers `pdf-studio`, `merge-pdf`, `images-to-pdf`, `pdf-organize`, `pdf-extract-delete`, `pdf-reverse`) and `ArchiveStudio.tsx` (powers `zip-studio`, `zip-extractor`, `zip-creator`).
+   - All tools receive `ToolComponentProps`: `{ tool, category, stagedInput, onClearStagedInput, onRecordFile, notify }`.
+   - `ToastTone` is strictly `"info" | "success" | "warn"`.
+3. **Global Context & Persistence (`src/components/AppContext.tsx`, `src/lib/storage.ts`, `src/lib/vault.ts`)**
+   - `AppContext` manages resolved theme (`data-theme`), keyboard shortcuts (`Ctrl/Cmd+K` and `/` open Spotlight search), `toasts` (max 4, auto-dismiss `2600ms`), `stagedInput` handoffs (`stageFileInput`, `stageTextInput`, `clearStagedInput`), `favorites`, `recentTools`, and registers `${basePath}/sw.js`.
+   - `src/lib/storage.ts`: Stores preferences under `localStorage` key `weiber:prefs:v1` (`DEFAULT_PREFS`: `theme: "light"`, `favorites: ["image-compress", "pdf-studio"]`, `recentTools: []`, `rememberRecents: true`, `keepLocalCopies: false`).
+   - `src/lib/vault.ts`: IndexedDB database `weiber-vault` (store `recent-files`), caps history at `15` entries and stores optional local `Blob` copies up to `25 MB` (`MAX_LOCAL_COPY_BYTES`) only when `keepLocalCopies` is enabled.
+4. **Web Workers (`src/workers/` & `src/lib/browser.ts`)**
+   - `useWorkerTask` in `src/lib/browser.ts` manages cancellation, timing, and cleanup on unmount.
+   - Active workers: `csv.worker.ts`, `diff.worker.ts`, `gif.worker.ts`, `regex.worker.ts`, `zip.worker.ts`.
+5. **Library Modules (`src/lib/`)**
+   - Domain helpers: `audioTools.ts`, `browser.ts`, `cryptoTools.ts`, `csvEngine.ts`, `designTools.ts`, `diffEngine.ts`, `fileTools.ts`, `gradientTools.ts`, `imageTools.ts`, `jsonTools.ts`, `markdownTools.ts`, `pdfRasterTools.ts`, `pdfTools.ts`, `qrTools.ts`, `securityTools.ts`, `storage.ts`, `textTools.ts`, `unitEngine.ts`, `useObjectUrl.ts`, `usePdfSource.ts`, `utilityTools.ts`, `vault.ts`, `videoTools.ts`.
+   - PDF.js setup in `src/lib/pdfRasterTools.ts` derives `basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || ""` and points `pdfjs.GlobalWorkerOptions.workerSrc` to `${basePath}/pdf/pdf.worker.min.mjs`.
+
+---
+
+## 5. UI/UX Design System & Key Components
+
+### Theme & Category Tone System (`src/app/globals.css` + `src/app/layout.tsx`)
+- Inline blocking `THEME_INIT_SCRIPT` in `src/app/layout.tsx` reads `weiber:prefs:v1` before hydration to set `document.documentElement.dataset.theme` (`light` default) with zero flash.
+- **Porcelain Light:** `--bg-canvas: #faf9f5`, `--bg-surface: #ffffff`, `--bg-elevated: #f3f1eb`, `--accent: #0f766e`.
+- **Obsidian Dark:** `--bg-canvas: #0b0d12`, `--bg-surface: #12161f`, `--bg-elevated: #181e29`, `--accent: #2dd4bf`.
+- **10 Per-Category Pastel Classes:** `.cat-tone-images`, `.cat-tone-pdf`, `.cat-tone-files`, `.cat-tone-data`, `.cat-tone-developer`, `.cat-tone-text`, `.cat-tone-design`, `.cat-tone-media`, `.cat-tone-security`, `.cat-tone-utilities` defining `--cat-bg`, `--cat-border`, `--cat-strip-bg`, `--cat-hatch`, `--cat-chip-bg`, `--cat-chip-fg`, `--cat-watermark`.
+- **Utility & Motion Classes:** `.studio-hatch`, `.studio-card`, `.studio-card-elevated`, `.glass-bar`, `.glass-floating`, `.anim-spotlight`, `.anim-drawer`, `.anim-page`, `.studio-art-hover`, `.studio-watermark-hover`, wrapped with `@media (prefers-reduced-motion: reduce)`.
+
+### Core UI Components (`src/components/`)
+- `StudioShell.tsx`: Sticky header (`Explore` categories menu, mobile `Menu` drawer, `Ctrl+K` Spotlight search trigger, `Offline` status popover, `Recent`, GitHub link to `https://github.com/vladanila/Weiber`, `?` keyboard shortcuts dialog, 3-way `Light / Dark / Auto` pill), collapsible desktop left category rail (`xl:block`, highlights active category on both `/categories/*` and `/tools/*`, expandable top-3 previews), `<main key={pathname} className="anim-page ...">`, footer (`/`, `/tools/`, `/recent/`, `/privacy/`, `/settings/`), mobile bottom dock (`md:hidden`).
+- `HomeCover.tsx`: Compact editorial hero (`Weiber tools`, `WeiberLogo`, watermark), `UniversalSpotlightDrop` (global paste + drag-drop + sample buttons), `Common tasks` intent bar, `Your Pinned Tools`, `Featured` card grid, `Popular` 4-col grid, `Categories` group filter tabs + 3-col cards capped at `5` pills (`+N more ->`), `Architecture` strip.
+- `CategoryView.tsx`: Sibling category pill switcher, category hero banner, single-featured full-width grid logic (`grid-cols-1` when `featuredTools.length === 1`), input-type filter pills showing counts, keyword filter, `Featured / A-Z` sort toggle.
+- `ToolWorkbench.tsx`: Breadcrumb, `Expand / Exit focus` full-viewport mode (`Esc` exits), `Copy slug`, `Pin tool` toggle, `engineTarget` badge, `Related` popover (`You may also need`), lazy `<RegisteredTool>`, bottom status bar (`Ready · {engineTarget}` | `Runs in this browser · nothing uploaded`), `Also useful for` tags, related tool cards.
+- `ToolChainBar.tsx`: Renders `"Send output to:"` action pills whenever a tool produces a `File` output, calling `stageFileInput(file, targetSlug)` and navigating to `/tools/${targetSlug}/` (already wired across 18 PDF and Image tools).
+- `AllToolsDirectory.tsx`: Complete `125`-tool index at `/tools/` with category jump pills, `Categories at a glance` summary table, and per-category card grids with `Quick info` descriptions.
+- `BitmapPreviewCanvas.tsx`: Renders image `Blob`s safely to `<canvas>` via `decodeImageAsset` with crisp upscaling (`minPreviewEdge = 512`) for small favicons/icons.
+- `AudioWaveform.tsx`, `StudioCards.tsx`, `StudioLink.tsx`, `CategoryIcon.tsx`, `ToolPreviewArt.tsx`, `ToolChunkFallback.tsx`, `WeiberLogo.tsx`.
+
+---
+
+## 6. Complete Tool Suite (`10` Categories · `125` Tools)
+
+1. **`01` Images (`images` · Media & Design · `Canvas` · `23` tools)**
+   - `photo-editor` (Photo Studio ★), `image-compress` (Image Compressor ★), `image-convert` (Format Converter), `screenshot-studio` (Frame Studio), `contact-sheet` (Contact Sheet ★), `batch-image` (Batch Image Processor), `image-resize` (Resize Image), `image-crop` (Crop & Rotate Image), `image-redact` (Pixelate & Blur), `image-watermark` (Image Watermark), `image-color-picker` (Image Color Picker), `image-splitter` (Image Grid Splitter), `exif-viewer` (EXIF & Metadata Viewer), `image-diff` (Image Pixel Diff), `image-border` (Rounded Corners & Border), `signature-extractor` (Signature Extractor), `remove-solid-bg` (Remove Solid Background), `image-effects` (Image Effects & Filters), `image-stitch` (Stitch Images), `image-base64` (Image to Base64), `image-ascii` (Image to ASCII Art), `circle-crop` (Circle Crop), `sprite-sheet` (Sprite Sheet Generator).
+2. **`02` PDF & Docs (`pdf` · Documents & Data · `Worker` · `21` tools)**
+   - `pdf-studio` (PDF Workbench ★), `pdf-sign` (Sign PDF ★), `pdf-compress` (PDF Compressor ★), `pdf-viewer` (PDF Viewer), `pdf-split` (Split PDF), `merge-pdf` (Merge PDF), `images-to-pdf` (Images to PDF), `pdf-to-images` (PDF to Images), `pdf-to-text` (PDF to Text), `pdf-organize` (Page Organizer), `pdf-extract-delete` (Extract & Delete Pages), `pdf-reverse` (Reverse Pages), `pdf-metadata` (PDF Metadata Editor), `pdf-redact` (PDF Redactor), `pdf-annotator` (PDF Annotator), `pdf-watermark` (PDF Watermark), `pdf-page-numbers` (PDF Page Numbers), `pdf-flatten` (Flatten PDF), `pdf-strip-metadata` (Remove PDF Metadata), `pdf-rotate` (Rotate Pages), `pdf-duplicate` (Duplicate Pages).
+3. **`03` Data & Tables (`data` · Documents & Data · `Worker` · `7` tools)**
+   - `json-formatter` (JSON Lab ★), `csv-studio` (CSV Studio), `yaml-json` (YAML ⇄ JSON Converter), `json-to-ts` (JSON to TypeScript), `json-flatten` (JSON Flatten & Unflatten), `mock-data` (Mock Data Generator), `jsonpath-tester` (JSONPath Tester).
+4. **`04` Developer (`developer` · Dev & Security · `Worker` · `13` tools)**
+   - `regex-tester` (Regex Playground ★), `diff-checker` (Diff Inspector), `url-parser` (URL Parser & Encoder), `sql-formatter` (SQL Formatter & Minifier), `base64-tool` (Base64 Encoder & Decoder), `html-entities` (HTML Entity Escaper), `cron-helper` (Cron Expression Helper), `chmod-calc` (chmod Permission Calc), `cidr-calc` (Subnet & CIDR Calculator), `curl-converter` (cURL Converter), `xml-formatter` (XML Formatter & Validator), `keyboard-inspector` (Keyboard Event Inspector), `semver-calc` (SemVer Calculator).
+5. **`05` Text & Writing (`text` · Documents & Data · `Native` · `7` tools)**
+   - `markdown-studio` (Markdown Studio ★), `word-counter` (Word Counter ★), `text-transform` (Case & Line Formatter), `text-replace` (Text Find & Replace), `lorem-generator` (Dummy Text Generator), `text-compare` (Text Compare), `extract-entities` (Text Entity Extractor).
+6. **`06` Design & SVG (`design` · Media & Design · `Native` · `11` tools)**
+   - `gradient-lab` (Gradient Lab ★), `contrast-checker` (Contrast & Scale Lab ★), `color-converter` (Color Converter), `shadow-generator` (Box Shadow Studio), `svg-optimizer` (SVG Optimizer), `favicon-generator` (Favicon & Icon Pack), `palette-extractor` (Color Palette Extractor), `glass-generator` (Glassmorphism Generator), `css-clamp` (CSS clamp() Fluid Calc), `color-blindness` (Color Blindness Simulator), `svg-to-png` (SVG to PNG & JSX).
+7. **`07` Audio & Video (`media` · Media & Design · `Web Audio` · `15` tools)**
+   - `audio-inspector` (Audio Inspector ★), `audio-trimmer` (Audio Clipper), `video-frame-grab` (Frame Extractor), `gif-maker` (Clip to GIF ★), `audio-recorder` (Voice & Mic Recorder), `audio-merge` (Audio Merger), `audio-convert` (Audio Converter & Mono), `audio-speed` (Audio Speed & Reverse), `tone-generator` (Tone & Noise Generator), `audio-normalize` (Audio Normalize & Fade), `audio-silence-trim` (Audio Silence Remover), `metronome` (Metronome & BPM Tap), `frequency-sweep` (Frequency Sweep & Binaural), `dtmf-generator` (DTMF Tone Generator), `audio-spectrogram` (Audio Spectrogram).
+8. **`08` Security & Crypto (`security` · Dev & Security · `Crypto` · `9` tools)**
+   - `hash-generator` (Hash & Checksum ★), `password-generator` (Password Generator ★), `uuid-generator` (UUID & API Key Gen), `exif-stripper` (Photo EXIF Stripper), `url-cleaner` (URL Tracking Cleaner), `jwt-decoder` (JWT Inspector), `totp-generator` (2FA TOTP Generator), `keypair-generator` (Key Pair Generator), `text-redactor` (PII Text Redactor).
+9. **`09` Archives & Files (`files` · Core Utilities · `Worker` · `9` tools)**
+   - `zip-studio` (Archive Studio ★), `batch-rename` (Batch Rename ★), `zip-extractor` (ZIP Extractor), `zip-creator` (ZIP Creator), `duplicate-finder` (Duplicate File Finder), `folder-analyzer` (Folder Size Analyzer), `file-compare` (File Compare), `mime-lookup` (MIME Type Lookup), `qr-studio` (QR & Barcode Studio).
+10. **`10` Calculators & Units (`utilities` · Core Utilities · `Native` · `10` tools)**
+    - `unit-converter` (Unit Matrix ★), `percentage-calc` (Percentage & Ratio Calc ★), `date-time-calc` (Date & Timezone Calc), `focus-timer` (Stopwatch & Focus Timer), `number-base` (Number Base & ETA Calc), `random-picker` (Random Picker & Dice), `finance-calc` (Compound & Loan Calc), `qr-scanner` (QR Code Scanner), `scientific-calc` (Scientific Calculator), `number-words` (Number & Roman Converter).
+
+*(★ indicates `featured: true` in `src/data/catalog.ts` — 20 featured entries total across the 10 categories.)*
+
+---
+
+## 7. Commands, Testing & Deployment Workflows
+
+### Windows PowerShell 5.1 Caveats
+- Invoke npm/npx/cf via `.cmd` shims (`npm.cmd`, `npx.cmd`, `cf.cmd`) to avoid `.ps1` execution policy errors.
+- Avoid `&&` / `||` in PowerShell 5.1; use `;` and check `$LASTEXITCODE`.
+- `rg` and `gh` CLI are not installed locally; use PowerShell `Select-String` / `Get-ChildItem` / `git`.
+
+### Standard Verification Commands
+```powershell
+npm.cmd test       # Runs Vitest (src/lib/__tests__/core.test.ts)
+npm.cmd run lint   # Runs ESLint across src/ (must exit 0 with zero errors/warnings)
+npm.cmd run build  # Static Next.js export into ./out (146 routes for 125 tools)
+npm.cmd run dev    # Starts local Next.js dev server
+```
+
+### Deploying
+- **Cloudflare Workers:**
+  ```powershell
+  npm.cmd run build
+  cf.cmd deploy ./out --message "Describe changes"
+  ```
+  Or `npm.cmd run deploy`. Production URL: `https://weiber.geetarthasarma1.workers.dev`.
+- **GitHub Pages:**
+  Push to `main`: `.github/workflows/deploy-pages.yml` automatically builds with `NEXT_PUBLIC_BASE_PATH=/Weiber`, creates `out/.nojekyll`, and publishes to `https://vladanila.github.io/Weiber/`.
+
+---
+
+## 8. Critical Gotchas & Coding Conventions
+
+1. **ESLint / React Compiler Strictness (`react-hooks/set-state-in-effect`):** Do **not** call `setState` synchronously inside a `useEffect` body (e.g., use `useSyncExternalStore`, event handlers, `Promise`/async callbacks, or `queueMicrotask`), and never call `setState` during render.
+2. **Strict Type Unions:**
+   - `notify(msg, tone)` (`ToastTone`) only accepts `"info" | "success" | "warn"` — **never pass `"error"`**.
+   - `engineTarget` only accepts `"Canvas / OffscreenCanvas" | "Web Worker" | "Web Crypto" | "Browser Native"`.
+3. **Subpath Safety (`NEXT_PUBLIC_BASE_PATH`):** Every direct URL reference to `public/` assets (`pdf.worker.min.mjs`, `sw.js`, `/icon.svg`) must prepend `process.env.NEXT_PUBLIC_BASE_PATH?.trim() || ""`. Always use `<Link>` or `<StudioLink>` for navigation so Next.js `basePath: "/Weiber"` works on GitHub Pages.
+4. **ZIP & Binary Libraries:** Use `fflate` (`zipSync` / `unzipSync`), not `jszip`. Use `lucide-react` standard icons (brand icons like `Github` are absent — write inline `<svg>` if a brand icon is needed).
+5. **Next.js 16 Rules (`AGENTS.md`):** Consult `node_modules/next/dist/docs/` before changing Next.js config/routing APIs, and leave Next's generated `AGENTS.md` marker blocks intact.
+
+---
+
+## 9. Playbook: How to Add a New Tool & Future Upgrade Backlog
+
+### Adding a New Tool (7 Steps)
+1. **Engine Logic:** Add pure client-side helper functions in `src/lib/...` or a Web Worker in `src/workers/...` (if CPU-heavy). Never make server/API calls for user data.
+2. **UI Component:** Create `src/tools/impl/<ToolName>.tsx` accepting `ToolComponentProps`. Support `stagedInput` pre-filling (clearing via `onClearStagedInput`), call `onRecordFile(file, tool.slug)` when processing uploaded files, report status with `notify`, and wire `<ToolChainBar>` if it outputs a `File` useful to downstream tools.
+3. **Catalog Entry:** Append the `ToolEntry` object to `TOOLS` in `src/data/catalog.ts` (set unique `slug`, valid `categoryId`, `engineTarget`, `accepts`, `tags`, `formatBadge`, `capabilities`).
+4. **Registry Mapping:** Add the lazy `dynamic(() => import("@/tools/impl/<ToolName>"), { ssr: false, loading: ToolChunkFallback })` entry in `src/tools/registry.ts`.
+5. **Icon & Art:** Ensure `src/components/CategoryIcon.tsx` (`getToolIcon`) and optionally `src/components/ToolPreviewArt.tsx` style the new slug cleanly.
+6. **Docs & Tests:** Update tool counts/listings in `README.md`, `memory.md`, and `src/lib/__tests__/core.test.ts` (update expected `TOOLS` length assertion + add pure-logic unit tests if appropriate).
+7. **Verify & Ship:** Run `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run build`; verify UI in headless/live browser; commit, push (`origin/main`), and deploy to Cloudflare Workers (`cf.cmd deploy ./out`).
+
+### High-Value Future Upgrade Ideas
+- **More `ToolChainBar` Handoffs:** Wire output file handoffs from `PdfToImages` -> `ImageCompressor` / `ContactSheet` / `PaletteExtractor`, `FrameExtractor` -> `PhotoStudio` / `CircleCrop` / `ImageEffects`, and `AudioClipper` / `AudioRecorder` -> `AudioNormalize` / `AudioSilenceTrim`.
+- **Expanded Automated Test Suite:** Add Vitest specs for `jsonTools`, `cryptoTools`, `textTools`, `unitEngine`, `csvEngine`, and `qrTools` alongside `core.test.ts`.
+- **Multi-File Batch Queues:** Extend single-file image/audio converters (`FormatConverter`, `ImageResize`, `AudioConverter`) with optional multi-file batch ZIP export.
+- **Additional Client-Side Utilities (Within Scope):**
+  - *Images / Design:* SVG Path Inspector, Mesh/Noise Background Generator, WebP/AVIF Frame Stripper, Print DPI / Aspect Calculator.
+  - *Data / Dev:* TOML / INI / ENV Formatter, JWT Generator (HS256 via Web Crypto), HTTP Header / Status Code Reference, GraphQL Query Formatter.
+  - *Audio:* Audio Fade / Echo / Low-Pass FX (`OfflineAudioContext`), Stereo Balance / Channel Splitter.
