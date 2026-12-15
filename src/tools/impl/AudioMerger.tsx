@@ -36,6 +36,7 @@ export default function AudioMerger({
   const [busy, setBusy] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const appendTracks = (list: File[]) => {
     const valid = list.filter((f) => f.type.startsWith("audio/"));
@@ -231,8 +232,16 @@ export default function AudioMerger({
                   <p className="mb-2 font-semibold text-[var(--text-primary)]">
                     Merged Preview · {formatDuration(merged.durationSeconds)} · {merged.sampleRate} Hz
                   </p>
-                  <AudioWaveform blob={merged?.blob ?? null} />
-                  <audio controls src={previewUrl} className="w-full" />
+                  <AudioWaveform
+                    blob={merged?.blob ?? null}
+                    onSeek={(ratio) => {
+                      const el = audioRef.current;
+                      if (el && Number.isFinite(el.duration) && el.duration > 0) {
+                        el.currentTime = ratio * el.duration;
+                      }
+                    }}
+                  />
+                  <audio ref={audioRef} controls src={previewUrl} className="w-full" />
                   {merged && (
                     <ToolChainBar
                       file={new File([merged.blob], "weiber-merged.wav", { type: "audio/wav" })}

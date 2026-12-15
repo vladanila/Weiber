@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, FileUp, Palette, Sparkles } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { copyToClipboard } from "@/lib/browser";
 import { generateSamplePhotoFile } from "@/lib/imageTools";
 import type { ToolComponentProps } from "@/tools/types";
@@ -43,27 +43,40 @@ export default function PaletteExtractor({
   notify,
 }: ToolComponentProps) {
   const [colors, setColors] = useState<string[]>([]);
-  const [fileName, setFileName] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const handoffRef = useRef<string | null>(null);
 
-  const processFile = async (file: File | null) => {
-    if (!file) return;
-    setFileName(file.name);
-    onRecordFile(file, "palette-extractor");
-    const bmp = await createImageBitmap(file);
-    const extracted = extractPaletteFromBitmap(bmp, 8);
-    bmp.close();
-    setColors(extracted);
-  };
+  const processFile = useCallback(
+    async (file: File | null) => {
+      if (!file) return;
+      try {
+        const bmp = await createImageBitmap(file);
+        const extracted = extractPaletteFromBitmap(bmp, 8);
+        bmp.close();
+        setColors(extracted);
+        onRecordFile(file, "palette-extractor");
+      } catch {
+        notify("Could not decode image for palette extraction", "warn");
+      }
+    },
+    [notify, onRecordFile]
+  );
 
-  if (
-    colors.length === 0 &&
-    !fileName &&
-    stagedInput?.mode === "file" &&
-    stagedInput.file?.type.startsWith("image/")
-  ) {
-    void processFile(stagedInput.file);
-  }
+  useEffect(() => {
+    if (
+      stagedInput?.mode !== "file" ||
+      !stagedInput.file ||
+      !stagedInput.file.type.startsWith("image/")
+    ) {
+      return;
+    }
+    if (handoffRef.current === stagedInput.id) return;
+    handoffRef.current = stagedInput.id;
+    const timer = window.setTimeout(() => {
+      void processFile(stagedInput.file ?? null);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [processFile, stagedInput]);
 
   const handleSample = async () => {
     const sample = await generateSamplePhotoFile();

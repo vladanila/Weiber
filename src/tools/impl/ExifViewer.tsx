@@ -1,7 +1,7 @@
 "use client";
 
 import { FileUp, Info, Sparkles } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { formatBytes } from "@/data/catalog";
 import { generateSamplePhotoFile } from "@/lib/imageTools";
@@ -57,22 +57,38 @@ export default function ExifViewer({
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [report, setReport] = useState<ImageMetaReport | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const handoffRef = useRef<string | null>(null);
 
-  const handleLoad = async (file: File | null) => {
-    if (!file) return;
-    setSourceFile(file);
-    onRecordFile(file, "exif-viewer");
-    const info = await inspectImageMarkers(file);
-    setReport(info);
-  };
+  const handleLoad = useCallback(
+    async (file: File | null) => {
+      if (!file) return;
+      try {
+        const info = await inspectImageMarkers(file);
+        setSourceFile(file);
+        setReport(info);
+        onRecordFile(file, "exif-viewer");
+      } catch {
+        notify("Could not inspect image metadata", "warn");
+      }
+    },
+    [notify, onRecordFile]
+  );
 
-  if (
-    !report &&
-    stagedInput?.mode === "file" &&
-    stagedInput.file?.type.startsWith("image/")
-  ) {
-    void handleLoad(stagedInput.file);
-  }
+  useEffect(() => {
+    if (
+      stagedInput?.mode !== "file" ||
+      !stagedInput.file ||
+      !stagedInput.file.type.startsWith("image/")
+    ) {
+      return;
+    }
+    if (handoffRef.current === stagedInput.id) return;
+    handoffRef.current = stagedInput.id;
+    const timer = window.setTimeout(() => {
+      void handleLoad(stagedInput.file ?? null);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [handleLoad, stagedInput]);
 
   const handleSample = async () => {
     const sample = await generateSamplePhotoFile();
