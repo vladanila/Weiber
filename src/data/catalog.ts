@@ -363,6 +363,32 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "Metadata",
     capabilities: ["Segment Scan", "Dimensions", "Chain to Stripper"],
   },
+  {
+    slug: "image-diff",
+    name: "Image Pixel Diff",
+    categoryId: "images",
+    tagline: "Compare two images pixel-by-pixel",
+    description:
+      "Highlight changed pixels between two images on a diff canvas and calculate similarity percentage.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["image", "diff", "compare", "pixel", "visual"],
+    formatBadge: "Pixel Diff",
+    capabilities: ["Match %", "Red Overlay", "Sample Pair"],
+  },
+  {
+    slug: "image-border",
+    name: "Rounded Corners & Border",
+    categoryId: "images",
+    tagline: "Round corners & frame images",
+    description:
+      "Apply smooth rounded corners and optional colored border padding to any image locally.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["image", "rounded", "border", "frame", "png"],
+    formatBadge: "PNG",
+    capabilities: ["Corner Radius", "Frame Padding", "Transparent PNG"],
+  },
 
   // PDF
   {
@@ -706,6 +732,19 @@ export const TOOLS: ToolEntry[] = [
     tags: ["diff", "compare", "merge", "patch"],
     capabilities: ["Diff Mode (Split/Unified)", "Ignore Whitespace", "JSON Normalize"],
   },
+  {
+    slug: "url-parser",
+    name: "URL Parser & Encoder",
+    categoryId: "developer",
+    tagline: "Inspect URL parts & encode strings",
+    description:
+      "Parse full URLs into protocol, host, path, hash, and query parameters plus encode/decode strings.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["url", "query", "encode", "decode", "parser"],
+    formatBadge: "URL",
+    capabilities: ["Query Params", "URIComponent", "1-Click Copy"],
+  },
 
   // Text
   {
@@ -1006,6 +1045,19 @@ export const TOOLS: ToolEntry[] = [
     tags: ["tone", "frequency", "hz", "white noise", "pink noise"],
     formatBadge: "WAV",
     capabilities: ["4 Waveforms", "White / Pink Noise", "WAV Export"],
+  },
+  {
+    slug: "audio-normalize",
+    name: "Audio Normalize & Fade",
+    categoryId: "media",
+    tagline: "Peak normalize & fade-in/out WAV",
+    description:
+      "Normalize quiet audio peaks to -12..0 dBFS and apply smooth fade-in and fade-out ramps.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["audio", "normalize", "fade", "volume", "wav"],
+    formatBadge: "WAV",
+    capabilities: ["Peak Target", "Fade In / Out", "Waveform Preview"],
   },
 
   // Security

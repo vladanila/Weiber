@@ -260,6 +260,22 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "image-diff": dynamic(() => import("@/tools/impl/ImageDiff"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-border": dynamic(() => import("@/tools/impl/ImageBorder"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "url-parser": dynamic(() => import("@/tools/impl/UrlParser"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "audio-normalize": dynamic(() => import("@/tools/impl/AudioNormalize"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "word-counter": dynamic(() => import("@/tools/impl/WordCounter"), {
     ssr: false,
     loading: ToolChunkFallback,
