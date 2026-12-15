@@ -467,6 +467,32 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "ASCII",
     capabilities: ["Adjustable Width", "1-Click Copy", "Offline"],
   },
+  {
+    slug: "circle-crop",
+    name: "Circle Crop",
+    categoryId: "images",
+    tagline: "Circular avatar cutout & ring PNG",
+    description:
+      "Crop any image into a transparent circular avatar with customizable border ring and color.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["circle", "crop", "avatar", "png", "round"],
+    formatBadge: "PNG",
+    capabilities: ["Circular Mask", "Ring Border", "Transparent PNG"],
+  },
+  {
+    slug: "sprite-sheet",
+    name: "Sprite Sheet Generator",
+    categoryId: "images",
+    tagline: "Pack sprites into PNG + CSS grid",
+    description:
+      "Combine multiple images into a uniform PNG sprite sheet alongside copyable CSS background-position rules.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["sprite", "sheet", "css", "icons", "grid"],
+    formatBadge: "PNG + CSS",
+    capabilities: ["Grid Packing", "CSS Coordinates", "PNG Export"],
+  },
 
   // PDF
   {
@@ -808,6 +834,32 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "TS",
     capabilities: ["Nested Interfaces", "Arrays", "1-Click Copy"],
   },
+  {
+    slug: "json-flatten",
+    name: "JSON Flatten & Unflatten",
+    categoryId: "data",
+    tagline: "Dot-notation key flatten & expand",
+    description:
+      "Flatten nested JSON objects into dot-notation paths and unflatten them back into structured JSON.",
+    engineTarget: "Browser Native",
+    accepts: ["json", "text"],
+    tags: ["json", "flatten", "unflatten", "dot-path"],
+    formatBadge: "JSON",
+    capabilities: ["Flatten Keys", "Unflatten Keys", "1-Click Copy"],
+  },
+  {
+    slug: "mock-data",
+    name: "Mock Data Generator",
+    categoryId: "data",
+    tagline: "Generate JSON, CSV & SQL sample rows",
+    description:
+      "Create customizable mock user datasets exported cleanly as JSON, CSV, or SQL INSERT statements.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["mock", "fake", "data", "json", "csv", "sql"],
+    formatBadge: "JSON / SQL",
+    capabilities: ["JSON / CSV / SQL", "Up to 50 Rows", "1-Click Copy"],
+  },
 
   // Developer
   {
@@ -926,6 +978,45 @@ export const TOOLS: ToolEntry[] = [
     tags: ["cidr", "subnet", "ip", "ipv4", "network"],
     formatBadge: "IPv4",
     capabilities: ["Net & Broadcast", "Subnet Mask", "Host Range"],
+  },
+  {
+    slug: "curl-converter",
+    name: "cURL Converter",
+    categoryId: "developer",
+    tagline: "Convert cURL to fetch, Axios, Python & Go",
+    description:
+      "Parse cURL commands into clean fetch(), Axios, Python requests, or Go HTTP code locally.",
+    engineTarget: "Browser Native",
+    accepts: ["text", "code"],
+    tags: ["curl", "fetch", "axios", "python", "http"],
+    formatBadge: "HTTP",
+    capabilities: ["4 Languages", "Headers & Body", "1-Click Copy"],
+  },
+  {
+    slug: "xml-formatter",
+    name: "XML Formatter & Validator",
+    categoryId: "developer",
+    tagline: "Format, minify & validate XML",
+    description:
+      "Validate XML structure via DOMParser and pretty-print or minify XML documents locally.",
+    engineTarget: "Browser Native",
+    accepts: ["text", "code"],
+    tags: ["xml", "format", "validate", "minify"],
+    formatBadge: "XML",
+    capabilities: ["DOMParser Check", "Pretty Print", "Minify"],
+  },
+  {
+    slug: "keyboard-inspector",
+    name: "Keyboard Event Inspector",
+    categoryId: "developer",
+    tagline: "Live key, code & modifier tester",
+    description:
+      "Press any key to inspect DOM KeyboardEvent key, code, keyCode, and Ctrl/Shift/Alt/Meta flags.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["keyboard", "keycode", "event", "key", "tester"],
+    formatBadge: "Key",
+    capabilities: ["Live Keycodes", "Modifiers", "Key Log"],
   },
 
   // Text
@@ -1319,6 +1410,32 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "BPM",
     capabilities: ["30–240 BPM", "Tap Tempo", "4/4 Visual Beat"],
   },
+  {
+    slug: "frequency-sweep",
+    name: "Frequency Sweep & Binaural",
+    categoryId: "media",
+    tagline: "Audio sweeps & stereo binaural beats",
+    description:
+      "Synthesize linear frequency sweeps or stereo binaural beats cleanly as PCM WAV.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["sweep", "binaural", "frequency", "hz", "wav"],
+    formatBadge: "WAV",
+    capabilities: ["Linear Sweep", "Binaural Offset", "Waveform Preview"],
+  },
+  {
+    slug: "dtmf-generator",
+    name: "DTMF Tone Generator",
+    categoryId: "media",
+    tagline: "Telephone dual-tone keypad & WAV",
+    description:
+      "Play live ITU-T dual-tone multi-frequency keypad tones and export dial sequences as WAV.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["dtmf", "phone", "tones", "keypad", "wav"],
+    formatBadge: "WAV",
+    capabilities: ["16-Key Matrix", "Sequence Player", "WAV Export"],
+  },
 
   // Security
   {
@@ -1654,6 +1771,32 @@ export const TOOLS: ToolEntry[] = [
     tags: ["finance", "compound", "interest", "loan", "emi"],
     formatBadge: "Finance",
     capabilities: ["Compound Growth", "Monthly EMI", "Instant Math"],
+  },
+  {
+    slug: "qr-scanner",
+    name: "QR Code Scanner",
+    categoryId: "utilities",
+    tagline: "Decode QR codes from images offline",
+    description:
+      "Upload or test sample QR code images to decode URLs and text payloads locally via jsQR.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["qr", "scan", "decode", "barcode", "image"],
+    formatBadge: "QR",
+    capabilities: ["Image Decode", "Sample QR", "1-Click Copy"],
+  },
+  {
+    slug: "scientific-calc",
+    name: "Scientific Calculator",
+    categoryId: "utilities",
+    tagline: "Trig, logs, powers & math history",
+    description:
+      "Evaluate scientific expressions with sin, cos, tan, log, ln, sqrt, powers, π, and calculation history.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["calculator", "scientific", "trig", "math", "log"],
+    formatBadge: "Math",
+    capabilities: ["Trig & Logs", "Keyboard Enter", "History Tape"],
   },
 ];
 

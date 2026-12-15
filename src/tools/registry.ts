@@ -372,6 +372,50 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "qr-scanner": dynamic(() => import("@/tools/impl/QrScanner"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "scientific-calc": dynamic(() => import("@/tools/impl/ScientificCalc"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "curl-converter": dynamic(() => import("@/tools/impl/CurlConverter"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "xml-formatter": dynamic(() => import("@/tools/impl/XmlFormatter"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "keyboard-inspector": dynamic(() => import("@/tools/impl/KeyboardInspector"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "json-flatten": dynamic(() => import("@/tools/impl/JsonFlatten"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "mock-data": dynamic(() => import("@/tools/impl/MockDataGen"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "circle-crop": dynamic(() => import("@/tools/impl/CircleCrop"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "sprite-sheet": dynamic(() => import("@/tools/impl/SpriteSheet"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "frequency-sweep": dynamic(() => import("@/tools/impl/FrequencySweep"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "dtmf-generator": dynamic(() => import("@/tools/impl/DtmfGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "word-counter": dynamic(() => import("@/tools/impl/WordCounter"), {
     ssr: false,
     loading: ToolChunkFallback,
