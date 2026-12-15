@@ -196,6 +196,29 @@ export function HomeCover() {
 
         {/* Sleek single-bar input router directly below hero */}
         <UniversalSpotlightDrop />
+
+        {/* Common Tasks Intent Strip */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
+          <span className="mr-1 font-semibold text-[var(--text-muted)]">Common tasks:</span>
+          {[
+            { label: "Signature Extractor", slug: "signature-extractor" },
+            { label: "Remove Background", slug: "remove-solid-bg" },
+            { label: "Remove PDF Metadata", slug: "pdf-strip-metadata" },
+            { label: "YAML ⇄ JSON", slug: "yaml-json" },
+            { label: "Decode JWT", slug: "jwt-decoder" },
+            { label: "2FA TOTP", slug: "totp-generator" },
+            { label: "Glassmorphism", slug: "glass-generator" },
+            { label: "Cron Helper", slug: "cron-helper" },
+          ].map((task) => (
+            <StudioLink
+              key={task.slug}
+              href={`/tools/${task.slug}/`}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              {task.label}
+            </StudioLink>
+          ))}
+        </div>
       </section>
 
       {/* 2. Pinned Tools Quick-Launch Strip (shown when user has pinned favorites) */}

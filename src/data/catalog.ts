@@ -389,6 +389,84 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "PNG",
     capabilities: ["Corner Radius", "Frame Padding", "Transparent PNG"],
   },
+  {
+    slug: "signature-extractor",
+    name: "Signature Extractor",
+    categoryId: "images",
+    tagline: "Lift ink signatures to transparent PNG",
+    description:
+      "Extract handwritten signatures from paper photos into clean transparent PNG cutouts.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["signature", "transparent", "png", "ink", "cutout"],
+    formatBadge: "PNG",
+    capabilities: ["Paper Threshold", "Ink Tint", "Transparent"],
+  },
+  {
+    slug: "remove-solid-bg",
+    name: "Remove Solid Background",
+    categoryId: "images",
+    tagline: "Color tolerance background eraser",
+    description:
+      "Remove solid white or colored backdrops from logos and product photos locally.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["background", "remove", "transparent", "cutout"],
+    formatBadge: "PNG",
+    capabilities: ["Color Picker", "Tolerance", "Transparent PNG"],
+  },
+  {
+    slug: "image-effects",
+    name: "Image Effects & Filters",
+    categoryId: "images",
+    tagline: "Vignette, sepia, posterize & sketch",
+    description:
+      "Apply instant Canvas 2D filters including Vignette, Grayscale, Sepia, Invert, Posterize, and Ink Sketch.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["effects", "filters", "vignette", "sepia", "sketch"],
+    formatBadge: "PNG",
+    capabilities: ["6 Presets", "Live Preview", "Offline"],
+  },
+  {
+    slug: "image-stitch",
+    name: "Stitch Images",
+    categoryId: "images",
+    tagline: "Join images vertically or side-by-side",
+    description:
+      "Combine multiple screenshots or photos edge-to-edge with custom spacing into one PNG.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["stitch", "combine", "screenshots", "vertical", "horizontal"],
+    formatBadge: "PNG",
+    capabilities: ["Vertical / Horizontal", "Custom Gap", "Multi-Image"],
+  },
+  {
+    slug: "image-base64",
+    name: "Image to Base64",
+    categoryId: "images",
+    tagline: "Encode images to Data URI & HTML",
+    description:
+      "Convert any image file into a copyable Base64 Data URI or inline <img> snippet.",
+    engineTarget: "Browser Native",
+    accepts: ["image"],
+    tags: ["base64", "data uri", "img", "encode"],
+    formatBadge: "Base64",
+    capabilities: ["Data URI", "<img> Snippet", "1-Click Copy"],
+  },
+  {
+    slug: "image-ascii",
+    name: "Image to ASCII Art",
+    categoryId: "images",
+    tagline: "Render photos as monospace ASCII",
+    description:
+      "Turn any photo or icon into crisp monospace ASCII text art with adjustable width.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["ascii", "art", "monospace", "text"],
+    formatBadge: "ASCII",
+    capabilities: ["Adjustable Width", "1-Click Copy", "Offline"],
+  },
 
   // PDF
   {
@@ -704,6 +782,32 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "CSV",
     capabilities: ["Delimiter", "Header Row", "Trim Cells", "Export Target"],
   },
+  {
+    slug: "yaml-json",
+    name: "YAML ⇄ JSON Converter",
+    categoryId: "data",
+    tagline: "Convert YAML and JSON bidirectionally",
+    description:
+      "Parse and convert structured YAML configs to formatted JSON and back locally.",
+    engineTarget: "Browser Native",
+    accepts: ["json", "text"],
+    tags: ["yaml", "json", "convert", "config"],
+    formatBadge: "YAML / JSON",
+    capabilities: ["Bidirectional", "2-Space Indent", "1-Click Copy"],
+  },
+  {
+    slug: "json-to-ts",
+    name: "JSON to TypeScript",
+    categoryId: "data",
+    tagline: "Infer TypeScript interfaces from JSON",
+    description:
+      "Generate clean TypeScript interface declarations directly from any JSON payload.",
+    engineTarget: "Browser Native",
+    accepts: ["json", "text"],
+    tags: ["json", "typescript", "types", "interface"],
+    formatBadge: "TS",
+    capabilities: ["Nested Interfaces", "Arrays", "1-Click Copy"],
+  },
 
   // Developer
   {
@@ -744,6 +848,84 @@ export const TOOLS: ToolEntry[] = [
     tags: ["url", "query", "encode", "decode", "parser"],
     formatBadge: "URL",
     capabilities: ["Query Params", "URIComponent", "1-Click Copy"],
+  },
+  {
+    slug: "sql-formatter",
+    name: "SQL Formatter & Minifier",
+    categoryId: "developer",
+    tagline: "Format or minify SQL queries",
+    description:
+      "Pretty-print SQL queries with uppercase clauses or collapse them into compact single-line SQL.",
+    engineTarget: "Browser Native",
+    accepts: ["text", "code"],
+    tags: ["sql", "format", "minify", "query"],
+    formatBadge: "SQL",
+    capabilities: ["Pretty Print", "Minify", "1-Click Copy"],
+  },
+  {
+    slug: "base64-tool",
+    name: "Base64 Encoder & Decoder",
+    categoryId: "developer",
+    tagline: "UTF-8 Base64 encode and decode",
+    description:
+      "Encode UTF-8 text into Base64 or decode Base64 strings back cleanly in the browser.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["base64", "encode", "decode", "utf8"],
+    formatBadge: "Base64",
+    capabilities: ["UTF-8 Safe", "Bidirectional", "1-Click Copy"],
+  },
+  {
+    slug: "html-entities",
+    name: "HTML Entity Escaper",
+    categoryId: "developer",
+    tagline: "Escape & unescape HTML characters",
+    description:
+      "Convert HTML reserved characters (<, >, &, quotes) to entities and back cleanly.",
+    engineTarget: "Browser Native",
+    accepts: ["text", "code"],
+    tags: ["html", "entities", "escape", "unescape"],
+    formatBadge: "HTML",
+    capabilities: ["Bidirectional", "Safe Entities", "1-Click Copy"],
+  },
+  {
+    slug: "cron-helper",
+    name: "Cron Expression Helper",
+    categoryId: "developer",
+    tagline: "Explain cron & preview next 5 runs",
+    description:
+      "Translate 5-field cron expressions into plain English and preview upcoming local run timestamps.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["cron", "schedule", "time", "parser"],
+    formatBadge: "CRON",
+    capabilities: ["Plain English", "Next 5 Runs", "Presets"],
+  },
+  {
+    slug: "chmod-calc",
+    name: "chmod Permission Calc",
+    categoryId: "developer",
+    tagline: "Octal & symbolic Linux permissions",
+    description:
+      "Toggle owner, group, and public read/write/execute flags to compute octal (755) and symbolic permissions.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["chmod", "linux", "permissions", "octal"],
+    formatBadge: "755",
+    capabilities: ["Octal & Symbolic", "Interactive Grid", "Copy Command"],
+  },
+  {
+    slug: "cidr-calc",
+    name: "Subnet & CIDR Calculator",
+    categoryId: "developer",
+    tagline: "IPv4 network, broadcast & host range",
+    description:
+      "Calculate IPv4 network address, broadcast, subnet mask, usable IP range, and host count from CIDR.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["cidr", "subnet", "ip", "ipv4", "network"],
+    formatBadge: "IPv4",
+    capabilities: ["Net & Broadcast", "Subnet Mask", "Host Range"],
   },
 
   // Text
@@ -826,6 +1008,19 @@ export const TOOLS: ToolEntry[] = [
     tags: ["compare", "draft", "diff", "prose", "revision"],
     formatBadge: "Diff",
     capabilities: ["Added / Removed", "Whitespace Norm", "Swap Drafts"],
+  },
+  {
+    slug: "extract-entities",
+    name: "Text Entity Extractor",
+    categoryId: "text",
+    tagline: "Extract emails, URLs, numbers & tags",
+    description:
+      "Pull unique email addresses, URLs, numbers, or hashtags out of any pasted text block in one click.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["extract", "emails", "urls", "numbers", "hashtags"],
+    formatBadge: "Text",
+    capabilities: ["Emails & URLs", "Deduplicated", "1-Click Copy"],
   },
 
   // Design
@@ -922,6 +1117,45 @@ export const TOOLS: ToolEntry[] = [
     tags: ["palette", "colors", "hex", "css", "swatches"],
     formatBadge: "CSS / HEX",
     capabilities: ["8 Swatches", "1-Click Copy", "CSS Variables"],
+  },
+  {
+    slug: "glass-generator",
+    name: "Glassmorphism Generator",
+    categoryId: "design",
+    tagline: "Frosted backdrop blur & border CSS",
+    description:
+      "Tune backdrop blur, card translucency, border opacity, and radius with live preview and CSS export.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["glass", "glassmorphism", "css", "blur", "ui"],
+    formatBadge: "CSS",
+    capabilities: ["Live Card", "Backdrop Blur", "Copy CSS"],
+  },
+  {
+    slug: "css-clamp",
+    name: "CSS clamp() Fluid Calc",
+    categoryId: "design",
+    tagline: "Responsive fluid font & spacing scale",
+    description:
+      "Generate responsive CSS clamp(min, preferred, max) rules between two viewport breakpoints.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["css", "clamp", "fluid", "typography", "responsive"],
+    formatBadge: "CSS",
+    capabilities: ["Viewport Slope", "rem Output", "1-Click Copy"],
+  },
+  {
+    slug: "color-blindness",
+    name: "Color Blindness Simulator",
+    categoryId: "design",
+    tagline: "Protanopia, Deuteranopia & Tritanopia",
+    description:
+      "Preview any UI screenshot or photo through color-vision deficiency matrices locally on canvas.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["image"],
+    tags: ["accessibility", "a11y", "color blindness", "simulator"],
+    formatBadge: "A11y",
+    capabilities: ["4 Vision Profiles", "Canvas Preview", "PNG Export"],
   },
 
   // Media
@@ -1059,6 +1293,32 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "WAV",
     capabilities: ["Peak Target", "Fade In / Out", "Waveform Preview"],
   },
+  {
+    slug: "audio-silence-trim",
+    name: "Audio Silence Remover",
+    categoryId: "media",
+    tagline: "Trim leading & trailing silence",
+    description:
+      "Automatically detect and cut quiet leading and trailing silence below a dBFS threshold.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["audio", "silence", "trim", "cut", "wav"],
+    formatBadge: "WAV",
+    capabilities: ["dBFS Threshold", "Waveform Seek", "WAV Export"],
+  },
+  {
+    slug: "metronome",
+    name: "Metronome & BPM Tap",
+    categoryId: "media",
+    tagline: "Web Audio click track & tap tempo",
+    description:
+      "Interactive 30–240 BPM Web Audio metronome with accented downbeats and tap-tempo detection.",
+    engineTarget: "Browser Native",
+    accepts: ["audio"],
+    tags: ["metronome", "bpm", "tempo", "music", "audio"],
+    formatBadge: "BPM",
+    capabilities: ["30–240 BPM", "Tap Tempo", "4/4 Visual Beat"],
+  },
 
   // Security
   {
@@ -1141,6 +1401,45 @@ export const TOOLS: ToolEntry[] = [
     tags: ["jwt", "token", "decode", "json", "auth"],
     formatBadge: "JWT",
     capabilities: ["Header JSON", "Payload JSON", "Offline Only"],
+  },
+  {
+    slug: "totp-generator",
+    name: "2FA TOTP Generator",
+    categoryId: "security",
+    tagline: "Live 6-digit Web Crypto 2FA codes",
+    description:
+      "Compute live HMAC-SHA1 TOTP codes with countdown timer from any Base32 secret locally.",
+    engineTarget: "Web Crypto",
+    accepts: ["text"],
+    tags: ["totp", "2fa", "auth", "otp", "security"],
+    formatBadge: "2FA",
+    capabilities: ["HMAC-SHA1", "30s Countdown", "Offline Only"],
+  },
+  {
+    slug: "keypair-generator",
+    name: "Key Pair Generator",
+    categoryId: "security",
+    tagline: "Mint ECDSA & RSA PEM keys locally",
+    description:
+      "Generate ECDSA P-256 and RSA-2048 SPKI/PKCS#8 PEM key pairs strictly inside Web Crypto.",
+    engineTarget: "Web Crypto",
+    accepts: ["text"],
+    tags: ["keypair", "ecdsa", "rsa", "pem", "crypto"],
+    formatBadge: "PEM",
+    capabilities: ["ECDSA P-256", "RSA-2048", "SPKI / PKCS#8"],
+  },
+  {
+    slug: "text-redactor",
+    name: "PII Text Redactor",
+    categoryId: "security",
+    tagline: "Mask emails, phones, IPs & cards",
+    description:
+      "Automatically detect and redact sensitive emails, phone numbers, IPs, and card numbers in text.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["redact", "pii", "privacy", "emails", "mask"],
+    formatBadge: "Redact",
+    capabilities: ["4 PII Filters", "Instant Masking", "1-Click Copy"],
   },
 
   // Files
@@ -1342,6 +1641,19 @@ export const TOOLS: ToolEntry[] = [
     accepts: ["text"],
     tags: ["random", "picker", "dice", "shuffle", "coin"],
     capabilities: ["List Shuffler", "Number Range", "d4–d20 Dice"],
+  },
+  {
+    slug: "finance-calc",
+    name: "Compound & Loan Calc",
+    categoryId: "utilities",
+    tagline: "Compound growth & monthly EMI",
+    description:
+      "Calculate compound interest future value alongside monthly loan EMI and total interest locally.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["finance", "compound", "interest", "loan", "emi"],
+    formatBadge: "Finance",
+    capabilities: ["Compound Growth", "Monthly EMI", "Instant Math"],
   },
 ];
 

@@ -276,6 +276,102 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "signature-extractor": dynamic(() => import("@/tools/impl/SignatureExtractor"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "remove-solid-bg": dynamic(() => import("@/tools/impl/RemoveSolidBg"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-effects": dynamic(() => import("@/tools/impl/ImageEffects"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-stitch": dynamic(() => import("@/tools/impl/ImageStitch"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-base64": dynamic(() => import("@/tools/impl/ImageBase64"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "image-ascii": dynamic(() => import("@/tools/impl/ImageAscii"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "yaml-json": dynamic(() => import("@/tools/impl/YamlJsonConverter"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "json-to-ts": dynamic(() => import("@/tools/impl/JsonToTs"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "sql-formatter": dynamic(() => import("@/tools/impl/SqlFormatter"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "base64-tool": dynamic(() => import("@/tools/impl/Base64Tool"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "html-entities": dynamic(() => import("@/tools/impl/HtmlEntities"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "cron-helper": dynamic(() => import("@/tools/impl/CronHelper"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "chmod-calc": dynamic(() => import("@/tools/impl/ChmodCalc"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "cidr-calc": dynamic(() => import("@/tools/impl/CidrCalc"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "glass-generator": dynamic(() => import("@/tools/impl/GlassGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "css-clamp": dynamic(() => import("@/tools/impl/CssClamp"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "color-blindness": dynamic(() => import("@/tools/impl/ColorBlindness"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "totp-generator": dynamic(() => import("@/tools/impl/TotpGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "keypair-generator": dynamic(() => import("@/tools/impl/KeypairGenerator"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "text-redactor": dynamic(() => import("@/tools/impl/TextRedactor"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "audio-silence-trim": dynamic(() => import("@/tools/impl/AudioSilenceTrim"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "metronome": dynamic(() => import("@/tools/impl/MetronomeTool"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "extract-entities": dynamic(() => import("@/tools/impl/ExtractEntities"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "finance-calc": dynamic(() => import("@/tools/impl/FinanceCalc"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "word-counter": dynamic(() => import("@/tools/impl/WordCounter"), {
     ssr: false,
     loading: ToolChunkFallback,

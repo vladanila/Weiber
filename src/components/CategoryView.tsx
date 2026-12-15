@@ -217,20 +217,25 @@ export function CategoryView({ category, tools }: CategoryViewProps) {
                     >
                       All inputs
                     </button>
-                    {availableAccepts.map((acc) => (
-                      <button
-                        key={acc}
-                        type="button"
-                        onClick={() => setAcceptFilter(acc)}
-                        className={`rounded-full px-3 py-1 font-[family-name:var(--font-mono)] text-xs uppercase transition ${
-                          acceptFilter === acc
-                            ? "bg-[var(--ink-pill-bg)] text-[var(--ink-pill-fg)]"
-                            : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        {acc}
-                      </button>
-                    ))}
+                    {availableAccepts.map((acc) => {
+                      const matchCount = tools.filter((t) =>
+                        t.accepts.includes(acc as ToolEntry["accepts"][number])
+                      ).length;
+                      return (
+                        <button
+                          key={acc}
+                          type="button"
+                          onClick={() => setAcceptFilter(acc)}
+                          className={`rounded-full px-3 py-1 font-[family-name:var(--font-mono)] text-xs uppercase transition ${
+                            acceptFilter === acc
+                              ? "bg-[var(--ink-pill-bg)] text-[var(--ink-pill-fg)]"
+                              : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {acc} ({matchCount})
+                        </button>
+                      );
+                    })}
                   </>
                 )}
               </div>

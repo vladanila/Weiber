@@ -61,6 +61,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
+  const [expandedRailCat, setExpandedRailCat] = useState<string | null>(null);
 
   const activeCategoryId = useMemo(() => {
     if (!pathname) return null;
@@ -531,43 +532,80 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <div className="my-1 h-px bg-[var(--border-subtle)]" />
 
             {CATEGORIES.map((cat) => {
-              const count = getToolsByCategory(cat.id).length;
+              const catTools = getToolsByCategory(cat.id);
+              const count = catTools.length;
               const active = activeCategoryId === cat.id;
+              const isExpanded = !railCollapsed && expandedRailCat === cat.id;
               return (
-                <StudioLink
-                  key={cat.id}
-                  href={`/categories/${cat.id}/`}
-                  title={cat.name}
-                  className={`group flex items-center gap-2.5 rounded-xl border px-2 py-1.5 text-xs transition ${
-                    railCollapsed ? "justify-center" : ""
-                  } ${
-                    active
-                      ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)] shadow-2xs"
-                      : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  <span
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
-                    style={{ color: cat.accentVar }}
+                <div key={cat.id} className="space-y-0.5">
+                  <div
+                    className={`group flex items-center gap-1 rounded-xl border px-2 py-1.5 text-xs transition ${
+                      railCollapsed ? "justify-center" : ""
+                    } ${
+                      active
+                        ? "border-[var(--border-strong)] bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)] shadow-2xs"
+                        : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                    }`}
                   >
-                    <CategoryIcon categoryId={cat.id} className="size-3.5" />
-                  </span>
-                  {!railCollapsed && (
-                    <>
-                      <span className="min-w-0 flex-1 truncate">{cat.shortLabel}</span>
-                      <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
-                        {count}
+                    <StudioLink
+                      href={`/categories/${cat.id}/`}
+                      title={cat.name}
+                      className={`flex min-w-0 flex-1 items-center gap-2.5 ${
+                        railCollapsed ? "justify-center" : ""
+                      }`}
+                    >
+                      <span
+                        className="flex size-6 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
+                        style={{ color: cat.accentVar }}
+                      >
+                        <CategoryIcon categoryId={cat.id} className="size-3.5" />
                       </span>
-                      <ChevronRight
-                        className={`size-3 shrink-0 transition ${
-                          active
-                            ? "text-[var(--text-primary)] opacity-80"
-                            : "text-[var(--text-muted)] opacity-0 group-hover:opacity-70"
-                        }`}
-                      />
-                    </>
+                      {!railCollapsed && (
+                        <>
+                          <span className="min-w-0 flex-1 truncate">{cat.shortLabel}</span>
+                          <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
+                            {count}
+                          </span>
+                        </>
+                      )}
+                    </StudioLink>
+                    {!railCollapsed && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedRailCat((prev) => (prev === cat.id ? null : cat.id))
+                        }
+                        aria-label={`Toggle ${cat.shortLabel} preview`}
+                        className="flex size-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      >
+                        <ChevronRight
+                          className={`size-3 transition-transform ${
+                            isExpanded ? "rotate-90 text-[var(--accent)]" : ""
+                          }`}
+                        />
+                      </button>
+                    )}
+                  </div>
+                  {isExpanded && (
+                    <div className="ml-8 space-y-0.5 border-l border-[var(--border-subtle)] pl-2.5 py-0.5">
+                      {catTools.slice(0, 3).map((t) => (
+                        <StudioLink
+                          key={t.slug}
+                          href={`/tools/${t.slug}/`}
+                          className="block truncate rounded-lg px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent)]"
+                        >
+                          {t.name}
+                        </StudioLink>
+                      ))}
+                      <StudioLink
+                        href={`/categories/${cat.id}/`}
+                        className="block px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[var(--accent)] hover:underline"
+                      >
+                        All {count} →
+                      </StudioLink>
+                    </div>
                   )}
-                </StudioLink>
+                </div>
               );
             })}
 
