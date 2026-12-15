@@ -2,6 +2,7 @@
 
 import { Download, FileUp, ShieldOff, Sparkles, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
 import {
@@ -28,6 +29,7 @@ export default function PdfStripMetadata({
   );
   const [meta, setMeta] = useState<PdfMetadataFields | null>(null);
   const [busy, setBusy] = useState(false);
+  const [outputFile, setOutputFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const handleLoad = async (file: File | null) => {
@@ -54,11 +56,10 @@ export default function PdfStripMetadata({
     setBusy(true);
     try {
       const bytes = await stripPdfMetadata(sourceFile);
+      const outName = `${sourceFile.name.replace(/\.pdf$/i, "")}-clean.pdf`;
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
-      downloadBlob(
-        blob,
-        `${sourceFile.name.replace(/\.pdf$/i, "")}-clean.pdf`
-      );
+      setOutputFile(new File([blob], outName, { type: "application/pdf" }));
+      downloadBlob(blob, outName);
       notify("Stripped PDF metadata & exported clean file", "success");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Metadata scrub failed", "warn");
@@ -161,6 +162,15 @@ export default function PdfStripMetadata({
           </div>
         )}
       </div>
+      {(outputFile || sourceFile) && (
+        <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
+          <ToolChainBar
+            file={outputFile ?? sourceFile}
+            currentSlug="pdf-strip-metadata"
+            targetSlugs={["pdf-compress", "pdf-watermark", "pdf-sign", "pdf-viewer"]}
+          />
+        </div>
+      )}
     </div>
   );
 }

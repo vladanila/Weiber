@@ -416,6 +416,26 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "audio-spectrogram": dynamic(() => import("@/tools/impl/AudioSpectrogram"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "svg-to-png": dynamic(() => import("@/tools/impl/SvgToPng"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "jsonpath-tester": dynamic(() => import("@/tools/impl/JsonPathTester"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "number-words": dynamic(() => import("@/tools/impl/NumberWords"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "semver-calc": dynamic(() => import("@/tools/impl/SemverCalc"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "word-counter": dynamic(() => import("@/tools/impl/WordCounter"), {
     ssr: false,
     loading: ToolChunkFallback,

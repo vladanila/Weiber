@@ -2,6 +2,7 @@
 
 import { Download, FileUp, Sparkles, Stamp, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
 import { generateSamplePdfFile, watermarkPdfFile } from "@/lib/pdfTools";
@@ -27,6 +28,7 @@ export default function PdfWatermark({
   const [rotationDeg, setRotationDeg] = useState(45);
   const [colorHex, setColorHex] = useState("#dc2626");
   const [busy, setBusy] = useState(false);
+  const [outputFile, setOutputFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const handleLoad = (file: File | null) => {
@@ -52,11 +54,10 @@ export default function PdfWatermark({
         rotationDeg,
         colorHex,
       });
+      const outName = `${sourceFile.name.replace(/\.pdf$/i, "")}-watermarked.pdf`;
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
-      downloadBlob(
-        blob,
-        `${sourceFile.name.replace(/\.pdf$/i, "")}-watermarked.pdf`
-      );
+      setOutputFile(new File([blob], outName, { type: "application/pdf" }));
+      downloadBlob(blob, outName);
       notify("Exported watermarked PDF", "success");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Watermark failed", "warn");
@@ -216,6 +217,15 @@ export default function PdfWatermark({
           </div>
         </aside>
       </div>
+      {(outputFile || sourceFile) && (
+        <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
+          <ToolChainBar
+            file={outputFile ?? sourceFile}
+            currentSlug="pdf-watermark"
+            targetSlugs={["pdf-page-numbers", "pdf-sign", "pdf-compress", "pdf-to-images"]}
+          />
+        </div>
+      )}
     </div>
   );
 }

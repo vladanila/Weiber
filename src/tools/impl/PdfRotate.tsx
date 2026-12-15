@@ -2,6 +2,7 @@
 
 import { Download, FileUp, RotateCw, Sparkles, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
 import { parsePageRange } from "@/lib/pdfRasterTools";
@@ -26,6 +27,7 @@ export default function PdfRotate({
   const [scope, setScope] = useState<"all" | "range">("all");
   const [rangeText, setRangeText] = useState("1");
   const [busy, setBusy] = useState(false);
+  const [outputFile, setOutputFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const handleLoad = (file: File | null) => {
@@ -47,11 +49,10 @@ export default function PdfRotate({
       const pages =
         scope === "all" ? "all" : parsePageRange(rangeText, 999);
       const bytes = await rotatePdfPages(sourceFile, angle, pages);
+      const outName = `${sourceFile.name.replace(/\.pdf$/i, "")}-rotated-${angle}.pdf`;
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
-      downloadBlob(
-        blob,
-        `${sourceFile.name.replace(/\.pdf$/i, "")}-rotated-${angle}.pdf`
-      );
+      setOutputFile(new File([blob], outName, { type: "application/pdf" }));
+      downloadBlob(blob, outName);
       notify(`Rotated PDF by ${angle}°`, "success");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Rotate failed", "warn");
@@ -196,6 +197,15 @@ export default function PdfRotate({
           </div>
         </aside>
       </div>
+      {(outputFile || sourceFile) && (
+        <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
+          <ToolChainBar
+            file={outputFile ?? sourceFile}
+            currentSlug="pdf-rotate"
+            targetSlugs={["pdf-watermark", "pdf-page-numbers", "pdf-compress", "pdf-to-images"]}
+          />
+        </div>
+      )}
     </div>
   );
 }

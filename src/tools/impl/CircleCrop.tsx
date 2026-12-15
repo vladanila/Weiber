@@ -2,6 +2,7 @@
 
 import { Circle, Download, FileUp, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { downloadBlob } from "@/lib/browser";
 import { generateSamplePhotoFile } from "@/lib/imageTools";
 import type { ToolComponentProps } from "@/tools/types";
@@ -166,6 +167,15 @@ export default function CircleCrop({
           </div>
         </aside>
       </div>
+      {sourceFile && (
+        <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
+          <ToolChainBar
+            file={sourceFile}
+            currentSlug="circle-crop"
+            targetSlugs={["image-compress", "image-resize", "image-watermark", "images-to-pdf"]}
+          />
+        </div>
+      )}
     </div>
   );
 }

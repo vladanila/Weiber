@@ -2,6 +2,7 @@
 
 import { Download, FileUp, Hash, Sparkles, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
 import {
@@ -30,6 +31,7 @@ export default function PdfPageNumbers({
   const [startNumber, setStartNumber] = useState(1);
   const [format, setFormat] = useState<"page-of" | "number-only">("page-of");
   const [busy, setBusy] = useState(false);
+  const [outputFile, setOutputFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const handleLoad = (file: File | null) => {
@@ -54,11 +56,10 @@ export default function PdfPageNumbers({
         startNumber,
         format,
       });
+      const outName = `${sourceFile.name.replace(/\.pdf$/i, "")}-numbered.pdf`;
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
-      downloadBlob(
-        blob,
-        `${sourceFile.name.replace(/\.pdf$/i, "")}-numbered.pdf`
-      );
+      setOutputFile(new File([blob], outName, { type: "application/pdf" }));
+      downloadBlob(blob, outName);
       notify("Exported numbered PDF", "success");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to add page numbers", "warn");
@@ -205,6 +206,15 @@ export default function PdfPageNumbers({
           </div>
         </aside>
       </div>
+      {(outputFile || sourceFile) && (
+        <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
+          <ToolChainBar
+            file={outputFile ?? sourceFile}
+            currentSlug="pdf-page-numbers"
+            targetSlugs={["pdf-watermark", "pdf-strip-metadata", "pdf-compress", "pdf-sign"]}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -158,6 +158,7 @@ const TOOL_ICON_MAP = {
   "json-to-ts": Braces,
   "json-flatten": Braces,
   "mock-data": Table2,
+  "jsonpath-tester": Search,
   "regex-tester": Code2,
   "diff-checker": GitCompareArrows,
   "url-parser": Globe,
@@ -170,6 +171,7 @@ const TOOL_ICON_MAP = {
   "curl-converter": Terminal,
   "xml-formatter": Code2,
   "keyboard-inspector": Code2,
+  "semver-calc": GitCompareArrows,
   "markdown-studio": FileText,
   "word-counter": Hash,
   "text-transform": CaseSensitive,
@@ -187,6 +189,7 @@ const TOOL_ICON_MAP = {
   "glass-generator": Sparkles,
   "css-clamp": Maximize2,
   "color-blindness": Eye,
+  "svg-to-png": ImageIcon,
   "audio-inspector": Activity,
   "audio-trimmer": Scissors,
   "audio-recorder": Mic,
@@ -199,6 +202,7 @@ const TOOL_ICON_MAP = {
   "metronome": Timer,
   "frequency-sweep": Activity,
   "dtmf-generator": Radio,
+  "audio-spectrogram": Activity,
   "video-frame-grab": Camera,
   "gif-maker": Film,
   "hash-generator": Fingerprint,
@@ -228,6 +232,7 @@ const TOOL_ICON_MAP = {
   "finance-calc": Calculator,
   "qr-scanner": QrCode,
   "scientific-calc": Calculator,
+  "number-words": Hash,
 } as const;
 
 export function CategoryIcon({

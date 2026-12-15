@@ -860,6 +860,19 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "JSON / SQL",
     capabilities: ["JSON / CSV / SQL", "Up to 50 Rows", "1-Click Copy"],
   },
+  {
+    slug: "jsonpath-tester",
+    name: "JSONPath Tester",
+    categoryId: "data",
+    tagline: "Query JSON paths like $.tools[*].name",
+    description:
+      "Evaluate dot and array-wildcard JSONPath expressions live against any JSON payload.",
+    engineTarget: "Browser Native",
+    accepts: ["json", "text"],
+    tags: ["json", "jsonpath", "query", "filter"],
+    formatBadge: "JSON",
+    capabilities: ["Wildcard [*]", "Live Match", "1-Click Copy"],
+  },
 
   // Developer
   {
@@ -1017,6 +1030,19 @@ export const TOOLS: ToolEntry[] = [
     tags: ["keyboard", "keycode", "event", "key", "tester"],
     formatBadge: "Key",
     capabilities: ["Live Keycodes", "Modifiers", "Key Log"],
+  },
+  {
+    slug: "semver-calc",
+    name: "SemVer Calculator",
+    categoryId: "developer",
+    tagline: "Compare & bump semantic versions",
+    description:
+      "Compare two Semantic Versioning strings (A > B) and compute next patch, minor, or major bumps.",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["semver", "version", "npm", "release"],
+    formatBadge: "SemVer",
+    capabilities: ["A vs B Compare", "Patch / Minor / Major", "Instant"],
   },
 
   // Text
@@ -1248,6 +1274,19 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "A11y",
     capabilities: ["4 Vision Profiles", "Canvas Preview", "PNG Export"],
   },
+  {
+    slug: "svg-to-png",
+    name: "SVG to PNG & JSX",
+    categoryId: "design",
+    tagline: "Render SVG at 1×/2×/4× PNG or JSX",
+    description:
+      "Rasterize any SVG vector to transparent 1×, 2×, or 4× PNG or copy React-ready JSX attributes.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["svg", "text"],
+    tags: ["svg", "png", "jsx", "react", "rasterize"],
+    formatBadge: "PNG / JSX",
+    capabilities: ["1× / 2× / 4× PNG", "React JSX", "Transparent"],
+  },
 
   // Media
   {
@@ -1435,6 +1474,19 @@ export const TOOLS: ToolEntry[] = [
     tags: ["dtmf", "phone", "tones", "keypad", "wav"],
     formatBadge: "WAV",
     capabilities: ["16-Key Matrix", "Sequence Player", "WAV Export"],
+  },
+  {
+    slug: "audio-spectrogram",
+    name: "Audio Spectrogram",
+    categoryId: "media",
+    tagline: "Visualize audio time-frequency bands",
+    description:
+      "Render a multi-band time-frequency spectrogram heatmap locally from any decoded audio file.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["audio"],
+    tags: ["audio", "spectrogram", "frequency", "spectrum"],
+    formatBadge: "Spectrum",
+    capabilities: ["64×24 Bands", "Color Heatmap", "Offline"],
   },
 
   // Security
@@ -1797,6 +1849,19 @@ export const TOOLS: ToolEntry[] = [
     tags: ["calculator", "scientific", "trig", "math", "log"],
     formatBadge: "Math",
     capabilities: ["Trig & Logs", "Keyboard Enter", "History Tape"],
+  },
+  {
+    slug: "number-words",
+    name: "Number & Roman Converter",
+    categoryId: "utilities",
+    tagline: "Convert numbers to words & Roman",
+    description:
+      "Convert integers into English words (cheque format) and Roman numerals (I–MMMCMXCIX).",
+    engineTarget: "Browser Native",
+    accepts: ["text"],
+    tags: ["number", "words", "roman", "cheque"],
+    formatBadge: "Roman",
+    capabilities: ["English Words", "Roman Numerals", "1-Click Copy"],
   },
 ];
 
