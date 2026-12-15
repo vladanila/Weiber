@@ -608,6 +608,45 @@ export const TOOLS: ToolEntry[] = [
     formatBadge: "PDF",
     capabilities: ["Form Flatten", "Static Export", "Offline"],
   },
+  {
+    slug: "pdf-strip-metadata",
+    name: "Remove PDF Metadata",
+    categoryId: "pdf",
+    tagline: "Strip author, software & XMP info",
+    description:
+      "Scrub Title, Author, Subject, Keywords, Creator, and Producer metadata from any PDF locally.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf"],
+    tags: ["pdf", "metadata", "strip", "privacy", "clean"],
+    formatBadge: "PDF",
+    capabilities: ["Scrub Author", "Scrub Producer", "Offline"],
+  },
+  {
+    slug: "pdf-rotate",
+    name: "Rotate Pages",
+    categoryId: "pdf",
+    tagline: "Turn individual pages or all of them",
+    description:
+      "Rotate all PDF pages or specific page ranges by 90°, 180°, or 270° clockwise.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf"],
+    tags: ["pdf", "rotate", "turn", "orientation"],
+    formatBadge: "PDF",
+    capabilities: ["90° / 180° / 270°", "All or Range", "Lossless"],
+  },
+  {
+    slug: "pdf-duplicate",
+    name: "Duplicate Pages",
+    categoryId: "pdf",
+    tagline: "Copy pages within a document",
+    description:
+      "Duplicate any page N times inline inside a PDF document without re-encoding.",
+    engineTarget: "Canvas / OffscreenCanvas",
+    accepts: ["pdf"],
+    tags: ["pdf", "duplicate", "copy", "pages"],
+    formatBadge: "PDF",
+    capabilities: ["Inline Copy", "Up to 20×", "Lossless"],
+  },
 
   // Data
   {

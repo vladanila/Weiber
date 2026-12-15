@@ -168,6 +168,18 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "pdf-strip-metadata": dynamic(() => import("@/tools/impl/PdfStripMetadata"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-rotate": dynamic(() => import("@/tools/impl/PdfRotate"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-duplicate": dynamic(() => import("@/tools/impl/PdfDuplicate"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "pdf-compress": dynamic(() => import("@/tools/impl/PdfCompressor"), {
     ssr: false,
     loading: ToolChunkFallback,

@@ -9,14 +9,17 @@ import {
   StickyNote,
   Trash2,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
+import { rasterizePdfPages } from "@/lib/pdfRasterTools";
 import {
   annotatePdfFile,
   generateSamplePdfFile,
+  readPdfMetadata,
   type PdfAnnotationBox,
 } from "@/lib/pdfTools";
+import { useObjectUrl } from "@/lib/useObjectUrl";
 import type { ToolComponentProps } from "@/tools/types";
 
 export default function PdfAnnotator({
@@ -33,28 +36,47 @@ export default function PdfAnnotator({
       ? stagedInput.file
       : null
   );
-  const [annotations, setAnnotations] = useState<PdfAnnotationBox[]>([
-    {
-      id: "ann-1",
-      pageNumber: 1,
-      kind: "highlight",
-      xPct: 0.1,
-      yPct: 0.18,
-      wPct: 0.55,
-      hPct: 0.05,
-    },
-  ]);
+  const [annotations, setAnnotations] = useState<PdfAnnotationBox[]>([]);
   const [kind, setKind] = useState<"highlight" | "note">("note");
   const [pageNumber, setPageNumber] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [pageBlob, setPageBlob] = useState<Blob | null>(null);
   const [noteText, setNoteText] = useState("Reviewed & approved");
   const [xPct, setXPct] = useState(12);
   const [yPct, setYPct] = useState(25);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const pageUrl = useObjectUrl(pageBlob);
+
+  useEffect(() => {
+    if (!sourceFile) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const bytes = new Uint8Array(await sourceFile.arrayBuffer());
+        const meta = await readPdfMetadata(bytes);
+        const pages = await rasterizePdfPages(bytes, {
+          dpi: 110,
+          format: "image/png",
+          quality: 92,
+          pageNumbers: [pageNumber],
+        });
+        if (cancelled) return;
+        setTotalPages(meta.pageCount);
+        setPageBlob(pages[0]?.blob ?? null);
+      } catch {
+        // Ignore render failures
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sourceFile, pageNumber]);
 
   const handleLoad = (file: File | null) => {
     if (!file) return;
     setSourceFile(file);
+    setPageNumber(1);
     onRecordFile(file, "pdf-annotator");
   };
 
@@ -64,17 +86,19 @@ export default function PdfAnnotator({
     notify("Loaded 3-page sample PDF", "info");
   };
 
-  const handleAdd = () => {
+  const placeAt = (xPercent: number, yPercent: number) => {
+    setXPct(Math.round(xPercent));
+    setYPct(Math.round(yPercent));
     setAnnotations((prev) => [
       ...prev,
       {
         id: `ann-${Date.now()}`,
         pageNumber,
         kind,
-        xPct: xPct / 100,
-        yPct: yPct / 100,
-        wPct: kind === "highlight" ? 0.5 : 0.36,
-        hPct: kind === "highlight" ? 0.045 : 0.07,
+        xPct: Math.min(0.85, Math.max(0.02, xPercent / 100)),
+        yPct: Math.min(0.92, Math.max(0.02, yPercent / 100)),
+        wPct: kind === "highlight" ? 0.36 : 0.28,
+        hPct: kind === "highlight" ? 0.045 : 0.065,
         text: kind === "note" ? noteText : undefined,
       },
     ]);
@@ -97,6 +121,8 @@ export default function PdfAnnotator({
       setBusy(false);
     }
   };
+
+  const activePageAnnotations = annotations.filter((a) => a.pageNumber === pageNumber);
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
@@ -134,6 +160,8 @@ export default function PdfAnnotator({
               type="button"
               onClick={() => {
                 setSourceFile(null);
+                setPageBlob(null);
+                setAnnotations([]);
                 onClearStagedInput();
               }}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--rose)]"
@@ -155,51 +183,88 @@ export default function PdfAnnotator({
         </button>
       </div>
 
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_310px]">
         <div className="space-y-3">
-          {sourceFile ? (
-            <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4 text-xs">
-              <p className="font-[family-name:var(--font-mono)] font-semibold text-[var(--text-primary)]">
-                {sourceFile.name} ({formatBytes(sourceFile.size)})
-              </p>
-              <p className="mt-1 text-[var(--text-muted)]">
-                Queued annotations ({annotations.length}):
-              </p>
+          {sourceFile && pageUrl ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                <span className="font-[family-name:var(--font-mono)]">
+                  {sourceFile.name} ({formatBytes(sourceFile.size)})
+                </span>
+                <span>Click anywhere on page {pageNumber} to place {kind}</span>
+              </div>
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const xp = ((e.clientX - rect.left) / rect.width) * 100;
+                  const yp = ((e.clientY - rect.top) / rect.height) * 100;
+                  placeAt(xp, yp);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") placeAt(xPct, yPct);
+                }}
+                className="relative cursor-crosshair overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-white shadow-xs"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={pageUrl} alt={`PDF Page ${pageNumber}`} className="w-full select-none" />
+                {activePageAnnotations.map((ann) => (
+                  <div
+                    key={ann.id}
+                    style={{
+                      left: `${ann.xPct * 100}%`,
+                      top: `${ann.yPct * 100}%`,
+                      width: `${ann.wPct * 100}%`,
+                      height: `${ann.hPct * 100}%`,
+                    }}
+                    className={`pointer-events-none absolute flex items-center px-1.5 text-[10px] font-bold ${
+                      ann.kind === "highlight"
+                        ? "bg-yellow-300/50"
+                        : "rounded border border-amber-500 bg-amber-100/95 text-amber-950 shadow-xs"
+                    }`}
+                  >
+                    {ann.kind === "note" ? ann.text : ""}
+                  </div>
+                ))}
+              </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/40 p-6 text-center text-xs text-[var(--text-muted)]">
-              Open a PDF or load the sample, then add highlight bars and sticky notes below.
+            <div className="flex min-h-[240px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/40 p-6 text-center text-xs text-[var(--text-muted)]">
+              Open a PDF or load the sample, then click directly on the rendered page to place sticky notes and highlights.
             </div>
           )}
 
-          <div className="space-y-2">
-            {annotations.map((ann) => (
-              <div
-                key={ann.id}
-                className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  {ann.kind === "highlight" ? (
-                    <Highlighter className="size-3.5 text-[var(--amber)]" />
-                  ) : (
-                    <StickyNote className="size-3.5 text-[var(--accent)]" />
-                  )}
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    Page {ann.pageNumber} · {ann.kind === "highlight" ? "Highlight" : ann.text}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setAnnotations((prev) => prev.filter((item) => item.id !== ann.id))
-                  }
-                  className="text-[var(--text-muted)] hover:text-[var(--rose)]"
+          {annotations.length > 0 && (
+            <div className="space-y-1.5">
+              {annotations.map((ann) => (
+                <div
+                  key={ann.id}
+                  className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
                 >
-                  Remove
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div className="flex items-center gap-2">
+                    {ann.kind === "highlight" ? (
+                      <Highlighter className="size-3.5 text-[var(--amber)]" />
+                    ) : (
+                      <StickyNote className="size-3.5 text-[var(--accent)]" />
+                    )}
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      Page {ann.pageNumber} · {ann.kind === "highlight" ? "Highlight" : ann.text}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAnnotations((prev) => prev.filter((item) => item.id !== ann.id))
+                    }
+                    className="text-[var(--text-muted)] hover:text-[var(--rose)]"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <aside className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4 text-xs">
@@ -246,8 +311,11 @@ export default function PdfAnnotator({
               <input
                 type="number"
                 min={1}
+                max={totalPages}
                 value={pageNumber}
-                onChange={(e) => setPageNumber(Math.max(1, Number(e.target.value)))}
+                onChange={(e) =>
+                  setPageNumber(Math.min(totalPages, Math.max(1, Number(e.target.value))))
+                }
                 className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1.5 font-[family-name:var(--font-mono)] text-xs"
               />
             </div>
@@ -277,11 +345,11 @@ export default function PdfAnnotator({
 
           <button
             type="button"
-            onClick={handleAdd}
+            onClick={() => placeAt(xPct, yPct)}
             className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
           >
             <Plus className="size-3.5" />
-            <span>Add Annotation</span>
+            <span>Add at ({xPct}%, {yPct}%)</span>
           </button>
         </aside>
       </div>

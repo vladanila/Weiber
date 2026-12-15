@@ -1,11 +1,11 @@
 # Weiber: Local-First Browser Utility Studio
 
-Weiber is a privacy-focused, static Next.js studio where **78 client-side tools** execute strictly inside your browser tab via `OffscreenCanvas`, `Web Workers`, `Web Crypto`, `Web Audio`, `pdf-lib`, `pdfjs-dist`, and `fflate`. Zero server uploads, zero backend APIs.
+Weiber is a privacy-focused, static Next.js studio where **81 client-side tools** execute strictly inside your browser tab via `OffscreenCanvas`, `Web Workers`, `Web Crypto`, `Web Audio`, `pdf-lib`, `pdfjs-dist`, and `fflate`. Zero server uploads, zero backend APIs.
 
-## Implemented Tool Suite (10 Categories · 78 Tools)
+## Implemented Tool Suite (10 Categories · 81 Tools)
 
 - **Images (13)**: Photo Studio (`photo-editor`), Image Compressor (`image-compress`), Format Converter (`image-convert`), Frame Studio (`screenshot-studio`), Contact Sheet (`contact-sheet`), Batch Image Processor (`batch-image`), Resize Image (`image-resize`), Crop & Rotate Image (`image-crop`), Pixelate & Blur (`image-redact`), Image Watermark (`image-watermark`), Image Color Picker (`image-color-picker`), Image Grid Splitter (`image-splitter`), EXIF & Metadata Viewer (`exif-viewer`)
-- **PDF & Docs (18)**: PDF Workbench (`pdf-studio`), Sign PDF (`pdf-sign`), PDF Compressor (`pdf-compress`), PDF Viewer (`pdf-viewer`), Split PDF (`pdf-split`), Merge PDF (`merge-pdf`), Images to PDF (`images-to-pdf`), PDF to Images (`pdf-to-images`), PDF to Text (`pdf-to-text`), Page Organizer (`pdf-organize`), Extract & Delete Pages (`pdf-extract-delete`), Reverse Pages (`pdf-reverse`), PDF Metadata Editor (`pdf-metadata`), PDF Redactor (`pdf-redact`), PDF Annotator (`pdf-annotator`), PDF Watermark (`pdf-watermark`), PDF Page Numbers (`pdf-page-numbers`), Flatten PDF (`pdf-flatten`)
+- **PDF & Docs (21)**: PDF Workbench (`pdf-studio`), Sign PDF (`pdf-sign`), PDF Compressor (`pdf-compress`), PDF Viewer (`pdf-viewer`), Split PDF (`pdf-split`), Merge PDF (`merge-pdf`), Images to PDF (`images-to-pdf`), PDF to Images (`pdf-to-images`), PDF to Text (`pdf-to-text`), Page Organizer (`pdf-organize`), Extract & Delete Pages (`pdf-extract-delete`), Reverse Pages (`pdf-reverse`), PDF Metadata Editor (`pdf-metadata`), PDF Redactor (`pdf-redact`), PDF Annotator (`pdf-annotator`), PDF Watermark (`pdf-watermark`), PDF Page Numbers (`pdf-page-numbers`), Flatten PDF (`pdf-flatten`), Remove PDF Metadata (`pdf-strip-metadata`), Rotate Pages (`pdf-rotate`), Duplicate Pages (`pdf-duplicate`)
 - **Data & Tables (2)**: JSON Lab (`json-formatter`), CSV Studio (`csv-studio`)
 - **Developer (2)**: Regex Playground (`regex-tester`), Diff Inspector (`diff-checker`)
 - **Text & Writing (6)**: Markdown Studio (`markdown-studio`), Word Counter (`word-counter`), Case & Line Formatter (`text-transform`), Text Find & Replace (`text-replace`), Dummy Text Generator (`lorem-generator`), Text Compare (`text-compare`)

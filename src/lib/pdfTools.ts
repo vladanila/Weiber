@@ -631,3 +631,62 @@ export async function annotatePdfFile(
 
   return pdfDoc.save();
 }
+
+export async function stripPdfMetadata(file: File): Promise<Uint8Array> {
+  const input = new Uint8Array(await file.arrayBuffer());
+  const pdfDoc = await PDFDocument.load(input);
+  pdfDoc.setTitle("");
+  pdfDoc.setAuthor("");
+  pdfDoc.setSubject("");
+  pdfDoc.setKeywords([]);
+  pdfDoc.setCreator("");
+  pdfDoc.setProducer("");
+  return pdfDoc.save();
+}
+
+export async function rotatePdfPages(
+  file: File,
+  angleDeg: 90 | 180 | 270,
+  pageNumbers: number[] | "all"
+): Promise<Uint8Array> {
+  const input = new Uint8Array(await file.arrayBuffer());
+  const pdfDoc = await PDFDocument.load(input);
+  const pages = pdfDoc.getPages();
+  const targetSet =
+    pageNumbers === "all"
+      ? null
+      : new Set(pageNumbers.filter((n) => n >= 1 && n <= pages.length));
+
+  pages.forEach((page, idx) => {
+    if (!targetSet || targetSet.has(idx + 1)) {
+      const current = page.getRotation().angle;
+      page.setRotation(degrees((current + angleDeg) % 360));
+    }
+  });
+  return pdfDoc.save();
+}
+
+export async function duplicatePdfPages(
+  file: File,
+  sourcePageNumber: number,
+  copies: number
+): Promise<Uint8Array> {
+  const input = new Uint8Array(await file.arrayBuffer());
+  const srcDoc = await PDFDocument.load(input);
+  const total = srcDoc.getPageCount();
+  const targetIdx = Math.min(Math.max(0, sourcePageNumber - 1), total - 1);
+  const count = Math.min(20, Math.max(1, copies));
+
+  const outDoc = await PDFDocument.create();
+  for (let i = 0; i < total; i++) {
+    const [copied] = await outDoc.copyPages(srcDoc, [i]);
+    outDoc.addPage(copied);
+    if (i === targetIdx) {
+      for (let c = 0; c < count; c++) {
+        const [dup] = await outDoc.copyPages(srcDoc, [i]);
+        outDoc.addPage(dup);
+      }
+    }
+  }
+  return outDoc.save();
+}
