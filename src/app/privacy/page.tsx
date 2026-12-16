@@ -67,10 +67,10 @@ export default function PrivacyPage() {
       <div className="border-b border-[var(--border-subtle)] pb-6">
         <div className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent)]">
           <ShieldCheck className="size-3.5" />
-          <span>Local-First Architecture Spec</span>
+          <span>Local processing</span>
         </div>
-        <h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-          Privacy &amp; Browser Capabilities
+        <h1 className="wb-title wb-tool-heading">
+          Privacy &amp; browser features
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
           Weiber is engineered as a static Next.js application with no backend file-processing endpoints. Files are processed in this browser. With recent history enabled, names, sizes, file types and opening times can be stored on this device. Saving file contents in IndexedDB is optional and off by default.

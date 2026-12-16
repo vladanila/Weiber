@@ -115,6 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
@@ -165,7 +166,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       notify(
         theme === "system"
           ? "Theme synced to OS preference"
-          : `Switched to ${theme === "light" ? "Porcelain Light" : "Obsidian Dark"}`,
+          : `Switched to ${theme === "light" ? "Light" : "Dark"}`,
         "info"
       );
     },
@@ -180,7 +181,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const nextTheme = currentlyLight ? "dark" : "light";
     writePrefs({ ...current, theme: nextTheme });
     notify(
-      `Switched to ${nextTheme === "light" ? "Porcelain Light" : "Obsidian Dark"}`,
+      `Switched to ${nextTheme === "light" ? "Light" : "Dark"}`,
       "info"
     );
   }, [notify]);

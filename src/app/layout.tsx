@@ -3,6 +3,7 @@ import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/goog
 import { AppProvider } from "@/components/AppContext";
 import { StudioShell } from "@/components/StudioShell";
 import "./globals.css";
+import "./poster.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -24,11 +25,11 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Weiber — Local-First Browser Utility Studio",
+    default: "Weiber — Everyday browser tools",
     template: "%s | Weiber",
   },
   description:
-    "Spotlight-first, privacy-focused browser utility studio. Zero uploads, client-side input routing, and modular Web Worker, Canvas, Crypto, and WASM workbenches.",
+    "Edit images, work with PDFs, format data and trim audio in your browser. Your files stay on your device.",
   applicationName: "Weiber",
 };
 
@@ -36,8 +37,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0B0D12" },
-    { media: "(prefers-color-scheme: light)", color: "#F7F6F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#101014" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
   ],
 };
 

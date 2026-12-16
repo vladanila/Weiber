@@ -5,14 +5,14 @@ export const dynamic = "force-static";
 export default function manifest(): MetadataRoute.Manifest {
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
   return {
-    name: "Weiber — Local-First Browser Studio",
+    name: "Weiber — Everyday browser tools",
     short_name: "Weiber",
     description:
       "Privacy-first browser utility studio. Everything runs locally in your browser.",
     start_url: `${basePath}/`,
     display: "standalone",
-    background_color: "#0B0D12",
-    theme_color: "#0B0D12",
+    background_color: "#ffffff",
+    theme_color: "#103cff",
     icons: [
       {
         src: `${basePath}/icon.svg`,

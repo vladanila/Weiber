@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppContext";
-import { CategoryIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
 import type { CategoryMeta, ToolEntry } from "@/data/catalog";
 import { copyToClipboard } from "@/lib/browser";
@@ -112,14 +111,14 @@ export function ToolWorkbench({
       }
     >
       {/* Workbench Header Bar */}
-      <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 xl:flex-row xl:items-center xl:justify-between">
         <div className="space-y-2">
           <nav
             aria-label="Breadcrumb"
             className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]"
           >
             <StudioLink href="/" className="hover:text-[var(--text-primary)]">
-              Studio
+              Home
             </StudioLink>
             <ChevronRight className="size-3.5" />
             <StudioLink
@@ -134,25 +133,11 @@ export function ToolWorkbench({
             </span>
           </nav>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div
-              className="flex size-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
-              style={{ color: category.accentVar }}
-            >
-              <CategoryIcon categoryId={category.id} className="size-5" />
-            </div>
-            <div>
-              <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-                {tool.name}
-              </h1>
-              <p className="text-sm text-[var(--text-secondary)]">
-                {tool.description}
-              </p>
-            </div>
-          </div>
+          <h1 className="wb-title wb-tool-heading">{tool.name}</h1>
+          <p className="max-w-2xl text-[var(--text-secondary)]">{tool.description}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-xl flex-wrap items-center gap-2 xl:justify-end">
           <button
             type="button"
             onClick={() => setFocusMode((prev) => !prev)}

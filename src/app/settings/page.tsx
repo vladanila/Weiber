@@ -21,14 +21,14 @@ const THEME_OPTIONS: Array<{
 }> = [
   {
     id: "light",
-    label: "Porcelain Light",
-    desc: "Warm editorial paper with high-contrast cards (default)",
+    label: "Light",
+    desc: "A white background with blue accents",
     icon: Sun,
   },
   {
     id: "dark",
-    label: "Obsidian Dark",
-    desc: "High-contrast slate ink surfaces for low-light work",
+    label: "Dark",
+    desc: "A dark background with soft blue accents",
     icon: Moon,
   },
   {
@@ -77,11 +77,11 @@ export default function SettingsPage() {
         <p className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider text-[var(--accent)]">
           Browser Preferences
         </p>
-        <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+        <h1 className="wb-title wb-tool-heading">
           Settings
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Stored strictly inside this browser. Nothing is synced to a remote account.
+          Your preferences are saved in this browser.
         </p>
       </div>
 
@@ -89,10 +89,10 @@ export default function SettingsPage() {
       <section className="studio-card space-y-4 rounded-3xl p-6">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--text-primary)]">
-            Studio Appearance
+            Appearance
           </h2>
           <p className="text-xs text-[var(--text-muted)]">
-            Unified semantic CSS variables ensure full contrast in both themes.
+            Choose a theme or follow your device settings.
           </p>
         </div>
 

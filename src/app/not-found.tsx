@@ -7,7 +7,7 @@ export default function NotFound() {
       <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-[family-name:var(--font-mono)] text-xs text-[var(--text-muted)]">
         404 · Route not registered
       </span>
-      <h1 className="mt-4 font-[family-name:var(--font-display)] text-3xl font-bold text-[var(--text-primary)]">
+      <h1 className="wb-title wb-tool-heading">
         Workbench not found
       </h1>
       <p className="mt-2 text-sm text-[var(--text-secondary)]">
@@ -18,7 +18,7 @@ export default function NotFound() {
         className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-[var(--accent-contrast)]"
       >
         <ArrowLeft className="size-3.5" />
-        Back to Studio Cover
+        Back home
       </StudioLink>
     </div>
   );

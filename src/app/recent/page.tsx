@@ -66,11 +66,11 @@ export default function RecentPage() {
           <p className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider text-[var(--accent)]">
             Local Activity
           </p>
-          <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            Recent &amp; Pinned Tools
+          <h1 className="wb-title wb-tool-heading">
+            Recent &amp; pinned
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Remembered exclusively inside this browser&apos;s localStorage and IndexedDB vault.
+            Your tools and files are saved in this browser.
           </p>
         </div>
 
@@ -178,7 +178,7 @@ export default function RecentPage() {
 
         {recentFiles.length === 0 ? (
           <div className="studio-card rounded-2xl p-6 text-xs text-[var(--text-muted)]">
-            No files staged yet. Drop or choose a file on the Studio Cover or any workbench to track it locally here.
+            Open a file on the homepage or in a tool to see it here.
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -236,7 +236,7 @@ export default function RecentPage() {
               href="/"
               className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-[var(--accent-contrast)]"
             >
-              Return to Studio Cover
+              Back home
               <ArrowRight className="size-3.5" />
             </StudioLink>
           </div>
