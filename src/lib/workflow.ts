@@ -140,3 +140,20 @@ export function readWorkflow(data: unknown): Workflow | null {
   }
   return workflowError(flow) ? null : flow;
 }
+
+export type WorkflowWorkspace = { flow: Workflow; drafts: Partial<Record<Family, Workflow>> };
+
+export function readWorkspace(raw: unknown): WorkflowWorkspace | null {
+  if (!raw || typeof raw !== "object" || !("flow" in raw) || !("drafts" in raw) ||
+    !raw.drafts || typeof raw.drafts !== "object") return null;
+  const flow = readWorkflow(raw.flow);
+  if (!flow) return null;
+  const drafts: WorkflowWorkspace["drafts"] = {};
+  for (const [key, value] of Object.entries(raw.drafts)) {
+    if (key === flow.family) continue;
+    const draft = readWorkflow(value);
+    if (!draft || draft.family !== key) return null;
+    drafts[draft.family] = draft;
+  }
+  return { flow, drafts };
+}

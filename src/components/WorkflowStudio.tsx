@@ -11,6 +11,8 @@ import {
   type Action, type Family, type Workflow, STEP_LIMIT, actions, buildWorkflow, compatible,
   families, familyKeys, fileFamily, makeStep, operations, outputKind, readWorkflow, workflowError,
 } from "@/lib/workflow";
+import { DraftBar } from "./DraftRecovery";
+import { readWorkspace, type WorkflowWorkspace } from "@/lib/workflow";
 import { useApp } from "./AppContext";
 import { HistoryButtons, PresetControls, useEditHistory } from "./EditControls";
 import styles from "./WorkflowStudio.module.css";
@@ -142,9 +144,7 @@ export function WorkflowStudio() {
   const { stagedInput, clearStagedInput, notify } = useApp();
   const [incoming] = useState(() => stagedInput?.targetSlug === "workflows" ? stagedInput : null);
   const incomingKind = incoming?.file && fileFamily(incoming.file);
-  const [workspace, setWorkspace, history] = useEditHistory<{
-    flow: Workflow; drafts: Partial<Record<Family, Workflow>>;
-  }>({ flow: buildWorkflow(incomingKind ?? "image"), drafts: {} });
+  const [workspace, setWorkspace, history] = useEditHistory<WorkflowWorkspace>({ flow: buildWorkflow(incomingKind ?? "image"), drafts: {} });
   const { flow } = workspace;
   const edit = (next: Workflow, group?: string) => {
     setWorkspace((old) => ({
@@ -240,6 +240,8 @@ export function WorkflowStudio() {
         </div>
         <PresetControls scope="workflows" value={flow} parse={readWorkflow} onApply={edit} disabled={busy} invalid={!!error} />
       </header>
+      <DraftBar scope="workflows" settingsOnly disabled={busy} value={workspace} parse={readWorkspace}
+        apply={(restored) => setWorkspace(restored)} />
       <div className={styles.types} role="group" aria-label="Input format">
         {familyKeys.map((key) => (
           <button type="button" key={key} disabled={busy} aria-pressed={family === key}

@@ -1,5 +1,8 @@
 "use client";
 
+import { DraftBar } from "@/components/DraftRecovery";
+import { parseSettings } from "@/components/ToolSettings";
+
 import {
   Bold,
   Code,
@@ -140,6 +143,14 @@ ${rendered.html}
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
+      <DraftBar scope="markdown-studio" value={{ markdown, viewMode }}
+        parse={(raw) => parseSettings({ markdown, viewMode }, { viewMode: ["split", "write", "preview", "html"] }, raw)}
+        apply={(draft) => {
+          setMarkdown(draft.markdown);
+          setViewMode(draft.viewMode);
+          setLoadedFileName(null);
+          setBlockRemoteImages(true);
+        }} />
       <input
         ref={fileRef}
         type="file"

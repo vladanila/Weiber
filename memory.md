@@ -64,7 +64,9 @@ Verified from `package.json`:
 - `vitest.config.ts` — Sets `environment: "node"` and `@` -> `./src` alias.
 - `AGENTS.md` — Next.js `16.5.1` agent notice (auto-managed by Next.js CLI; preserve existing blocks).
 - `public/pdf/pdf.worker.min.mjs` — Static PDF.js worker script.
-- `public/sw.js` — The postbuild script stamps a content version in `out/sw.js` and lists static assets in `out/offline.json`. Settings can save pinned routes and shared assets for this release. Each deployment scope maintains its own network-first cache.
+- `public/sw.js` uses a release cache per deployment path. `scripts/check-export.mjs` stamps the worker and lists the app and category resources in `offline.json`. Settings can download pinned tools or the full catalogue, stop and resume in groups, verify cache coverage and remove downloads. The browser may evict cached assets.
+- `src/lib/drafts.ts` and `DraftRecovery.tsx` provide optional recovery in 16 workspaces. Only explicitly selected text and settings are eligible. They use versioned localStorage entries limited to 128 KiB per tool, outside the file vault. An existing draft requires a restore or discard decision. A generation identifier prevents pending writes from reviving cleared drafts. Keep drafts disabled by default and clear them when history is cleared or turned off.
+- `Desktop.tsx` handles install availability and offline status. Keep the manifest scope, shortcuts and 192/512 PNG icons in sync with both static deployments.
 
 ### App Router Routes (`src/app/`)
 Static export generates `147` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 125):

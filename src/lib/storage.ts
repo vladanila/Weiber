@@ -8,6 +8,7 @@ export interface RecentToolRecord {
 export type Shelf = "personal" | "pinned" | "recent" | "popular";
 
 export interface WeiberPrefs {
+  recovery?: string;
   homeShelf?: Shelf;
   hideToolRail?: boolean;
   theme: ThemePreference;
@@ -55,6 +56,7 @@ export function readPrefs(): WeiberPrefs {
         parsed.theme === "system"
           ? parsed.theme
           : DEFAULT_PREFS.theme,
+      recovery: typeof parsed.recovery === "string" && parsed.rememberRecents === true ? parsed.recovery : undefined,
       homeShelf: parsed.homeShelf === "pinned" || parsed.homeShelf === "recent" || parsed.homeShelf === "popular"
         ? parsed.homeShelf : "personal",
       hideToolRail: parsed.hideToolRail === true,

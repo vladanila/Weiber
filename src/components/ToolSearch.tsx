@@ -42,7 +42,13 @@ export function ToolSearch() {
     dialog.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [active, query, scope]);
 
-  function open(slug: string) {
+  function open(slug: string, newTab = false) {
+    if (newTab) {
+      const base = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
+      window.open(`${base}/tools/${slug}/`, "_blank", "noopener,noreferrer");
+      setSearchOpen(false);
+      return;
+    }
     setSearchOpen(false);
     router.push(`/tools/${slug}/`);
   }
@@ -75,7 +81,7 @@ export function ToolSearch() {
               if (event.nativeEvent.isComposing || !active) return;
               if (event.key === "Enter") {
                 event.preventDefault();
-                open(active.slug);
+                open(active.slug, event.ctrlKey || event.metaKey);
               } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
                 setIndex((current + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length);
@@ -107,7 +113,7 @@ export function ToolSearch() {
         <ul id="tool-options" role="listbox" aria-label="Matching tools" className={styles.results}>
           {results.map((tool, i) => (
             <li id={"result-" + tool.slug} key={tool.slug} role="option" aria-selected={i === current}
-              onMouseDown={(event) => event.preventDefault()} onClick={() => open(tool.slug)}>
+              onMouseDown={(event) => event.preventDefault()} onClick={(event) => open(tool.slug, event.ctrlKey || event.metaKey)}>
               <ToolIcon slug={tool.slug} categoryId={tool.categoryId} className="size-5" />
               <div><strong>{tool.name}
                 {prefs.favorites.includes(tool.slug) && <Star aria-label="Pinned" size={13} fill="currentColor" />}
@@ -122,7 +128,7 @@ export function ToolSearch() {
             {scope === "all" ? "Clear search" : "Search all tools"}
           </button>
         </div>}
-        <footer>↑ ↓ Navigate <span>Enter to open</span> Esc to close</footer>
+        <footer>↑ ↓ Navigate <span>Enter to open</span> Ctrl/⌘ + Enter for new tab</footer>
       </div>
     </dialog>
   );

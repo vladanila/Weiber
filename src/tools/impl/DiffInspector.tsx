@@ -1,5 +1,8 @@
 "use client";
 
+import { DraftBar } from "@/components/DraftRecovery";
+import { parseSettings } from "@/components/ToolSettings";
+
 import {
   ArrowLeftRight,
   Copy,
@@ -111,6 +114,16 @@ export default function DiffInspector({
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
+      <DraftBar scope="diff-checker" value={{ leftText, rightText, ignoreCase, ignoreWhitespace, normalizeJson, viewMode }}
+        parse={(raw) => parseSettings({ leftText, rightText, ignoreCase, ignoreWhitespace, normalizeJson, viewMode }, { viewMode: ["unified", "split", "patch"] }, raw)}
+        apply={(draft) => {
+          setLeftText(draft.leftText);
+          setRightText(draft.rightText);
+          setIgnoreCase(draft.ignoreCase);
+          setIgnoreWhitespace(draft.ignoreWhitespace);
+          setNormalizeJson(draft.normalizeJson);
+          setViewMode(draft.viewMode);
+        }} />
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div

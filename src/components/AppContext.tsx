@@ -22,6 +22,7 @@ import {
   type ThemePreference,
   type WeiberPrefs,
 } from "@/lib/storage";
+import { clearDrafts } from "@/lib/drafts";
 import { clearVaultFiles, saveRecentFile } from "@/lib/vault";
 import type {
   StagedInputPayload,
@@ -225,12 +226,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setRememberRecents = useCallback(
     (rememberRecents: boolean) => {
       const current = readPrefs();
-      writePrefs({
+      if (!writePrefs({
         ...current,
         rememberRecents,
+        recovery: rememberRecents ? current.recovery : undefined,
         recentTools: rememberRecents ? current.recentTools : [],
-      });
+      })) {
+        notify("Could not update history settings", "warn");
+        return;
+      }
       if (!rememberRecents) {
+        if (!clearDrafts()) notify("Could not delete drafts. Check browser storage.", "warn");
         void clearVaultFiles();
       }
       notify(
@@ -257,9 +263,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const clearRecents = useCallback(() => {
     const current = readPrefs();
-    writePrefs({ ...current, recentTools: [] });
+    if (!writePrefs({ ...current, recentTools: [], recovery: current.recovery ? crypto.randomUUID() : undefined })) {
+      notify("Could not clear local history", "warn");
+      return;
+    }
+    if (!clearDrafts()) notify("Could not clear local drafts", "warn");
     void clearVaultFiles();
-    notify("Recent tools & file vault cleared", "info");
+    notify("History, drafts and file vault cleared", "info");
   }, [notify]);
 
   const eraseAllData = useCallback(() => {
@@ -271,6 +281,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     }
     writePrefs(DEFAULT_PREFS);
+    if (!clearDrafts()) notify("Could not clear local drafts", "warn");
     void clearVaultFiles();
     setStagedInput(null);
     notify("All local preferences & vault data reset", "warn");

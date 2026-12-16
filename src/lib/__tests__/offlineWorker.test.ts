@@ -66,3 +66,14 @@ it("leaves requests outside the deployment, partial requests and form submission
   ]) expect(await dispatch("fetch", request)).toBeUndefined();
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("shows a scoped recovery page only for uncached offline navigation", async () => {
+  const { dispatch, fetch } = fixture();
+  fetch.mockRejectedValue(new Error("Disconnected"));
+  const request = new Request("https://example.org/Weiber/tools/photo-editor/");
+  Object.defineProperty(request, "mode", { value: "navigate" });
+  const response = await dispatch("fetch", request);
+  expect(response?.status).toBe(503);
+  expect(response?.headers.get("Content-Type")).toContain("text/html");
+  expect(await response?.text()).toContain('href="/Weiber/settings/#offline"');
+});

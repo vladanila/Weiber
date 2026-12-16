@@ -31,6 +31,7 @@ export const metadata: Metadata = {
   description:
     "Edit images, work with PDFs, format data and trim audio in your browser. Your files stay on your device.",
   applicationName: "Weiber",
+  icons: { apple: (process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "") + "/app-192.png" },
 };
 
 export const viewport: Viewport = {

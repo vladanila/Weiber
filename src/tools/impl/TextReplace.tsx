@@ -1,5 +1,8 @@
 "use client";
 
+import { DraftBar } from "@/components/DraftRecovery";
+import { parseSettings } from "@/components/ToolSettings";
+
 import { Copy, Sparkles, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { copyToClipboard } from "@/lib/browser";
@@ -52,6 +55,16 @@ export default function TextReplace({
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
+      <DraftBar scope="text-replace" value={{ sourceText, findQuery, replaceValue, caseSensitive, wholeWord, useRegex }}
+        parse={(raw) => parseSettings({ sourceText, findQuery, replaceValue, caseSensitive, wholeWord, useRegex }, {}, raw)}
+        apply={(draft) => {
+          setSourceText(draft.sourceText);
+          setFindQuery(draft.findQuery);
+          setReplaceValue(draft.replaceValue);
+          setCaseSensitive(draft.caseSensitive);
+          setWholeWord(draft.wholeWord);
+          setUseRegex(draft.useRegex);
+        }} />
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">

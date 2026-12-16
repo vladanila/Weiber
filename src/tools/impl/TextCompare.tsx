@@ -1,5 +1,8 @@
 "use client";
 
+import { DraftBar } from "@/components/DraftRecovery";
+import { parseSettings } from "@/components/ToolSettings";
+
 import { ArrowLeftRight, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { computeTextDiff } from "@/lib/diffEngine";
@@ -37,6 +40,14 @@ export default function TextCompare({
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
+      <DraftBar scope="text-compare" value={{ leftText, rightText, ignoreCase, ignoreWhitespace }}
+        parse={(raw) => parseSettings({ leftText, rightText, ignoreCase, ignoreWhitespace }, {}, raw)}
+        apply={(draft) => {
+          setLeftText(draft.leftText);
+          setRightText(draft.rightText);
+          setIgnoreCase(draft.ignoreCase);
+          setIgnoreWhitespace(draft.ignoreWhitespace);
+        }} />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <button

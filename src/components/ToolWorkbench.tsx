@@ -106,15 +106,19 @@ export function ToolWorkbench({
   }, [tool.slug, recordToolVisit]);
 
   useEffect(() => {
-    if (!focusMode) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector('dialog[open], [role="dialog"]')) {
-        setFocusMode(false);
-      }
+      if (event.defaultPrevented || event.isComposing || event.repeat ||
+          document.querySelector('dialog[open], [role="dialog"]')) return;
+      if (event.key === "Escape") setFocusMode(false);
+      if (event.key.toLowerCase() !== "f" || event.ctrlKey || event.metaKey || event.altKey ||
+          (event.target instanceof HTMLElement && (event.target.isContentEditable ||
+          event.target.closest("input, textarea, select, [role=textbox]")))) return;
+      event.preventDefault();
+      setFocusMode((active) => !active);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [focusMode]);
+  }, []);
 
   const isFav = prefs.favorites.includes(tool.slug);
   const RegisteredTool = TOOL_REGISTRY[tool.slug];

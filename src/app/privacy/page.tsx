@@ -110,6 +110,9 @@ export default function PrivacyPage() {
           History can remember up to 20 tools and 15 files. If file copies are enabled, each saved
           file can be up to 25 MiB. Turning copies off stops future saves. Existing copies remain
           until you clear the vault, disable history or the files age out of the recent list.
+          Optional draft recovery keeps supported editor text, including imported CSV, JSON and Markdown,
+          and editing settings in this browser. Drafts are readable by other users of the same profile.
+          Disable recovery or clear history in Settings to delete them.
         </p>
         <StudioLink href="/settings/" className="inline-block text-sm font-semibold text-[var(--accent)]">
           Manage history and local copies

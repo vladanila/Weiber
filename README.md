@@ -23,6 +23,18 @@ On the homepage, **For you** shows up to six shortcuts, starting with your last 
 
 Use the sidebar on wide screens or **Switch** on smaller screens to change tools. **Focus** hides the surrounding navigation while keeping your edits in place. **Info** shows what the tool can do. On phones, use **Editor** to return to the top and **Controls** to jump to a tool’s settings panel when available. Opening another tool starts a new editor. Save your output first or use a supported file handoff.
 
+## Draft recovery, offline tools and desktop shortcuts
+
+**Drafts are off by default.** With history enabled, turn on **Settings → Draft recovery**. Changes autosave after a short pause. Use **Ctrl/⌘ + S** to save immediately in a supported editor. Open **Recent → Saved drafts** and select a tool, then choose **Restore draft**. When a draft is waiting for review, autosave pauses until you restore or discard it.
+
+- Word Counter, Case & Line Formatter, Text Find & Replace, Text Compare, Diff Inspector, Markdown Studio, JSON Lab, CSV Studio and SQL Formatter & Minifier can store text and related editor options.
+- Photo Studio, Crop & Rotate Image, Resize Image, Image Compressor, PDF Compressor and Audio Converter & Mono save their settings. Workflows remembers the active format and valid step configurations for each format. Reopen source files separately. Drafts exclude binary files, results and undo history.
+- Keep one draft per supported editor in this browser, up to 128 KiB of serialized data. An oversized draft leaves the previous save intact. Drafts can include sensitive text, imported text files, captions and watermarks. Anyone with access to the same browser profile can read them. Disabling history or recovery, clearing history, or resetting preferences deletes drafts. The optional file vault is separate.
+
+**Settings → Offline library** downloads shared app resources, categories and Workflows with either your pins or every tool. Watch progress and check the available tool list before disconnecting. To resume after an interruption, choose the same selection and save again. **Remove downloads** clears the current offline library separately from drafts and file copies. Each release uses its own cache. Check the library again after updates or browser storage cleanup.
+
+Install from Settings when the browser offers it, or use its app menu. The installed app includes shortcuts for All tools, Workflows and Recent where supported. Press **F** outside text fields to toggle editor focus. Use **Ctrl/⌘ + Enter** on a search result to open it in a new browser tab.
+
 ## Workflows and editor controls
 
 Open **Workflows** from the main menu. Pick Images, PDFs, Audio, CSV, JSON or Text. Add files or try a sample, then adjust the steps and select **Run workflow**. You can add up to 12 steps. The available next steps follow the output format of the preceding step.

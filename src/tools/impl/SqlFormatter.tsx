@@ -1,5 +1,8 @@
 "use client";
 
+import { DraftBar } from "@/components/DraftRecovery";
+import { parseSettings } from "@/components/ToolSettings";
+
 import { Copy, Database } from "lucide-react";
 import { useMemo, useState } from "react";
 import { copyToClipboard } from "@/lib/browser";
@@ -51,6 +54,12 @@ export default function SqlFormatter({ notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card space-y-4 rounded-3xl p-5 sm:p-6">
+      <DraftBar scope="sql-formatter" value={{ sql, minify }}
+        parse={(raw) => parseSettings({ sql, minify }, {}, raw)}
+        apply={(draft) => {
+          setSql(draft.sql);
+          setMinify(draft.minify);
+        }} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Database className="size-4 text-[var(--accent)]" />

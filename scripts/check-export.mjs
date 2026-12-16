@@ -26,8 +26,17 @@ assert(existsSync("out/pdf/pdf.worker.min.mjs"));
 assert.equal(read("pdf/pdf.worker.min.mjs"), readFileSync("node_modules/pdfjs-dist/build/pdf.worker.min.mjs", "utf8"),
   "Refresh public/pdf/pdf.worker.min.mjs to match pdfjs-dist");
 
+assert.equal(manifest.scope, manifest.start_url);
+for (const item of manifest.shortcuts) {
+  assert(item.url.startsWith(prefix + "/"));
+  assert(existsSync(join("out", item.url.slice(prefix.length), "index.html")));
+}
+for (const icon of manifest.icons.filter((icon) => icon.type === "image/png")) {
+  const image = readFileSync(join("out", icon.src.slice(prefix.length + 1)));
+  assert.equal(image.readUInt32BE(16) + "x" + image.readUInt32BE(20), icon.sizes);
+}
 const assets = [];
-const hash = createHash("sha256");
+const hash = createHash("sha256").update(readFileSync("public/sw.js"));
 const files = readdirSync("out", { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => join(entry.parentPath, entry.name).replaceAll("\\", "/").replace(/^out\//, ""))
@@ -44,7 +53,7 @@ for (const file of files) {
       assert(existsSync(join("out", target, path.endsWith("/") ? "index.html" : "")), file + " missing " + ref);
     }
   }
-  if (file.startsWith("categories/") || file.startsWith("_not-found/") || file.startsWith("404/")) continue;
+  if (file.startsWith("_not-found/") || file.startsWith("404/")) continue;
   const route = file.replace(/(^|\/)index\.html$/, "$1");
   assets.push({ path: "./" + route, size: data.length });
 }

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/AppContext";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
+import { DesktopStatus } from "./Desktop";
 import { ToolSearch } from "@/components/ToolSearch";
 import { WeiberLogo } from "@/components/WeiberLogo";
 import { CATEGORIES, TOOLS, getToolsByCategory } from "@/data/catalog";
@@ -112,6 +113,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   return (
     <div className="wb-site">
       <a href="#content" className="wb-skip">Skip to content</a>
+      <DesktopStatus />
       <header className="wb-header">
         <div className="wb-wrap wb-nav">
           <Brand />
@@ -313,7 +315,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Keyboard shortcuts"
-            className="glass-floating anim-spotlight w-full max-w-md rounded-2xl p-5"
+            className="glass-floating anim-spotlight w-full max-w-md max-h-[88dvh] overflow-auto rounded-2xl p-5"
           >
             <div className="mb-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -334,6 +336,9 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <div className="space-y-2 text-xs">
               {[
                 { keys: "Ctrl/⌘ + K or /", desc: "Search for tools" },
+                { keys: "Ctrl/⌘ + Enter", desc: "Open a search result in another tab" },
+                { keys: "Ctrl/⌘ + S", desc: "Save a draft when recovery is enabled" },
+                { keys: "F", desc: "Toggle tool focus" },
                 { keys: "Ctrl + V", desc: "Quick-drop clipboard file or text on Home" },
                 { keys: "?", desc: "Toggle this keyboard shortcuts sheet" },
                 { keys: "Esc", desc: "Close dialogs, drawers, or Exit focus mode" },

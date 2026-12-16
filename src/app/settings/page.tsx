@@ -3,6 +3,8 @@
 import { Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/components/AppContext";
+import { DesktopSettings } from "@/components/Desktop";
+import { RecoverySettings } from "@/components/DraftRecovery";
 import { OfflineSettings } from "@/components/OfflineSettings";
 import { StudioLink } from "@/components/StudioLink";
 import { formatBytes } from "@/data/catalog";
@@ -140,7 +142,7 @@ export default function SettingsPage() {
               Remember recently opened tools &amp; files
             </h2>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              Turning this off clears recent tools, file metadata and saved copies. With history on, find your recent items on{" "}
+              Turning this off clears recent tools, drafts, file metadata and saved copies. With history on, find your recent items on{" "}
               <StudioLink
                 href="/recent/"
                 className="text-[var(--accent)] hover:underline"
@@ -176,7 +178,7 @@ export default function SettingsPage() {
               Keep local file copies in IndexedDB
             </h2>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              With history on, keep up to 15 files of 25 MiB each on this device. Off by default. Turning copies off leaves existing copies in the vault. Use Clear recent history &amp; vault below to remove them.
+              With history on, keep up to 15 files of 25 MiB each on this device. Off by default. Turning copies off leaves existing copies in the vault. Use Clear history, drafts &amp; vault below to remove them.
             </p>
           </div>
           <button
@@ -200,7 +202,9 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <RecoverySettings />
       <OfflineSettings pins={prefs.favorites} />
+      <DesktopSettings />
 
       {/* Local Data Control */}
       <section className="studio-card space-y-4 rounded-3xl p-6">
@@ -214,7 +218,7 @@ export default function SettingsPage() {
               <span className="font-[family-name:var(--font-mono)] font-semibold text-[var(--text-primary)]">
                 {formatBytes(storedPrefsBytes + vaultBytes)}
               </span>{" "}
-              ({formatBytes(storedPrefsBytes)} prefs · {formatBytes(vaultBytes)} IndexedDB vault).
+              ({formatBytes(storedPrefsBytes)} preferences and drafts · {formatBytes(vaultBytes)} IndexedDB vault).
             </p>
           </div>
           <StudioLink
@@ -231,7 +235,7 @@ export default function SettingsPage() {
             onClick={clearRecents}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
           >
-            Clear recent history &amp; vault
+            Clear history, drafts &amp; vault
           </button>
           <button
             type="button"

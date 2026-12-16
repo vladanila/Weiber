@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import { DraftBar } from "./DraftRecovery";
 import { HistoryButtons, PresetControls, useEditHistory } from "./EditControls";
 
 type Setting = string | number | boolean;
@@ -37,11 +38,15 @@ export function useToolSettings<T extends Settings>(
   }, [edit]);
   const parse = (value: unknown) => parseSettings(initial, rules, value);
   const controls = (
-    <div className="wb-editor">
-      <HistoryButtons history={history} />
-      <PresetControls scope={scope} value={settings} parse={parse}
-        onApply={(preset) => edit(adapt ? adapt(preset) : preset)} invalid={!parse(settings)} />
-    </div>
+    <>
+      <DraftBar scope={scope} value={settings} parse={parse} settingsOnly
+        apply={(saved) => edit(adapt ? adapt(saved) : saved)} />
+      <div className="wb-editor">
+        <HistoryButtons history={history} />
+        <PresetControls scope={scope} value={settings} parse={parse}
+          onApply={(preset) => edit(adapt ? adapt(preset) : preset)} invalid={!parse(settings)} />
+      </div>
+    </>
   );
   return { settings, controls, update, reset };
 }

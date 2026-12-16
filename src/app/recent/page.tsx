@@ -1,5 +1,6 @@
 "use client";
 
+import { DraftList } from "@/components/DraftRecovery";
 import { useRouter } from "next/navigation";
 import { readPrefs, writePrefs } from "@/lib/storage";
 import { ArrowUp, ArrowRight, Clock, FileText, Star, Trash2 } from "lucide-react";
@@ -70,20 +71,22 @@ export default function RecentPage() {
             Recent &amp; pinned
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Your tools and files are saved in this browser.
+            {prefs.rememberRecents ? "Your recent activity stays in this browser." : "Recent history is off. Your pins are still available."}
           </p>
         </div>
 
         <button
           type="button"
-          disabled={recentEntries.length === 0 && recentFiles.length === 0}
+          disabled={recentEntries.length === 0 && recentFiles.length === 0 && !prefs.recovery}
           onClick={clearRecents}
           className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Trash2 className="size-3.5" />
-          Clear history
+          Clear history and drafts
         </button>
       </div>
+
+      <DraftList />
 
       {/* Pinned Favorites */}
       <section className="space-y-4">

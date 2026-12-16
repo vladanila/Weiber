@@ -1,5 +1,8 @@
 "use client";
 
+import { DraftBar } from "@/components/DraftRecovery";
+import { parseSettings } from "@/components/ToolSettings";
+
 import { Copy, Download, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { copyToClipboard, downloadText } from "@/lib/browser";
@@ -53,6 +56,12 @@ export default function TextTransform({
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
+      <DraftBar scope="text-transform" value={{ text }}
+        parse={(raw) => parseSettings({ text }, {}, raw)}
+        apply={(draft) => {
+          setText(draft.text);
+          setLastAction(null);
+        }} />
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">

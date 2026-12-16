@@ -1,5 +1,8 @@
 "use client";
 
+import { DraftBar } from "@/components/DraftRecovery";
+import { parseSettings } from "@/components/ToolSettings";
+
 import {
   AlertCircle,
   CheckCircle2,
@@ -341,6 +344,17 @@ export default function JsonLab({
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
+      <DraftBar scope="json-formatter" value={{ rawText, indent, sortKeys, jsonLines }}
+        parse={(raw) => parseSettings({ rawText, indent, sortKeys, jsonLines }, { indent: ["2", "4", "tab"] }, raw)}
+        apply={(draft) => {
+          setRawText(draft.rawText);
+          setIndent(draft.indent);
+          setSortKeys(draft.sortKeys);
+          setJsonLines(draft.jsonLines);
+          setLoadedFileName(null);
+          setActiveTab("raw");
+          onClearStagedInput();
+        }} />
       <input
         ref={fileInputRef}
         type="file"

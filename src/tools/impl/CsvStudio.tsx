@@ -1,5 +1,8 @@
 "use client";
 
+import { DraftBar } from "@/components/DraftRecovery";
+import { parseSettings } from "@/components/ToolSettings";
+
 import {
   Copy,
   Download,
@@ -175,6 +178,20 @@ export default function CsvStudio({
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
+      <DraftBar scope="csv-studio" value={{ rawText, delimiter, hasHeader, trimCells, skipEmptyRows, preserveText }} disabled={reading}
+        parse={(raw) => parseSettings({ rawText, delimiter, hasHeader, trimCells, skipEmptyRows, preserveText }, { delimiter: ["auto", ",", "\t", ";", "|"] }, raw)}
+        apply={(draft) => {
+          setRawText(draft.rawText);
+          setDelimiter(draft.delimiter);
+          setHasHeader(draft.hasHeader);
+          setTrimCells(draft.trimCells);
+          setSkipEmptyRows(draft.skipEmptyRows);
+          setPreserveText(draft.preserveText);
+          setLoadedFileName(null);
+          setRowQuery("");
+          setSortCol(null);
+          setActiveTab("table");
+        }} />
       <input
         ref={fileRef}
         type="file"

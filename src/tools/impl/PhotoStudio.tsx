@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { HistoryButtons, PresetControls, useEditHistory } from "@/components/EditControls";
+import { DraftBar } from "@/components/DraftRecovery";
 import { between, parseSettings } from "@/components/ToolSettings";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
@@ -137,6 +138,13 @@ export default function PhotoStudio({
     }
   };
 
+  const parseEdits = (raw: unknown) => parseSettings({ ...DEFAULT_PHOTO_EDITS }, {
+    rotateDeg: [0, 90, 180, 270], aspectPreset: ["original", "16:9", "4:3", "1:1", "9:16"],
+    format: EXPORT_FORMATS.map((fmt) => fmt.mime), quality: between(10, 100),
+    insetPct: between(0, 35), brightness: between(50, 150), contrast: between(50, 150),
+    saturate: between(0, 200), sepia: between(0, 100), blur: between(0, 8), captionText: (text) => text.length <= 2000,
+  }, raw);
+
   const handleDownload = () => {
     if (!rendered || !sourceFile) return;
     const ext =
@@ -222,15 +230,11 @@ export default function PhotoStudio({
         </button>
       </div>
 
+      <DraftBar scope={tool.slug} settingsOnly value={{ ...edits }} parse={parseEdits} apply={setEdits} />
       <div className="wb-editor">
         <HistoryButtons history={history} />
         <PresetControls scope="photo-editor" value={{ ...edits, captionText: "" }}
-          parse={(raw) => parseSettings({ ...DEFAULT_PHOTO_EDITS }, {
-            rotateDeg: [0, 90, 180, 270], aspectPreset: ["original", "16:9", "4:3", "1:1", "9:16"],
-            format: EXPORT_FORMATS.map((fmt) => fmt.mime), quality: between(10, 100),
-            insetPct: between(0, 35), brightness: between(50, 150), contrast: between(50, 150),
-            saturate: between(0, 200), sepia: between(0, 100), blur: between(0, 8), captionText: [""],
-          }, raw)}
+          parse={parseEdits}
           onApply={(saved) => setEdits({ ...saved, captionText: edits.captionText })} />
       </div>
       {rendered && sourceFile && <ToolChainBar currentSlug="photo-editor" file={() => {
