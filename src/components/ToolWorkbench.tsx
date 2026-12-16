@@ -169,7 +169,7 @@ export function ToolWorkbench({
           <button className={styles.switch} aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
             <LayoutGrid /> Switch
           </button>
-          <button aria-pressed={isFav} onClick={() => toggleFavorite(tool.slug)}>
+          <button className="wb-pin" aria-pressed={isFav} onClick={() => toggleFavorite(tool.slug)}>
             <Star fill={isFav ? "currentColor" : "none"} /> {isFav ? "Pinned" : "Pin tool"}
           </button>
           <button onClick={() => void copy()}><Link2 /> Copy link</button>

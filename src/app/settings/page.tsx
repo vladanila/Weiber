@@ -10,6 +10,8 @@ import { StudioLink } from "@/components/StudioLink";
 import { formatBytes } from "@/data/catalog";
 import {
   estimateStorageBytes,
+  readPrefs,
+  writePrefs,
   subscribePrefs,
   type ThemePreference,
 } from "@/lib/storage";
@@ -45,6 +47,7 @@ export default function SettingsPage() {
   const {
     prefs,
     setTheme,
+    notify,
     setRememberRecents,
     setKeepLocalCopies,
     clearRecents,
@@ -132,6 +135,18 @@ export default function SettingsPage() {
             );
           })}
         </div>
+        <label className="wb-motion-setting">
+          <span>
+            <strong id="motion-title">Reduce motion</strong>
+            <span id="motion-detail">Turn off interface animations in this browser. Weiber also follows your device’s reduced motion setting.</span>
+          </span>
+          <input type="checkbox" aria-labelledby="motion-title" aria-describedby="motion-detail"
+            checked={!!prefs.reduceMotion} onChange={(event) => {
+            if (!writePrefs({ ...readPrefs(), reduceMotion: event.target.checked })) {
+              notify("Could not save the motion preference in this browser", "warn");
+            }
+          }} />
+        </label>
       </section>
 
       {/* Local Behavior Toggles */}

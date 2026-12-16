@@ -99,6 +99,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [resolvedTheme]);
 
   useEffect(() => {
+    // Keep the pre-paint preference until the client snapshot is ready.
+    document.documentElement.toggleAttribute("data-reduce-motion", readPrefs().reduceMotion === true);
+  }, [prefs.reduceMotion]);
+
+  useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
     void navigator.serviceWorker.register(`${basePath}/sw.js`).catch(() => {});

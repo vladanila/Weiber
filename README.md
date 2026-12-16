@@ -23,6 +23,12 @@ On the homepage, **For you** shows up to six shortcuts, starting with your last 
 
 Use the sidebar on wide screens or **Switch** on smaller screens to change tools. **Focus** hides the surrounding navigation while keeping your edits in place. **Info** shows what the tool can do. On phones, use **Editor** to return to the top and **Controls** to jump to a tool’s settings panel when available. Opening another tool starts a new editor. Save your output first or use a supported file handoff.
 
+## Artwork and motion
+
+Each category has its own square print on the home page, in All tools and beside the category title. Focus a featured print on the home page to highlight its category in the introduction. Drag a file onto the home page to see the drop indicator and get matching tools.
+
+Weiber follows the device’s reduced motion preference. **Settings → Appearance → Reduce motion** also turns off interface animations for this browser. Search, pinning and file selection still give visual feedback.
+
 ## Draft recovery, offline tools and desktop shortcuts
 
 **Drafts are off by default.** With history enabled, turn on **Settings → Draft recovery**. Changes autosave after a short pause. Use **Ctrl/⌘ + S** to save immediately in a supported editor. Open **Recent → Saved drafts** and select a tool, then choose **Restore draft**. When a draft is waiting for review, autosave pauses until you restore or discard it.

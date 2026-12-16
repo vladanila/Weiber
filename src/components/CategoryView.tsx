@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { searchTools } from "@/lib/toolSearch";
+import { CategoryPrint } from "./CategoryPrint";
 import { ToolFilter, ToolGrid } from "@/components/StudioCards";
 import { StudioLink } from "@/components/StudioLink";
 import { CATEGORIES, type CategoryMeta, type ToolEntry } from "@/data/catalog";
@@ -31,9 +32,12 @@ export function CategoryView({ category, tools }: CategoryViewProps) {
     <>
       <StudioLink className="wb-textlink" href="/tools/"><ArrowLeft size={16} /> All tools</StudioLink>
       <header className="wb-list-head">
-        <div>
-          <h1 className="wb-title">{category.name}.</h1>
-          <p>{category.description}</p>
+        <div className="wb-category-heading">
+          <CategoryPrint id={category.id} />
+          <div>
+            <h1 className="wb-title">{category.name}.</h1>
+            <p>{category.description}</p>
+          </div>
         </div>
         <ToolFilter label={`Search ${category.name}`} value={query} onChange={setQuery} />
       </header>
@@ -67,10 +71,14 @@ export function CategoryView({ category, tools }: CategoryViewProps) {
         </section>
       )}
       {!results.length && (
-        <p>No tools found. <button className="wb-textlink" type="button" onClick={() => {
-          setInput("all");
-          setQuery("");
-        }}>Clear filters</button></p>
+        <div className="wb-no-results">
+          <strong>No matching tools</strong>
+          <p>Try a different name or file type.</p>
+          <button className="wb-textlink" type="button" onClick={() => {
+            setInput("all");
+            setQuery("");
+          }}>Clear filters</button>
+        </div>
       )}
       <nav className="wb-filters wb-jump" aria-label="Switch category">
         {CATEGORIES.filter((cat) => cat.id !== category.id).map((cat) => (

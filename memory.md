@@ -22,6 +22,8 @@ Keep these explicit product decisions intact when adding features or tools:
 
 - **Default Theme:** **Porcelain Light (`light`)** (`Obsidian Dark` and `System` are secondary toggles).
 - **Visual direction** uses a light canvas, blue accents and large headings. Keep artwork square and unframed with text beside it. The hero, tool shortcuts and privacy section share this treatment.
+- `CategoryPrint.tsx` maps the 10 categories to square cells in `public/prints/collection.webp` and `objects.webp`. The hero preloads `triptych.webp` on the home page only. Use the deployment base path for all prints.
+- `poster.css` gates motion on the system preference and the local `reduceMotion` setting. `layout.tsx` applies the preference before first paint. `AppContext.tsx` keeps tabs in sync.
 - **Intentionally Excluded Tools / Categories:**
   - **AES-256 File Encrypt/Decrypt** (excluded)
   - **Hex & Magic-Byte File Inspector** (excluded)

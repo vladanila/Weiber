@@ -120,7 +120,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           <nav className="wb-links" aria-label="Primary navigation">
             <StudioLink href="/tools/" aria-current={pathname === "/tools/" ? "page" : undefined}>All tools</StudioLink>
             <div className="wb-explore" ref={exploreRef}>
-              <button type="button" aria-expanded={exploreOpen} onClick={() => setExploreOpen(!exploreOpen)}>
+              <button type="button" aria-current={pathname.startsWith("/categories/") ? "true" : undefined} aria-expanded={exploreOpen} onClick={() => setExploreOpen(!exploreOpen)}>
                 Categories <ChevronDown size={15} strokeWidth={2} />
               </button>
               {exploreOpen && (
@@ -147,7 +147,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
               aria-label={resolvedTheme === "dark" ? "Use light theme" : "Use dark theme"}>
               {resolvedTheme === "dark" ? <Sun /> : <Moon />}
             </button>
-            <StudioLink href="/settings/" className="wb-icon wb-settings" aria-label="Settings"><Settings /></StudioLink>
+            <StudioLink href="/settings/" className="wb-icon wb-settings" aria-current={pathname === "/settings/" ? "page" : undefined} aria-label="Settings"><Settings /></StudioLink>
             <button className="wb-icon wb-mobile" type="button" aria-label="Open menu"
               aria-expanded={mobileDrawerOpen} onClick={() => setMobileDrawerOpen(true)}><Menu /></button>
           </div>

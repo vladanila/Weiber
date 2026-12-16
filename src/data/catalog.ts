@@ -73,7 +73,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Media & Design",
     tagline: "Edit, compress & convert",
     description:
-      "Pixel-level editing, format conversion, and batch compression offloaded to OffscreenCanvas.",
+      "Crop photos, shrink large images and convert between formats.",
     accentVar: "var(--sky)",
     badgeText: "Canvas",
   },
@@ -85,7 +85,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Documents & Data",
     tagline: "Assemble, redact & render",
     description:
-      "Merge, split, compress, redact, and rasterize PDF documents directly in memory.",
+      "Merge documents, reorder pages and sign or compress a PDF.",
     accentVar: "var(--rose)",
     badgeText: "Worker",
   },
@@ -97,7 +97,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Documents & Data",
     tagline: "Inspect, clean & transform",
     description:
-      "Structured formatting, schema inspection, and tabular profiling in background workers.",
+      "Clean up CSV tables, format JSON and explore your data.",
     accentVar: "var(--emerald)",
     badgeText: "Worker",
   },
@@ -109,7 +109,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Dev & Security",
     tagline: "Debug, diff & decode",
     description:
-      "Regex testing, side-by-side diffs, token decoding, and schedule verification offline.",
+      "Compare code, test expressions and format SQL queries.",
     accentVar: "var(--indigo)",
     badgeText: "Worker",
   },
@@ -121,7 +121,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Documents & Data",
     tagline: "Draft, sanitize & preview",
     description:
-      "Sanitized live Markdown workspace with remote-image blocking and clean HTML export.",
+      "Write Markdown, count words and compare drafts.",
     accentVar: "var(--amber)",
     badgeText: "Native",
   },
@@ -133,7 +133,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Media & Design",
     tagline: "Gradients & high-res PNGs",
     description:
-      "Multi-stop linear, radial, and conic CSS gradient builder with PNG export.",
+      "Build gradients, check contrast and optimize SVG files.",
     accentVar: "var(--rose)",
     badgeText: "Native",
   },
@@ -145,7 +145,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Media & Design",
     tagline: "Inspect, clip & extract",
     description:
-      "Waveform inspection, lossless WAV clipping, frame extraction, and animated GIF export.",
+      "Trim recordings, combine audio and turn video clips into GIFs.",
     accentVar: "var(--indigo)",
     badgeText: "Web Audio",
   },
@@ -157,7 +157,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Dev & Security",
     tagline: "Hash & verify checksums",
     description:
-      "Hardware-backed Web Crypto hashing and file checksum verification locally.",
+      "Generate passwords, verify checksums and strip photo metadata.",
     accentVar: "var(--accent)",
     badgeText: "Crypto",
   },
@@ -169,7 +169,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Core Utilities",
     tagline: "Pack, extract & encode QR",
     description:
-      "Browser-native ZIP archive inspection/packing and offline QR & barcode generation.",
+      "Create ZIP archives, find duplicates and rename files in batches.",
     accentVar: "var(--sky)",
     badgeText: "Worker",
   },
@@ -181,7 +181,7 @@ export const CATEGORIES: CategoryMeta[] = [
     group: "Core Utilities",
     tagline: "Convert, scale & measure",
     description:
-      "Zero-latency unit matrices across length, storage, CSS, mass, temperature, time, and speed.",
+      "Convert units, calculate percentages and work out dates.",
     accentVar: "var(--amber)",
     badgeText: "Native",
   },

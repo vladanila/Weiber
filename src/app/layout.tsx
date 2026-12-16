@@ -50,6 +50,7 @@ const THEME_INIT_SCRIPT = `
     var theme = 'light';
     if (raw) {
       var parsed = JSON.parse(raw);
+      document.documentElement.toggleAttribute('data-reduce-motion', parsed && parsed.reduceMotion === true);
       if (parsed && (parsed.theme === 'light' || parsed.theme === 'dark')) {
         theme = parsed.theme;
       } else if (parsed && parsed.theme === 'system' && window.matchMedia) {

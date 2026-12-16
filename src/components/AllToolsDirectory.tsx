@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { StudioLink } from "@/components/StudioLink";
+import { CategoryPrint } from "./CategoryPrint";
 import { ToolFilter, ToolGrid } from "@/components/StudioCards";
 import { CATEGORIES, TOOLS, getToolsByCategory } from "@/data/catalog";
 import { searchTools } from "@/lib/toolSearch";
@@ -38,7 +39,13 @@ export function AllToolsDirectory() {
             </select>
             <button className="wb-textlink" onClick={() => { setFilter(""); setCategory(""); }}>Clear search</button>
           </div>
-          {results.length ? <ToolGrid tools={results} /> : <p>No matches. Try a tool name, file type or task like “merge PDFs”.</p>}
+          {results.length ? <ToolGrid tools={results} /> : (
+            <div className="wb-no-results">
+              <strong>No matching tools</strong>
+              <p>Try a file type or a task like “merge PDFs”.</p>
+              {category && <button className="wb-textlink" onClick={() => setCategory("")}>Search all categories</button>}
+            </div>
+          )}
         </section>
       ) : (
         <>
@@ -50,7 +57,9 @@ export function AllToolsDirectory() {
           {CATEGORIES.map((cat) => (
             <section key={cat.id} className="wb-group" id={cat.id}>
               <h2>
-                <StudioLink href={`/categories/${cat.id}/`}>{cat.name} <ArrowUpRight /></StudioLink>
+                <StudioLink href={`/categories/${cat.id}/`}>
+                  <CategoryPrint id={cat.id} /> {cat.name} <ArrowUpRight />
+                </StudioLink>
               </h2>
               <ToolGrid tools={getToolsByCategory(cat.id)} />
             </section>

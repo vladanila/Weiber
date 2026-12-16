@@ -35,7 +35,7 @@ export function ToolGrid({ tools }: { tools: ToolEntry[] }) {
               <ArrowUpRight size={18} />
               <p>{tool.description}</p>
             </StudioLink>
-            <button type="button" aria-label={`Pin ${tool.name}`} aria-pressed={pinned}
+            <button type="button" className="wb-pin" aria-label={`Pin ${tool.name}`} title={pinned ? "Unpin tool" : "Pin tool"} aria-pressed={pinned}
               onClick={() => toggleFavorite(tool.slug)}>
               <Star size={17} fill={pinned ? "currentColor" : "none"} />
             </button>

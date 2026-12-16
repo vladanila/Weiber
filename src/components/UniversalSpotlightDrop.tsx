@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   ClipboardPaste,
+  FileDown,
   FolderOpen,
   RotateCcw,
   X,
@@ -46,6 +47,7 @@ export function UniversalSpotlightDrop() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [result, setResult] = useState<ClassificationResult | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [manualTextOpen, setManualTextOpen] = useState(false);
   const [manualText, setManualText] = useState("");
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
@@ -146,21 +148,35 @@ export function UniversalSpotlightDrop() {
     function fileDrag(event: DragEvent) {
       if (!event.dataTransfer?.types.includes("Files")) return;
       event.preventDefault();
-      if (!document.querySelector('[role="dialog"]') && !dialog.current?.open) dialog.current?.showModal();
+      if (document.querySelector('[role="dialog"]')) return;
+      if (!dialog.current?.open) dialog.current?.showModal();
+      setDragging(true);
+    }
+    function stopDrag() { setDragging(false); }
+    function leave(event: DragEvent) {
+      if (!event.relatedTarget) stopDrag();
     }
     function drop(event: DragEvent) {
-      fileDrag(event);
-      if (dialog.current?.open && event.dataTransfer?.files.length) handleFiles(event.dataTransfer.files);
+      stopDrag();
+      if (!event.dataTransfer?.files.length) return;
+      event.preventDefault();
+      if (document.querySelector('[role="dialog"]')) return;
+      handleFiles(event.dataTransfer.files);
     }
     window.addEventListener("dragover", fileDrag);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("dragend", stopDrag);
     window.addEventListener("drop", drop);
     return () => {
       window.removeEventListener("dragover", fileDrag);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("dragend", stopDrag);
       window.removeEventListener("drop", drop);
     };
   }, [handleFiles]);
 
   function reset() {
+    setDragging(false);
     setResult(null);
     setManualText("");
     setManualTextOpen(false);
@@ -174,13 +190,14 @@ export function UniversalSpotlightDrop() {
       <button type="button" className="wb-button" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
         <FolderOpen /> Open file
       </button>
-      <dialog ref={dialog} className="wb-open" aria-labelledby="open-title" onClose={reset}
+      <dialog ref={dialog} className="wb-open" data-dragging={dragging || undefined} aria-labelledby="open-title" onClose={reset}
         onClick={(e) => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
         <div>
           <header>
             <h2 id="open-title">{result ? "Choose a tool" : "Open a file"}</h2>
             <button type="button" className="wb-icon" onClick={() => dialog.current?.close()} aria-label="Close"><X /></button>
           </header>
+          {dragging && <div className="wb-drophint" role="status"><FileDown size={22} /> Release to find tools for this file</div>}
           {result ? (
             <>
               <strong>{result.label}</strong>

@@ -11,6 +11,7 @@ export interface WeiberPrefs {
   recovery?: string;
   homeShelf?: Shelf;
   hideToolRail?: boolean;
+  reduceMotion?: boolean;
   theme: ThemePreference;
   favorites: string[];
   preferredNext?: Record<string, string>;
@@ -60,6 +61,7 @@ export function readPrefs(): WeiberPrefs {
       homeShelf: parsed.homeShelf === "pinned" || parsed.homeShelf === "recent" || parsed.homeShelf === "popular"
         ? parsed.homeShelf : "personal",
       hideToolRail: parsed.hideToolRail === true,
+      reduceMotion: parsed.reduceMotion === true,
       favorites: Array.isArray(parsed.favorites)
         ? parsed.favorites.filter((s): s is string => typeof s === "string")
         : DEFAULT_PREFS.favorites,

@@ -46,7 +46,13 @@ for (const file of files) {
   hash.update(file).update(data);
   if (file.endsWith(".html")) {
     assert(!data.includes("weiber.example"), file + " contains a placeholder domain");
-    for (const [, ref] of data.toString().matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
+    // CSS background images aren't covered by the href/src checks below.
+    const html = data.toString();
+    for (const [, ref] of html.matchAll(/background-image:url\(&quot;([^&]+)&quot;\)/g)) {
+      assert(ref.startsWith(prefix + "/prints/"), file + " invalid print path: " + ref);
+      assert(existsSync(join("out", ref.slice(prefix.length + 1))), file + " missing print: " + ref);
+    }
+    for (const [, ref] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
       const path = ref.split(/[?#]/)[0];
       assert(path.startsWith(prefix + "/"), file + " links outside the deployment path: " + ref);
       const target = path.slice(prefix.length + 1);

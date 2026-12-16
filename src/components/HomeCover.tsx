@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock, Star } from "lucide-react";
 import { useState } from "react";
+import { preload } from "react-dom";
 import { homeShelf } from "@/lib/toolSearch";
 import { readPrefs, writePrefs } from "@/lib/storage";
-import { CategoryIcon } from "@/components/CategoryIcon";
+import { CategoryPrint } from "./CategoryPrint";
 import { useApp } from "@/components/AppContext";
 import { StudioLink } from "@/components/StudioLink";
 import { UniversalSpotlightDrop } from "@/components/UniversalSpotlightDrop";
@@ -13,6 +14,7 @@ import {
 } from "@/data/catalog";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
+const heroPrint = base + "/prints/triptych.webp";
 const covers = [
   { id: "pdf", position: "50%" },
   { id: "images", position: "0%" },
@@ -21,7 +23,6 @@ const covers = [
 const shelves = [
   ["personal", "For you"], ["pinned", "Pinned"], ["recent", "Recent"], ["popular", "Popular"],
 ] as const;
-const artwork = { images: 0, pdf: 1, data: 2, media: 3, files: 4, text: 5, design: 0, developer: 2, utilities: 5, security: 4 };
 const groups = ["All", ...new Set(CATEGORIES.map((cat) => cat.group))];
 
 function QuickAccess() {
@@ -41,27 +42,23 @@ function QuickAccess() {
         ))}
       </div>
       {tools.length ? (
-        <div className="wb-shelf">
+        <div className="wb-shelf" key={shelf}>
           {tools.map((tool) => {
             const { slug } = tool;
             const pinned = prefs.favorites.includes(slug);
-            const index = artwork[tool.categoryId];
             const label = shelf === "personal" && slug === last ? "Last opened"
               : shelf === "personal" && pinned ? "Pinned" : getCategoryById(tool.categoryId)?.name;
             return (
               <div className="wb-pick" key={slug}>
-                <StudioLink href={`/tools/${slug}/`} aria-label={tool.name}>
-                  <span className="wb-art" style={{
-                    backgroundImage: `url("${base}/prints/collection.webp")`,
-                    backgroundPosition: `${(index % 3) * 50}% ${index < 3 ? 0 : 100}%`,
-                  }} />
+                <StudioLink href={`/tools/${slug}/`} aria-label={`Open ${tool.name}`}>
+                  <CategoryPrint id={tool.categoryId} />
                   <span className="wb-caption">
                     <small>{label}</small>
                     <strong>{tool.name}</strong>
                     <ArrowUpRight size={22} />
                   </span>
                 </StudioLink>
-                <button type="button" aria-pressed={pinned} aria-label={`Pin ${tool.name}`}
+                <button type="button" aria-pressed={pinned} className="wb-pin" aria-label={`Pin ${tool.name}`} title={pinned ? "Unpin tool" : "Pin tool"}
                   onClick={() => toggleFavorite(slug)}>
                   <Star fill={pinned ? "currentColor" : "none"} />
                 </button>
@@ -70,11 +67,16 @@ function QuickAccess() {
           })}
         </div>
       ) : (
-        <p className="wb-empty-shelf" role="status">
-          {shelf === "pinned" ? "Select the star beside a tool to pin it here."
-            : prefs.rememberRecents ? "Tools you open will appear here."
-            : <>Recent tools are off. <StudioLink href="/settings/" className="wb-textlink">Open settings</StudioLink></>}
-        </p>
+        <div className="wb-empty-shelf" role="status">
+          {shelf === "pinned" ? (
+            <><Star aria-hidden="true" /><strong>No pins yet</strong><p>Choose the star beside a tool to keep it here.</p></>
+          ) : prefs.rememberRecents ? (
+            <><Clock aria-hidden="true" /><strong>No recent tools</strong><p>Tools you open will appear here.</p></>
+          ) : (
+            <><Clock aria-hidden="true" /><strong>Recent history is off</strong>
+              <StudioLink href="/settings/" className="wb-textlink">Open settings <ArrowRight size={17} /></StudioLink></>
+          )}
+        </div>
       )}
       <div className="wb-shelf-links">
         <StudioLink href="/tools/" className="wb-textlink">
@@ -96,11 +98,11 @@ function Categories() {
           <button type="button" key={name} aria-pressed={group === name} onClick={() => setGroup(name)}>{name}</button>
         ))}
       </div>
-      <div className="wb-category-list">
+      <div className="wb-category-list" key={group}>
         {CATEGORIES.filter((cat) => group === "All" || cat.group === group).map((cat) => (
           <StudioLink href={`/categories/${cat.id}/`} key={cat.id}>
-            <CategoryIcon categoryId={cat.id} className="size-6" />
-            {cat.name}
+            <CategoryPrint id={cat.id} />
+            <span>{cat.name}</span>
             <small>{getToolsByCategory(cat.id).length} tools</small>
             <ArrowUpRight size={21} />
           </StudioLink>
@@ -111,13 +113,17 @@ function Categories() {
 }
 
 export function HomeCover() {
+  preload(heroPrint, { as: "image", fetchPriority: "high" });
   return (
     <>
       <section className="wb-hero">
         <div className="wb-wrap wb-intro">
           <div className="wb-lead">
             <h1>Everyday tools.<br /><span>Zero uploads.</span></h1>
-            <p>{TOOLS.length} tools for images, PDFs, audio and more. <br />Everything runs in your browser.</p>
+            <p>
+              {TOOLS.length} tools for <span className="wb-images">images</span>, <span className="wb-pdf">PDFs</span>,{" "}
+              <span className="wb-media">audio</span> and more. <br />Everything runs in your browser.
+            </p>
             <div className="wb-actions">
               <StudioLink href="/tools/" className="wb-button wb-primary">Browse tools <ArrowRight /></StudioLink>
               <UniversalSpotlightDrop />
@@ -125,10 +131,10 @@ export function HomeCover() {
           </div>
           <nav className="wb-wall" aria-label="Featured categories">
             {covers.map(({ id, position }) => (
-              <StudioLink key={id} href={`/categories/${id}/`} aria-label={getCategoryById(id)?.name}
+              <StudioLink key={id} data-cover={id} href={`/categories/${id}/`} aria-label={getCategoryById(id)?.name}
                 title={getCategoryById(id)?.name}>
                 <span className="wb-art" style={{
-                  backgroundImage: `url("${base}/prints/triptych.webp")`,
+                  backgroundImage: `url("${heroPrint}")`,
                   backgroundPosition: position,
                 }} />
               </StudioLink>
