@@ -91,6 +91,7 @@ export default function PdfMetadata({
       }
       const nextRead = await readPdfMetadata(updatedBytes);
       setMeta(nextRead);
+      pdf.setBytes(updatedBytes);
       const stem = pdf.file.name.replace(/\.pdf$/i, "") || "document";
       const outName = stripAll ? `${stem}-cleaned.pdf` : `${stem}-meta.pdf`;
       downloadBlob(
@@ -167,7 +168,7 @@ export default function PdfMetadata({
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rose)]/40 bg-[var(--rose)]/10 px-3.5 py-1.5 text-xs font-semibold text-[var(--rose)] hover:bg-[var(--rose)]/15 disabled:opacity-45"
           >
             <Eraser className="size-3.5" />
-            <span>Strip All Metadata</span>
+            <span>Remove Info &amp; XMP</span>
           </button>
 
           <button
@@ -294,7 +295,7 @@ export default function PdfMetadata({
             </div>
           </div>
           <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
-            Saving metadata or stripping tags modifies only the document header dictionary losslessly—fonts, vectors, and text stay intact.
+            Editing changes the document information fields. Removal clears the information dictionary and XMP metadata streams. Page content, annotations and attachments can still identify people.
           </p>
         </aside>
       </div>

@@ -10,6 +10,7 @@ export interface RecentFileRecord {
   name: string;
   size: number;
   type: string;
+  lastModified?: number;
   toolSlug?: string;
   openedAt: number;
   hasCopy: boolean;
@@ -60,6 +61,7 @@ export async function saveRecentFile(
       id: `${file.name}:${file.size}:${file.lastModified}`,
       name: file.name,
       size: file.size,
+      lastModified: file.lastModified,
       type: file.type || "application/octet-stream",
       toolSlug: options.toolSlug,
       openedAt: Date.now(),
@@ -70,7 +72,16 @@ export async function saveRecentFile(
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_FILES, "readwrite");
       const store = tx.objectStore(STORE_FILES);
-      store.put(record);
+      if (canKeepCopy) {
+        store.put(record);
+      } else {
+        // A metadata-only reopen must not erase a copy explicitly kept earlier.
+        const previous = store.get(record.id);
+        previous.onsuccess = () => {
+          const copy = previous.result?.blob;
+          store.put(copy ? { ...record, hasCopy: true, blob: copy } : record);
+        };
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -138,7 +149,11 @@ export async function loadRecentFileCopy(id: string): Promise<File | null> {
     );
     db.close();
     if (!record?.blob) return null;
-    return new File([record.blob], record.name, { type: record.type });
+    const timestamp = record.lastModified ?? Number(record.id.split(":").at(-1));
+    return new File([record.blob], record.name, {
+      type: record.type,
+      lastModified: Number.isFinite(timestamp) ? timestamp : record.openedAt,
+    });
   } catch {
     return null;
   }

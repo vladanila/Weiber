@@ -83,13 +83,38 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const exploreRef = useRef<HTMLDivElement | null>(null);
   const localRef = useRef<HTMLDivElement | null>(null);
 
+  const searchDialogRef = useRef<HTMLDivElement | null>(null);
+  const shortcutsDialogRef = useRef<HTMLDivElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
-    if (!searchOpen) return;
-    const timer = window.setTimeout(() => {
-      searchInputRef.current?.focus();
-    }, 20);
-    return () => window.clearTimeout(timer);
-  }, [searchOpen]);
+    const dialog = searchOpen ? searchDialogRef.current
+      : shortcutsOpen ? shortcutsDialogRef.current
+      : mobileDrawerOpen ? drawerRef.current : null;
+    if (!dialog) return;
+    const opener = document.activeElement;
+    const controls = () => Array.from(dialog.querySelectorAll<HTMLElement>(
+      'a[href], button:enabled, input:enabled, [tabindex="0"]'
+    )).filter((element) => element.getClientRects().length > 0);
+    (searchOpen ? searchInputRef.current : controls()[0])?.focus();
+    const handleTab = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const nodes = controls();
+      const first = nodes[0];
+      const last = nodes.at(-1);
+      if (!first || !last) return;
+      if (!dialog.contains(document.activeElement) ||
+          document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("keydown", handleTab);
+    return () => {
+      document.removeEventListener("keydown", handleTab);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, [searchOpen, shortcutsOpen, mobileDrawerOpen]);
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent) => {
@@ -108,6 +133,9 @@ export function StudioShell({ children }: { children: ReactNode }) {
         setMobileDrawerOpen(false);
         setShortcutsOpen(false);
         setSearchOpen(false);
+        setActiveCategory("all");
+        setSelectedIndex(0);
+        setQuery("");
         return;
       }
       if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -143,7 +171,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
         tool.name.toLowerCase().includes(q) ||
         tool.tagline.toLowerCase().includes(q) ||
         tool.tags.some((tag) => tag.includes(q)) ||
-        tool.categoryId.includes(q)
+        tool.categoryId.includes(q) || tool.slug.includes(q) || tool.engineTarget.toLowerCase().includes(q)
       );
     });
 
@@ -203,10 +231,11 @@ export function StudioShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2 sm:gap-3">
             <StudioLink
               href="/"
+              aria-label="Weiber home"
               className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-[var(--bg-elevated)]"
             >
               <WeiberLogo className="size-7 shrink-0" />
-              <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--text-primary)]">
+              <span className="hidden min-[365px]:inline font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-[var(--text-primary)]">
                 weiber
               </span>
             </StudioLink>
@@ -293,7 +322,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="hidden max-w-md flex-1 items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)] sm:flex"
+            className="hidden min-w-0 max-w-md flex-1 items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm text-[var(--text-muted)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-secondary)] sm:flex"
           >
             <span className="flex items-center gap-2 truncate">
               <Search className="size-4 shrink-0 text-[var(--accent)]" />
@@ -317,7 +346,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
               <Search className="size-4" />
             </button>
 
-            <div className="relative" ref={localRef}>
+            <div className="relative hidden sm:block" ref={localRef}>
               <button
                 type="button"
                 onClick={() => setLocalOpen((prev) => !prev)}
@@ -325,7 +354,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
                 className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--accent-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--accent)] transition hover:border-[var(--accent)]"
               >
                 <span className="size-2 rounded-full bg-[var(--accent)]" />
-                <span>Offline</span>
+                <span>Local</span>
               </button>
 
               {localOpen && (
@@ -335,7 +364,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
                     <span>Zero-Upload Architecture</span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    Weiber is a client-only static studio. Tools run via Web Workers, Canvas, Web Crypto, and Browser APIs inside this browser tab.
+                    Your files stay on this device. Opening a tool for the first time can require a connection. Previously visited tools may work offline.
                   </p>
                   <div className="mt-3 space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-xs">
                     <div className="flex items-center justify-between">
@@ -388,7 +417,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
               rel="noopener noreferrer"
               aria-label="Weiber on GitHub"
               title="View on GitHub"
-              className="flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              className="hidden lg:flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -405,7 +434,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
               onClick={() => setShortcutsOpen(true)}
               aria-label="Keyboard shortcuts"
               title="Keyboard shortcuts (?)"
-              className="hidden size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:flex"
+              className="hidden size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:flex"
             >
               <Keyboard className="size-4" />
             </button>
@@ -413,7 +442,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <div
               role="group"
               aria-label="Theme switcher"
-              className="hidden items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 sm:flex"
+              className="hidden items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 lg:flex"
             >
               {(
                 [
@@ -451,7 +480,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
                   ? "Switch to light theme"
                   : "Switch to dark theme"
               }
-              className="flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:hidden"
+              className="flex size-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] lg:hidden"
             >
               {resolvedTheme === "dark" ? (
                 <Sun className="size-4 text-[var(--amber)]" />
@@ -463,7 +492,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <StudioLink
               href="/settings/"
               aria-label="Settings"
-              className={`flex size-9 items-center justify-center rounded-lg border transition ${
+              className={`hidden sm:flex size-9 items-center justify-center rounded-lg border transition ${
                 pathname === "/settings/"
                   ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
                   : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
@@ -783,6 +812,9 @@ export function StudioShell({ children }: { children: ReactNode }) {
           }}
         >
           <aside
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
             aria-label="Mobile categories"
             className="anim-drawer flex h-full w-80 max-w-[85vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
           >
@@ -873,6 +905,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           }}
         >
           <div
+            ref={shortcutsDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Keyboard shortcuts"
@@ -925,6 +958,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           }}
         >
           <div
+            ref={searchDialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Spotlight tool search"

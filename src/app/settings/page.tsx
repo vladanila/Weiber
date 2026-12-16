@@ -3,6 +3,7 @@
 import { Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/components/AppContext";
+import { OfflineSettings } from "@/components/OfflineSettings";
 import { StudioLink } from "@/components/StudioLink";
 import { formatBytes } from "@/data/catalog";
 import {
@@ -139,7 +140,7 @@ export default function SettingsPage() {
               Remember recently opened tools &amp; files
             </h2>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              Tracks which tools and file metadata you open locally for quick access on{" "}
+              Turning this off clears recent tools, file metadata and saved copies. With history on, find your recent items on{" "}
               <StudioLink
                 href="/recent/"
                 className="text-[var(--accent)] hover:underline"
@@ -152,6 +153,7 @@ export default function SettingsPage() {
           <button
             type="button"
             role="switch"
+            aria-label="Remember recently opened tools and files"
             aria-checked={prefs.rememberRecents}
             onClick={() => setRememberRecents(!prefs.rememberRecents)}
             className={`relative h-7 w-12 shrink-0 rounded-full border transition ${
@@ -174,12 +176,13 @@ export default function SettingsPage() {
               Keep local file copies in IndexedDB
             </h2>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              Cache staged files up to 25 MB inside your browser so they reopen in one click from Recent. Off by default.
+              With history on, keep up to 15 files of 25 MiB each on this device. Off by default. Turning copies off leaves existing copies in the vault. Use Clear recent history &amp; vault below to remove them.
             </p>
           </div>
           <button
             type="button"
             role="switch"
+            aria-label="Keep local file copies"
             aria-checked={prefs.keepLocalCopies}
             onClick={() => setKeepLocalCopies(!prefs.keepLocalCopies)}
             className={`relative h-7 w-12 shrink-0 rounded-full border transition ${
@@ -196,6 +199,8 @@ export default function SettingsPage() {
           </button>
         </div>
       </section>
+
+      <OfflineSettings pins={prefs.favorites} />
 
       {/* Local Data Control */}
       <section className="studio-card space-y-4 rounded-3xl p-6">

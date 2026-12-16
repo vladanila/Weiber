@@ -19,7 +19,7 @@ function getClientCaps(): CapabilityCheck[] | null {
   cachedClientCaps = [
     {
       name: "Web Workers",
-      purpose: "Off-thread parsing, compression, CSV/JSON & regex processing",
+      purpose: "Off-thread CSV parsing, ZIP processing, text comparisons and regular expressions",
       supported: typeof Worker !== "undefined",
     },
     {
@@ -34,12 +34,12 @@ function getClientCaps(): CapabilityCheck[] | null {
     },
     {
       name: "WebAssembly",
-      purpose: "Near-native engines for PDF, media transcoding, and TeX compilation",
+      purpose: "Support for locally loaded processing modules",
       supported: typeof WebAssembly === "object",
     },
     {
       name: "IndexedDB",
-      purpose: "Local workspace projects and optional cached file blobs",
+      purpose: "Recent file metadata and optional file copies",
       supported: typeof indexedDB !== "undefined",
     },
     {
@@ -73,7 +73,7 @@ export default function PrivacyPage() {
           Privacy &amp; Browser Capabilities
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          Weiber is engineered as a static Next.js application with no backend file-processing endpoints. Every file staged or opened across Weiber&apos;s workbenches remains strictly inside browser memory.
+          Weiber is engineered as a static Next.js application with no backend file-processing endpoints. Files are processed in this browser. With recent history enabled, names, sizes, file types and opening times can be stored on this device. Saving file contents in IndexedDB is optional and off by default.
         </p>
       </div>
 
@@ -99,10 +99,22 @@ export default function PrivacyPage() {
             Isolated Client Execution
           </div>
           <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-            Heavy tasks run off the main thread in dedicated Web Workers alongside the browser-native APIs detected below.
+            Selected tools use dedicated Web Workers. Others run directly in this tab. These checks show which features your browser supports.
           </p>
         </div>
       </div>
+
+      <section className="studio-card space-y-3 rounded-2xl p-5">
+        <h2 className="text-lg font-bold text-[var(--text-primary)]">What stays on this device</h2>
+        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+          History can remember up to 20 tools and 15 files. If file copies are enabled, each saved
+          file can be up to 25 MiB. Turning copies off stops future saves. Existing copies remain
+          until you clear the vault, disable history or the files age out of the recent list.
+        </p>
+        <StudioLink href="/settings/" className="inline-block text-sm font-semibold text-[var(--accent)]">
+          Manage history and local copies
+        </StudioLink>
+      </section>
 
       {/* Live Capability Probe */}
       <section className="studio-card rounded-3xl p-6">

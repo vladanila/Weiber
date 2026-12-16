@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock, FileText, Star, Trash2 } from "lucide-react";
+import { readPrefs, writePrefs } from "@/lib/storage";
+import { ArrowUp, ArrowRight, Clock, FileText, Star, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -99,7 +100,7 @@ export default function RecentPage() {
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {favoriteEntries.map((tool) => {
+            {favoriteEntries.map((tool, index) => {
               const cat = getCategoryById(tool.categoryId);
               return (
                 <div
@@ -125,6 +126,22 @@ export default function RecentPage() {
                       </p>
                     </div>
                   </StudioLink>
+                  {index > 0 && (
+                    <button type="button"
+                      className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                      title="Move up" aria-label={`Move ${tool.name} up`}
+                      onClick={() => {
+                        const current = readPrefs();
+                        const favorites = [...current.favorites];
+                        const from = favorites.indexOf(tool.slug);
+                        if (from < 1) return;
+                        [favorites[from - 1], favorites[from]] = [favorites[from], favorites[from - 1]];
+                        writePrefs({ ...current, favorites });
+                      }}
+                    >
+                      <ArrowUp className="size-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => toggleFavorite(tool.slug)}

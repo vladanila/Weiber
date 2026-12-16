@@ -7,7 +7,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { useObjectUrl } from "@/lib/useObjectUrl";
@@ -83,7 +83,9 @@ export default function ImageCompressor({
   const [format, setFormat] = useState<ImageOutputFormat>("image/webp");
   const [quality, setQuality] = useState(80);
   const [maxWidth, setMaxWidth] = useState<string>("");
-  const [encoded, setEncoded] = useState<ImageEncodeResult | null>(null);
+  const request = useMemo(() => ({ sourceFile, format, quality, maxWidth }), [sourceFile, format, quality, maxWidth]);
+  const [output, setEncoded] = useState<{ request: typeof request; value: ImageEncodeResult } | null>(null);
+  const encoded = output?.request === request ? output.value : null;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [compareMode, setCompareMode] = useState<"side-by-side" | "split">("side-by-side");
@@ -110,7 +112,7 @@ export default function ImageCompressor({
       })
         .then((res) => {
           if (!active) return;
-          setEncoded(res);
+          setEncoded({ request, value: res });
           setProcessing(false);
         })
         .catch((err) => {
@@ -127,7 +129,7 @@ export default function ImageCompressor({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [sourceFile, format, quality, maxWidth]);
+  }, [sourceFile, format, quality, maxWidth, request]);
 
   const handleSelectFile = (file: File) => {
     setSourceFile(file);
@@ -394,18 +396,12 @@ export default function ImageCompressor({
                       new File(
                         [encoded.blob],
                         `${sourceFile.name.replace(/\.[^.]+$/, "") || "image"}-compressed.${
-                          IMAGE_FORMAT_OPTIONS.find((f) => f.mime === format)?.ext ?? "webp"
+                          IMAGE_FORMAT_OPTIONS.find((f) => f.mime === encoded.actualMime)?.ext ?? "webp"
                         }`,
                         { type: encoded.blob.type }
                       )
                     }
                     currentSlug="image-compress"
-                    targetSlugs={[
-                      "image-resize",
-                      "image-watermark",
-                      "image-crop",
-                      "images-to-pdf",
-                    ]}
                   />
                 </div>
               )}

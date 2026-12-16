@@ -1,6 +1,6 @@
 "use client";
 
-import { zipSync } from "fflate";
+import { packFiles } from "@/lib/zipTools";
 import {
   AlertCircle,
   Archive,
@@ -10,7 +10,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
@@ -104,8 +104,11 @@ export default function FormatConverter({
   const [scale, setScale] = useState<number>(1);
   const [bgMode, setBgMode] = useState<BgModeId>("transparent");
   const [customBg, setCustomBg] = useState("#2dd4bf");
-  const [results, setResults] = useState<ConvertedEntry[]>([]);
-  const [processing, setProcessing] = useState(false);
+  const request = useMemo(() => ({ items, format, quality, scale, bgMode, customBg }),
+    [items, format, quality, scale, bgMode, customBg]);
+  const [output, setOutput] = useState<{ request: typeof request; entries: ConvertedEntry[] } | null>(null);
+  const results = output?.request === request ? output.entries : [];
+  const processing = items.length > 0 && output?.request !== request;
   const [isDragging, setIsDragging] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -126,7 +129,6 @@ export default function FormatConverter({
     let active = true;
 
     const timer = window.setTimeout(() => {
-      setProcessing(true);
       const fillHex =
         bgMode === "transparent"
           ? null
@@ -136,8 +138,10 @@ export default function FormatConverter({
               ? "#ffffff"
               : "#0b0d12";
 
-      void Promise.all(
-        items.map(async (item): Promise<ConvertedEntry> => {
+      void (async () => {
+        const entries: ConvertedEntry[] = [];
+        for (const item of items) {
+          if (!active) return;
           try {
             const res = await convertImageAsset(item.file, {
               format,
@@ -145,27 +149,24 @@ export default function FormatConverter({
               scale,
               backgroundColor: fillHex,
             });
-            return { item, result: res, error: null };
+            entries.push({ item, result: res, error: null });
           } catch (err) {
-            return {
+            entries.push({
               item,
               result: null,
               error: err instanceof Error ? err.message : "Conversion failed",
-            };
+            });
           }
-        })
-      ).then((entries) => {
-        if (!active) return;
-        setResults(entries);
-        setProcessing(false);
-      });
+        }
+        if (active) setOutput({ request, entries });
+      })();
     }, 60);
 
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [items, format, quality, scale, bgMode, customBg]);
+  }, [items, format, quality, scale, bgMode, customBg, request]);
 
   const appendFiles = (incoming: File[]) => {
     const valid = incoming.filter(isImageOrSvgFile);
@@ -231,32 +232,16 @@ export default function FormatConverter({
     );
     if (ready.length === 0) return;
 
-    const entries: Record<string, Uint8Array> = {};
-    const usedNames = new Map<string, number>();
-
-    for (const entry of ready) {
-      const rawName = makeOutputName(
-        entry.item.file.name,
-        entry.result.actualMime,
-        fallbackExt
-      );
-      const count = usedNames.get(rawName) ?? 0;
-      usedNames.set(rawName, count + 1);
-      const finalName =
-        count === 0
-          ? rawName
-          : rawName.replace(/(\.[^.]+)$/, `-${count + 1}$1`);
-      entries[finalName] = new Uint8Array(await entry.result.blob.arrayBuffer());
+    try {
+      const archive = await packFiles(ready.map((entry) => ({
+        name: makeOutputName(entry.item.file.name, entry.result.actualMime, fallbackExt),
+        blob: entry.result.blob,
+      })));
+      downloadBlob(archive.blob, "weiber-converted-images.zip");
+      notify(`Packed ${archive.count} files into ZIP`, "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not create ZIP", "warn");
     }
-
-    const zipped = zipSync(entries, { level: 6 });
-    const zipBytes = new Uint8Array(zipped.byteLength);
-    zipBytes.set(zipped);
-    downloadBlob(
-      new Blob([zipBytes], { type: "application/zip" }),
-      "weiber-converted-images.zip"
-    );
-    notify(`Packed ${ready.length} converted files into ZIP`, "success");
   };
 
   const readyCount = results.filter((r) => r.result !== null).length;
@@ -310,7 +295,7 @@ export default function FormatConverter({
               type="button"
               onClick={() => {
                 setItems([]);
-                setResults([]);
+                setOutput(null);
                 setSelectedId(null);
                 onClearStagedInput();
               }}
@@ -463,7 +448,7 @@ export default function FormatConverter({
                                 aria-label={`Download ${item.file.name}`}
                                 className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
                               >
-                                Save .{fallbackExt}
+                                Save .{IMAGE_FORMAT_OPTIONS.find((opt) => opt.mime === entry.result?.actualMime)?.ext ?? fallbackExt}
                               </button>
                             </>
                           )}
@@ -471,9 +456,6 @@ export default function FormatConverter({
                             type="button"
                             onClick={() => {
                               setItems((prev) => prev.filter((x) => x.id !== item.id));
-                              setResults((prev) =>
-                                prev.filter((x) => x.item.id !== item.id)
-                              );
                             }}
                             aria-label={`Remove ${item.file.name}`}
                             className="rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--rose)]"

@@ -99,7 +99,24 @@ export default function PdfWorkbench({
       setBusy(true);
       setError(null);
       try {
-        const res = await inspectFilesForWorkbench(files);
+        // PDF embedding accepts JPEG/PNG. Decode other browser image formats once.
+        const inputs: File[] = [];
+        for (const file of files) {
+          if (!file.type.startsWith("image/") || ["image/png", "image/jpeg"].includes(file.type)) {
+            inputs.push(file);
+            continue;
+          }
+          const { decodeImageAsset, renderDrawnCanvasToBlob } = await import("@/lib/imageTools");
+          const image = await decodeImageAsset(file);
+          try {
+            const png = await renderDrawnCanvasToBlob(image.width, image.height, "image/png", 1,
+              (ctx) => image.draw(ctx, 0, 0, image.width, image.height));
+            inputs.push(new File([png], file.name + ".png", { type: "image/png" }));
+          } finally {
+            image.release();
+          }
+        }
+        const res = await inspectFilesForWorkbench(inputs);
         setDocs((prev) => [...prev, ...res.docs]);
         setTiles((prev) => [...prev, ...res.pages]);
         for (const f of files) {
@@ -130,9 +147,9 @@ export default function PdfWorkbench({
       /\.(pdf|png|jpe?g)$/i.test(stagedInput.name);
     if (!isSupported) return;
 
-    handoffLoadedRef.current = stagedInput.id;
     const file = stagedInput.file;
     const timer = window.setTimeout(() => {
+      handoffLoadedRef.current = stagedInput.id;
       onClearStagedInput();
       void appendFiles([file]);
     }, 20);

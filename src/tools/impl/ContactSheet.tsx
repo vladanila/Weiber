@@ -31,10 +31,11 @@ const DEFAULT_CONFIG: ContactSheetConfig = {
 
 export default function ContactSheet({
   tool,
+  stagedInput,
   onRecordFile,
   notify,
 }: ToolComponentProps) {
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(() => stagedInput?.file ? [stagedInput.file] : []);
   const [config, setConfig] = useState<ContactSheetConfig>(DEFAULT_CONFIG);
   const [rendered, setRendered] = useState<ImageEncodeResult | null>(null);
   const [isDragging, setIsDragging] = useState(false);

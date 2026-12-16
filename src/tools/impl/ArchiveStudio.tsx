@@ -1,5 +1,7 @@
 "use client";
 
+import { allocateArchiveNames } from "@/lib/zipTools";
+
 import {
   AlertCircle,
   Download,
@@ -96,11 +98,9 @@ export default function ArchiveStudio({
         });
       }
       setEntries((prev) => {
-        const map = new Map(prev.map((e) => [e.path, e]));
-        for (const item of added) map.set(item.path, item);
-        return Array.from(map.values()).sort((a, b) =>
-          a.path.localeCompare(b.path)
-        );
+        const names = allocateArchiveNames(added.map((item) => item.path), prev.map((item) => item.path));
+        return [...prev, ...added.map((item, i) => ({ ...item, path: names[i] }))]
+          .sort((a, b) => a.path.localeCompare(b.path));
       });
       setSelectedPath(added[0].path);
       notify(`Staged ${added.length} file(s) in archive`, "success");
@@ -111,7 +111,6 @@ export default function ArchiveStudio({
   useEffect(() => {
     if (stagedInput?.mode !== "file" || !stagedInput.file) return;
     if (handoffLoadedRef.current === stagedInput.id) return;
-    handoffLoadedRef.current = stagedInput.id;
     const file = stagedInput.file;
     const isZip =
       file.name.toLowerCase().endsWith(".zip") ||
@@ -119,6 +118,7 @@ export default function ArchiveStudio({
       file.type === "application/x-zip-compressed";
 
     const timer = window.setTimeout(() => {
+      handoffLoadedRef.current = stagedInput.id;
       onClearStagedInput();
       if (isZip) {
         void unpackZipFile(file);

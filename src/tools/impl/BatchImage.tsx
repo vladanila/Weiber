@@ -1,6 +1,6 @@
 "use client";
 
-import { zipSync } from "fflate";
+import { allocateArchiveNames, packFiles } from "@/lib/zipTools";
 import {
   AlertCircle,
   Archive,
@@ -52,6 +52,12 @@ export default function BatchImage({
   const [busy, setBusy] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
+  const job = useRef(0);
+  const clearResults = () => {
+    job.current++;
+    setBusy(false);
+    setResults([]);
+  };
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const appendFiles = (list: File[]) => {
@@ -61,18 +67,20 @@ export default function BatchImage({
       return;
     }
     setFiles((prev) => [...prev, ...valid]);
-    setResults([]);
+    clearResults();
     onRecordFile(valid[0], tool.slug);
     notify(`Staged ${valid.length} image(s)`, "success");
   };
 
   const handleRunBatch = async () => {
     if (files.length === 0) return;
+    const id = ++job.current;
     setBusy(true);
     const ext = IMAGE_FORMAT_OPTIONS.find((f) => f.mime === format)?.ext ?? "webp";
     const nextResults: ProcessedBatchItem[] = [];
 
     for (let i = 0; i < files.length; i++) {
+      if (id !== job.current) return;
       const f = files[i];
       const stem = f.name.replace(/\.[^.]+$/, "") || `image-${i + 1}`;
       const outName = `${stem}${suffix.trim()}.${ext}`;
@@ -85,7 +93,7 @@ export default function BatchImage({
         nextResults.push({
           id: `${i}-${f.name}`,
           file: f,
-          outputName: outName,
+          outputName: `${stem}${suffix.trim()}.${IMAGE_FORMAT_OPTIONS.find((option) => option.mime === res.actualMime)?.ext ?? ext}`,
           result: res,
           error: null,
         });
@@ -100,6 +108,10 @@ export default function BatchImage({
       }
     }
 
+    if (id !== job.current) return;
+    const ready = nextResults.filter((item) => item.result);
+    const names = allocateArchiveNames(ready.map((item) => item.outputName.replace(/[\\/]/g, "_")));
+    ready.forEach((item, i) => { item.outputName = names[i]; });
     setResults(nextResults);
     setBusy(false);
     const okCount = nextResults.filter((r) => r.result !== null).length;
@@ -109,17 +121,13 @@ export default function BatchImage({
   const handleDownloadZip = async () => {
     const ready = results.filter((r) => r.result !== null);
     if (ready.length === 0) return;
-    const entries: Record<string, Uint8Array> = {};
-    for (const item of ready) {
-      if (!item.result) continue;
-      entries[item.outputName] = new Uint8Array(await item.result.blob.arrayBuffer());
+    try {
+      const archive = await packFiles(ready.map((item) => ({ name: item.outputName, blob: item.result!.blob })));
+      downloadBlob(archive.blob, "weiber-batch-images.zip");
+      notify(`Packed ${archive.count} files into ZIP`, "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not create ZIP", "warn");
     }
-    const zipped = zipSync(entries, { level: 6 });
-    downloadBlob(
-      new Blob([zipped.slice()], { type: "application/zip" }),
-      "weiber-batch-images.zip"
-    );
-    notify(`Downloaded ZIP with ${ready.length} images`, "success");
   };
 
   const totalOrigBytes = files.reduce((sum, f) => sum + f.size, 0);
@@ -162,7 +170,7 @@ export default function BatchImage({
             onClick={() => {
               void generateSamplePhotoSet(4).then((samples) => {
                 setFiles(samples);
-                setResults([]);
+                clearResults();
                 notify("Generated 4 sample images", "info");
               });
             }}
@@ -176,7 +184,7 @@ export default function BatchImage({
               type="button"
               onClick={() => {
                 setFiles([]);
-                setResults([]);
+                clearResults();
               }}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--rose)]"
             >
@@ -251,7 +259,7 @@ export default function BatchImage({
                   onClick={() => {
                     void generateSamplePhotoSet(4).then((samples) => {
                       setFiles(samples);
-                      setResults([]);
+                      clearResults();
                     });
                   }}
                   className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]"
@@ -338,7 +346,7 @@ export default function BatchImage({
                   type="button"
                   onClick={() => {
                     setFormat(opt.mime);
-                    setResults([]);
+                    clearResults();
                   }}
                   className={`rounded-xl border py-2 font-semibold transition ${
                     format === opt.mime
@@ -363,7 +371,7 @@ export default function BatchImage({
                   type="button"
                   onClick={() => {
                     setMaxWidth(w.value);
-                    setResults([]);
+                    clearResults();
                   }}
                   className={`rounded-xl border py-2 font-medium transition ${
                     maxWidth === w.value
@@ -391,7 +399,7 @@ export default function BatchImage({
               value={quality}
               onChange={(e) => {
                 setQuality(Number(e.target.value));
-                setResults([]);
+                clearResults();
               }}
               className="w-full accent-[var(--accent)]"
             />
@@ -405,7 +413,7 @@ export default function BatchImage({
               id="batch-img-suffix"
               type="text"
               value={suffix}
-              onChange={(e) => setSuffix(e.target.value)}
+              onChange={(e) => { setSuffix(e.target.value); clearResults(); }}
               placeholder="-min"
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-[var(--text-primary)]"
             />

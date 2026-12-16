@@ -11,9 +11,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import { copyToClipboard, downloadText, useWorkerTask } from "@/lib/browser";
+import { JSON_PREVIEW_LIMIT } from "@/lib/csvEngine";
 import type {
   CsvDelimiterOption,
-  CsvParseOptions,
   CsvProcessResult,
 } from "@/lib/csvEngine";
 import type { CsvWorkerRequest } from "@/workers/csv.worker";
@@ -39,13 +39,17 @@ export default function CsvStudio({
   const [rawText, setRawText] = useState<string>(() =>
     stagedInput?.mode === "text" && stagedInput.text
       ? stagedInput.text
-      : SAMPLE_CSV
+      : stagedInput?.mode === "file" ? "" : SAMPLE_CSV
   );
   const [activeTab, setActiveTab] = useState<CsvTab>("table");
   const [delimiter, setDelimiter] = useState<CsvDelimiterOption>("auto");
   const [hasHeader, setHasHeader] = useState(true);
   const [trimCells, setTrimCells] = useState(true);
   const [skipEmptyRows, setSkipEmptyRows] = useState(true);
+  const [preserveText, setPreserveText] = useState(false);
+  const [completed, setCompleted] = useState<CsvWorkerRequest | null>(null);
+  const [reading, setReading] = useState(stagedInput?.mode === "file");
+  const readId = useRef(0);
   const [rowQuery, setRowQuery] = useState("");
   const [sortCol, setSortCol] = useState<{ index: number; asc: boolean } | null>(
     null
@@ -62,40 +66,60 @@ export default function CsvStudio({
       new Worker(new URL("../../workers/csv.worker.ts", import.meta.url)),
     []
   );
-  const { status, result, error, durationMs, run, cancel } = useWorkerTask<
+  const { status, result: parsed, error, durationMs, run, cancel } = useWorkerTask<
     CsvWorkerRequest,
     CsvProcessResult
   >(createCsvWorker);
 
-  useEffect(() => {
-    if (stagedInput?.mode !== "file" || !stagedInput.file) return;
-    let active = true;
-    const file = stagedInput.file;
-    void file.text().then((content) => {
-      if (!active) return;
+  const loadLocalFile = useCallback(async (file: File) => {
+    const id = ++readId.current;
+    setReading(true);
+    try {
+      const content = await file.text();
+      if (readId.current !== id) return;
       setRawText(content);
       setLoadedFileName(file.name);
-    });
-    return () => {
-      active = false;
-    };
-  }, [stagedInput]);
+      setSortCol(null);
+      onRecordFile(file, tool.slug);
+      notify(`Loaded ${file.name} into CSV Studio`, "success");
+    } catch {
+      if (readId.current === id) notify("Unable to read CSV file", "warn");
+    } finally {
+      if (readId.current === id) setReading(false);
+    }
+  }, [notify, onRecordFile, tool.slug]);
 
   useEffect(() => {
-    const options: CsvParseOptions = {
-      delimiter,
-      hasHeader,
-      trimCells,
-      skipEmptyRows,
-    };
+    if (!stagedInput) return;
     const timer = window.setTimeout(() => {
-      void run({ text: rawText, options }).catch(() => {});
+      if (stagedInput.file) void loadLocalFile(stagedInput.file);
+      onClearStagedInput();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [stagedInput, loadLocalFile, onClearStagedInput]);
+
+  const includeFullJson = activeTab === "json";
+  const request = useMemo<CsvWorkerRequest>(() => ({
+    text: rawText,
+    options: { delimiter, hasHeader, trimCells, skipEmptyRows, preserveText },
+    includeFullJson,
+  }), [rawText, delimiter, hasHeader, trimCells, skipEmptyRows, preserveText, includeFullJson]);
+
+  // An earlier result must not be downloadable while edits are being debounced.
+  const result = !reading && completed === request ? parsed : null;
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void run(request).then(() => {
+        if (active) setCompleted(request);
+      }).catch(() => {});
     }, 80);
     return () => {
+      active = false;
       window.clearTimeout(timer);
       cancel();
     };
-  }, [rawText, delimiter, hasHeader, trimCells, skipEmptyRows, run, cancel]);
+  }, [request, run, cancel]);
 
   const filteredRows = useMemo(() => {
     if (!result) return [];
@@ -120,19 +144,9 @@ export default function CsvStudio({
     });
   }, [result, rowQuery, sortCol]);
 
-  const loadLocalFile = (file: File) => {
-    onRecordFile(file, tool.slug);
-    void file.text().then((content) => {
-      setRawText(content);
-      setLoadedFileName(file.name);
-      setSortCol(null);
-      notify(`Loaded ${file.name} into CSV worker`, "success");
-    });
-  };
-
   const handleCopy = async () => {
     if (!result) return;
-    const text = activeTab === "json" ? result.jsonPreview : result.cleanedCsv;
+    const text = activeTab === "json" ? result.jsonExport : result.cleanedCsv;
     const ok = await copyToClipboard(text);
     notify(
       ok
@@ -145,8 +159,8 @@ export default function CsvStudio({
   const handleExport = (target: "csv" | "json") => {
     if (!result) return;
     if (target === "json") {
-      downloadText(result.jsonPreview, "table.json", "application/json;charset=utf-8");
-      notify("Exported table.json", "success");
+      downloadText(result.jsonExport, "table.json", "application/json;charset=utf-8");
+      notify(`Exported ${result.totalRows} rows to table.json`, "success");
     } else {
       downloadText(result.cleanedCsv, "cleaned.csv", "text/csv;charset=utf-8");
       notify("Exported cleaned.csv", "success");
@@ -216,6 +230,8 @@ export default function CsvStudio({
           <button
             type="button"
             onClick={() => {
+              readId.current++;
+              setReading(false);
               setRawText(SAMPLE_CSV);
               setLoadedFileName(null);
               setSortCol(null);
@@ -412,6 +428,8 @@ export default function CsvStudio({
                 <button
                   type="button"
                   onClick={() => {
+                    readId.current++;
+                    setReading(false);
                     setRawText("");
                     setLoadedFileName(null);
                     onClearStagedInput();
@@ -426,12 +444,22 @@ export default function CsvStudio({
                 aria-label="Raw CSV input"
                 rows={14}
                 value={rawText}
-                onChange={(e) => setRawText(e.target.value)}
+                onChange={(e) => {
+                  readId.current++;
+                  setReading(false);
+                  setRawText(e.target.value);
+                }}
                 className="w-full flex-1 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4 font-[family-name:var(--font-mono)] text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
           )}
 
+          {activeTab === "json" && result && (
+            <p className="mb-3 text-xs text-[var(--text-secondary)]" role="status">
+              Previewing {Math.min(result.totalRows, JSON_PREVIEW_LIMIT)} of {result.totalRows} rows.
+              Copy and Export include all {result.totalRows} rows.
+            </p>
+          )}
           {activeTab === "json" && (
             <pre className="max-h-[420px] overflow-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4 font-[family-name:var(--font-mono)] text-xs leading-relaxed text-[var(--text-primary)]">
               {result?.jsonPreview ?? "[]"}
@@ -538,6 +566,11 @@ export default function CsvStudio({
                 className="size-4 accent-[var(--accent)]"
               />
             </label>
+            <label className="flex items-center justify-between gap-3 text-xs font-medium text-[var(--text-primary)]">
+              Keep JSON values as text
+              <input type="checkbox" checked={preserveText} onChange={(e) => setPreserveText(e.target.checked)}
+                className="size-4 accent-[var(--accent)]" />
+            </label>
           </div>
         </aside>
       </div>
@@ -550,7 +583,7 @@ export default function CsvStudio({
           }`}
         >
           {error
-            ? `Worker error: ${error}`
+            ? error.replace(/^Uncaught (?:Error: )?/, "")
             : status === "running"
               ? "Parsing in background Web Worker…"
               : `Web Worker ready · ${durationMs ?? 0} ms`}

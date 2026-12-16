@@ -15,7 +15,8 @@ export function convertIntegerBase(
   bin: string;
   oct: string;
 } {
-  const cleaned = input.trim().replace(/^0x/i, "").replace(/^0b/i, "").replace(/^0o/i, "");
+  const prefix = { 2: /^0b/i, 8: /^0o/i, 16: /^0x/i };
+  const cleaned = fromBase === 10 ? input.trim() : input.trim().replace(prefix[fromBase], "");
   if (!cleaned) {
     return { valid: false, dec: "0", hex: "0", bin: "0", oct: "0" };
   }

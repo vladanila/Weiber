@@ -1,12 +1,12 @@
 "use client";
 
 import { Download, FileUp, RotateCw, Sparkles, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
-import { parsePageRange } from "@/lib/pdfRasterTools";
-import { generateSamplePdfFile, rotatePdfPages } from "@/lib/pdfTools";
+import { resolvePageSelection } from "@/lib/pdfRasterTools";
+import { generateSamplePdfFile, rotatePdfPages, getPdfPageCount } from "@/lib/pdfTools";
 import type { ToolComponentProps } from "@/tools/types";
 
 export default function PdfRotate({
@@ -28,10 +28,25 @@ export default function PdfRotate({
   const [rangeText, setRangeText] = useState("1");
   const [busy, setBusy] = useState(false);
   const [outputFile, setOutputFile] = useState<File | null>(null);
+  const [inspection, setInspection] = useState<{ file: File; count: number } | null>(null);
+  useEffect(() => {
+    if (!sourceFile) return;
+    let active = true;
+    void getPdfPageCount(sourceFile).then((count) => {
+      if (active) setInspection({ file: sourceFile, count });
+    }).catch(() => {
+      if (active) setInspection({ file: sourceFile, count: 0 });
+    });
+    return () => { active = false; };
+  }, [sourceFile]);
+  const total = inspection?.file === sourceFile ? inspection.count : null;
+  const selection = total ? resolvePageSelection(scope === "all" ? null : rangeText, total) : null;
+  const invalid = !selection || !!selection.error;
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const handleLoad = (file: File | null) => {
     if (!file) return;
+    setOutputFile(null);
     setSourceFile(file);
     onRecordFile(file, "pdf-rotate");
   };
@@ -42,18 +57,17 @@ export default function PdfRotate({
     notify("Loaded 3-page sample PDF", "info");
   };
 
-  const handleRotate = async () => {
-    if (!sourceFile) return;
+  const handleRotate = async (download = true) => {
+    if (!sourceFile || invalid) return;
     setBusy(true);
     try {
-      const pages =
-        scope === "all" ? "all" : parsePageRange(rangeText, 999);
+      const pages = scope === "all" ? "all" : selection.pages;
       const bytes = await rotatePdfPages(sourceFile, angle, pages);
       const outName = `${sourceFile.name.replace(/\.pdf$/i, "")}-rotated-${angle}.pdf`;
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       setOutputFile(new File([blob], outName, { type: "application/pdf" }));
-      downloadBlob(blob, outName);
-      notify(`Rotated PDF by ${angle}°`, "success");
+      if (download) downloadBlob(blob, outName);
+      notify(download ? `Rotated PDF by ${angle}°` : "PDF ready. Choose the next tool.", "success");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Rotate failed", "warn");
     } finally {
@@ -62,7 +76,8 @@ export default function PdfRotate({
   };
 
   return (
-    <div className="studio-card overflow-hidden rounded-3xl">
+    <fieldset disabled={busy} onChangeCapture={() => setOutputFile(null)}
+      className="studio-card min-w-0 overflow-hidden rounded-3xl">
       <input
         ref={fileRef}
         type="file"
@@ -96,7 +111,9 @@ export default function PdfRotate({
             <button
               type="button"
               onClick={() => {
+                setOutputFile(null);
                 setSourceFile(null);
+                setInspection(null);
                 onClearStagedInput();
               }}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--rose)]"
@@ -109,7 +126,7 @@ export default function PdfRotate({
 
         <button
           type="button"
-          disabled={!sourceFile || busy}
+          disabled={!sourceFile || busy || invalid}
           onClick={() => void handleRotate()}
           className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] disabled:opacity-45"
         >
@@ -146,7 +163,7 @@ export default function PdfRotate({
                 <button
                   key={deg}
                   type="button"
-                  onClick={() => setAngle(deg)}
+                  onClick={() => { setOutputFile(null); setAngle(deg); }}
                   className={`rounded-xl border py-2 font-[family-name:var(--font-mono)] font-semibold ${
                     angle === deg
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -164,7 +181,7 @@ export default function PdfRotate({
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setScope("all")}
+                onClick={() => { setOutputFile(null); setScope("all"); }}
                 className={`rounded-xl border py-1.5 font-semibold ${
                   scope === "all"
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -175,7 +192,7 @@ export default function PdfRotate({
               </button>
               <button
                 type="button"
-                onClick={() => setScope("range")}
+                onClick={() => { setOutputFile(null); setScope("range"); }}
                 className={`rounded-xl border py-1.5 font-semibold ${
                   scope === "range"
                     ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -188,24 +205,32 @@ export default function PdfRotate({
             {scope === "range" && (
               <input
                 type="text"
+                aria-label="Page range"
+                aria-invalid={!!selection?.error}
                 value={rangeText}
                 onChange={(e) => setRangeText(e.target.value)}
                 placeholder="e.g. 1, 3-5"
                 className="mt-2 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 font-[family-name:var(--font-mono)] text-xs"
               />
             )}
+            {sourceFile && (
+              <p role="status" className={invalid ? "text-[var(--rose)]" : "text-[var(--text-secondary)]"}>
+                {total === null ? "Reading page count…" : !total ? "Unable to read this PDF." :
+                  selection?.error ?? `${selection?.pages.length} of ${total} pages selected`}
+              </p>
+            )}
           </div>
         </aside>
       </div>
-      {(outputFile || sourceFile) && (
+      {sourceFile && !invalid && (
         <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
           <ToolChainBar
-            file={outputFile ?? sourceFile}
+            file={outputFile}
+            onPrepare={() => void handleRotate(false)}
             currentSlug="pdf-rotate"
-            targetSlugs={["pdf-watermark", "pdf-page-numbers", "pdf-compress", "pdf-to-images"]}
           />
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }

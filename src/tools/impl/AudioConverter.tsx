@@ -1,5 +1,7 @@
 "use client";
 
+import { BatchZipControl } from "@/components/BatchZipControl";
+
 import { Download, FileUp, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
@@ -17,10 +19,13 @@ const SAMPLE_RATES = [48000, 44100, 22050, 16000] as const;
 
 export default function AudioConverter({
   tool,
+  stagedInput,
   onRecordFile,
   notify,
 }: ToolComponentProps) {
-  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [sourceFile, setSourceFile] = useState<File | null>(() =>
+    stagedInput?.mode === "file" ? stagedInput.file ?? null : null
+  );
   const [sampleRate, setSampleRate] = useState<(typeof SAMPLE_RATES)[number]>(44100);
   const [mono, setMono] = useState(false);
   const [normalizePeak, setNormalizePeak] = useState(true);
@@ -47,16 +52,21 @@ export default function AudioConverter({
           }
         })
         .catch(() => {
-          if (active) setBusy(false);
+          if (active) {
+            setBusy(false);
+            setResult(null);
+            notify("Could not decode this audio. Try another file or format.", "warn");
+          }
         });
     }, 30);
     return () => {
       active = false;
       window.clearTimeout(t);
     };
-  }, [sourceFile, sampleRate, mono, normalizePeak]);
+  }, [notify, sourceFile, sampleRate, mono, normalizePeak]);
 
   const loadFile = (f: File) => {
+    setResult(null);
     setSourceFile(f);
     onRecordFile(f, tool.slug);
     notify(`Loaded ${f.name}`, "success");
@@ -98,6 +108,7 @@ export default function AudioConverter({
             <button
               type="button"
               onClick={() => {
+                setBusy(false);
                 setSourceFile(null);
                 setResult(null);
               }}
@@ -196,7 +207,7 @@ export default function AudioConverter({
                 <button
                   key={sr}
                   type="button"
-                  onClick={() => setSampleRate(sr)}
+                  onClick={() => { if (sr !== sampleRate) setResult(null); setSampleRate(sr); }}
                   className={`rounded-xl border py-2 font-[family-name:var(--font-mono)] font-bold ${
                     sampleRate === sr
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -214,7 +225,7 @@ export default function AudioConverter({
             <input
               type="checkbox"
               checked={mono}
-              onChange={(e) => setMono(e.target.checked)}
+              onChange={(e) => { setResult(null); setMono(e.target.checked); }}
               className="size-4 accent-[var(--accent)]"
             />
           </label>
@@ -224,12 +235,20 @@ export default function AudioConverter({
             <input
               type="checkbox"
               checked={normalizePeak}
-              onChange={(e) => setNormalizePeak(e.target.checked)}
+              onChange={(e) => { setResult(null); setNormalizePeak(e.target.checked); }}
               className="size-4 accent-[var(--accent)]"
             />
           </label>
         </aside>
       </div>
+      <BatchZipControl
+        filename="weiber-audio.zip" accept="audio/*"
+        instructions="Apply the current sample rate, channel and normalization settings to each selected track."
+        convert={async (file) => {
+          const wav = await convertAudioFileToWav(file, { targetSampleRate: sampleRate, mono, normalizePeak });
+          return { name: file.name.replace(/\.[^.]+$/, "") + "-" + sampleRate + "hz.wav", blob: wav.blob };
+        }}
+      />
     </div>
   );
 }

@@ -1,4 +1,7 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
+import {
+  PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream,
+  StandardFonts, degrees, rgb, type PDFObject,
+} from "pdf-lib";
 
 export interface SourceDocument {
   id: string;
@@ -35,7 +38,7 @@ export async function inspectFilesForWorkbench(
       file.name.toLowerCase().endsWith(".pdf");
 
     if (isPdf) {
-      const pdf = await PDFDocument.load(bytes, { ignoreEncryption: false });
+      const pdf = await PDFDocument.load(bytes, { ignoreEncryption: false, updateMetadata: false });
       const pdfPages = pdf.getPages();
       docs.push({
         id,
@@ -103,7 +106,7 @@ export async function assemblePdfDocument(
   tiles: PageTile[],
   options: { watermarkText?: string }
 ): Promise<Uint8Array> {
-  const outDoc = await PDFDocument.create();
+  const outDoc = await PDFDocument.create({ updateMetadata: false });
   const loadedPdfCache = new Map<string, PDFDocument>();
 
   for (const tile of tiles) {
@@ -113,7 +116,7 @@ export async function assemblePdfDocument(
     if (src.kind === "pdf") {
       let parsed = loadedPdfCache.get(src.id);
       if (!parsed) {
-        parsed = await PDFDocument.load(src.bytes);
+        parsed = await PDFDocument.load(src.bytes, { updateMetadata: false });
         loadedPdfCache.set(src.id, parsed);
       }
       const [copied] = await outDoc.copyPages(parsed, [tile.sourcePageIndex]);
@@ -241,7 +244,7 @@ export interface PdfMetadataFields {
 export async function readPdfMetadata(
   pdfBytes: Uint8Array
 ): Promise<PdfMetadataFields> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
   const cDate = doc.getCreationDate();
   const mDate = doc.getModificationDate();
   return {
@@ -257,6 +260,39 @@ export async function readPdfMetadata(
   };
 }
 
+// Removing a reference alone leaves the old stream in pdf-lib's serialized
+// object table. Retain only objects reachable from the remaining trailer.
+async function removeDocumentMetadata(doc: PDFDocument): Promise<Uint8Array> {
+  const { context } = doc;
+  delete context.trailerInfo.Info;
+  const metadata = PDFName.of("Metadata");
+  const pending: PDFObject[] = Object.values(context.trailerInfo).filter(
+    (value): value is PDFObject => value !== undefined
+  );
+  const seen = new Set<PDFObject>();
+  while (pending.length) {
+    const item = pending.pop()!;
+    if (seen.has(item)) continue;
+    seen.add(item);
+    if (item instanceof PDFRef) {
+      const target = context.lookup(item);
+      if (target) pending.push(target);
+    } else if (item instanceof PDFStream) {
+      pending.push(item.dict);
+    } else if (item instanceof PDFDict) {
+      // A form field or resource may also have the name "Metadata".
+      if (item.lookup(metadata) instanceof PDFStream) item.delete(metadata);
+      for (const value of item.values()) pending.push(value);
+    } else if (item instanceof PDFArray) {
+      for (const value of item.asArray()) pending.push(value);
+    }
+  }
+  for (const [ref] of context.enumerateIndirectObjects()) {
+    if (!seen.has(ref)) context.delete(ref);
+  }
+  return doc.save({ updateFieldAppearances: false, addDefaultPage: false });
+}
+
 export async function updatePdfMetadata(
   pdfBytes: Uint8Array,
   fields: Partial<
@@ -267,29 +303,17 @@ export async function updatePdfMetadata(
   >,
   stripAll = false
 ): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
-  if (stripAll) {
-    doc.setTitle("");
-    doc.setAuthor("");
-    doc.setSubject("");
-    doc.setKeywords([]);
-    doc.setCreator("");
-    doc.setProducer("");
-    doc.setCreationDate(new Date(0));
-    doc.setModificationDate(new Date(0));
-  } else {
-    doc.setTitle(fields.title ?? "");
-    doc.setAuthor(fields.author ?? "");
-    doc.setSubject(fields.subject ?? "");
-    const kwList = (fields.keywords ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    doc.setKeywords(kwList);
-    doc.setCreator(fields.creator ?? "");
-    doc.setProducer(fields.producer ?? "");
-    doc.setModificationDate(new Date());
+  const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
+  if (stripAll) return removeDocumentMetadata(doc);
+  if (fields.title !== undefined) doc.setTitle(fields.title);
+  if (fields.author !== undefined) doc.setAuthor(fields.author);
+  if (fields.subject !== undefined) doc.setSubject(fields.subject);
+  if (fields.keywords !== undefined) {
+    doc.setKeywords(fields.keywords.split(",").map((s) => s.trim()).filter(Boolean));
   }
+  if (fields.creator !== undefined) doc.setCreator(fields.creator);
+  if (fields.producer !== undefined) doc.setProducer(fields.producer);
+  doc.setModificationDate(new Date());
   return doc.save({ useObjectStreams: true });
 }
 
@@ -393,11 +417,11 @@ export async function splitPdfIntoFiles(
   pdfBytes: Uint8Array,
   specs: PdfSplitChunkSpec[]
 ): Promise<PdfSplitOutputFile[]> {
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false, updateMetadata: false });
   const results: PdfSplitOutputFile[] = [];
 
   for (const spec of specs) {
-    const outDoc = await PDFDocument.create();
+    const outDoc = await PDFDocument.create({ updateMetadata: false });
     const zeroIndices = spec.pages
       .map((p) => p - 1)
       .filter((idx) => idx >= 0 && idx < srcDoc.getPageCount());
@@ -431,7 +455,7 @@ export async function stampSignaturesOnPdf(
   pdfBytes: Uint8Array,
   placements: PdfSignaturePlacement[]
 ): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false, updateMetadata: false });
   const pages = doc.getPages();
 
   for (const item of placements) {
@@ -479,7 +503,7 @@ export async function watermarkPdfFile(
   options: PdfWatermarkOptions
 ): Promise<Uint8Array> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const pdfDoc = await PDFDocument.load(bytes);
+  const pdfDoc = await PDFDocument.load(bytes, { updateMetadata: false });
   const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const { r, g, b } = hexToRgbNorm(options.colorHex);
   const label = options.text.trim() || "CONFIDENTIAL";
@@ -517,7 +541,7 @@ export async function addPageNumbersToPdf(
   }
 ): Promise<Uint8Array> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const pdfDoc = await PDFDocument.load(bytes);
+  const pdfDoc = await PDFDocument.load(bytes, { updateMetadata: false });
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const pages = pdfDoc.getPages();
   const total = pages.length;
@@ -555,7 +579,7 @@ export async function flattenPdfFile(file: File): Promise<{
   fieldCount: number;
 }> {
   const input = new Uint8Array(await file.arrayBuffer());
-  const pdfDoc = await PDFDocument.load(input);
+  const pdfDoc = await PDFDocument.load(input, { updateMetadata: false });
   let fieldCount = 0;
   try {
     const form = pdfDoc.getForm();
@@ -586,7 +610,7 @@ export async function annotatePdfFile(
   annotations: PdfAnnotationBox[]
 ): Promise<Uint8Array> {
   const input = new Uint8Array(await file.arrayBuffer());
-  const pdfDoc = await PDFDocument.load(input);
+  const pdfDoc = await PDFDocument.load(input, { updateMetadata: false });
   const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const pages = pdfDoc.getPages();
 
@@ -634,14 +658,12 @@ export async function annotatePdfFile(
 
 export async function stripPdfMetadata(file: File): Promise<Uint8Array> {
   const input = new Uint8Array(await file.arrayBuffer());
-  const pdfDoc = await PDFDocument.load(input);
-  pdfDoc.setTitle("");
-  pdfDoc.setAuthor("");
-  pdfDoc.setSubject("");
-  pdfDoc.setKeywords([]);
-  pdfDoc.setCreator("");
-  pdfDoc.setProducer("");
-  return pdfDoc.save();
+  return updatePdfMetadata(input, {}, true);
+}
+
+export async function getPdfPageCount(file: File): Promise<number> {
+  const doc = await PDFDocument.load(await file.arrayBuffer(), { updateMetadata: false });
+  return doc.getPageCount();
 }
 
 export async function rotatePdfPages(
@@ -650,12 +672,13 @@ export async function rotatePdfPages(
   pageNumbers: number[] | "all"
 ): Promise<Uint8Array> {
   const input = new Uint8Array(await file.arrayBuffer());
-  const pdfDoc = await PDFDocument.load(input);
+  const pdfDoc = await PDFDocument.load(input, { updateMetadata: false });
   const pages = pdfDoc.getPages();
-  const targetSet =
-    pageNumbers === "all"
-      ? null
-      : new Set(pageNumbers.filter((n) => n >= 1 && n <= pages.length));
+  if (pageNumbers !== "all" && (!pageNumbers.length ||
+      pageNumbers.some((n) => !Number.isInteger(n) || n < 1 || n > pages.length))) {
+    throw new Error(`Choose pages between 1 and ${pages.length}.`);
+  }
+  const targetSet = pageNumbers === "all" ? null : new Set(pageNumbers);
 
   pages.forEach((page, idx) => {
     if (!targetSet || targetSet.has(idx + 1)) {
@@ -672,12 +695,12 @@ export async function duplicatePdfPages(
   copies: number
 ): Promise<Uint8Array> {
   const input = new Uint8Array(await file.arrayBuffer());
-  const srcDoc = await PDFDocument.load(input);
+  const srcDoc = await PDFDocument.load(input, { updateMetadata: false });
   const total = srcDoc.getPageCount();
   const targetIdx = Math.min(Math.max(0, sourcePageNumber - 1), total - 1);
   const count = Math.min(20, Math.max(1, copies));
 
-  const outDoc = await PDFDocument.create();
+  const outDoc = await PDFDocument.create({ updateMetadata: false });
   for (let i = 0; i < total; i++) {
     const [copied] = await outDoc.copyPages(srcDoc, [i]);
     outDoc.addPage(copied);

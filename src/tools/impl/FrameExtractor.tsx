@@ -1,5 +1,7 @@
 "use client";
 
+import { ToolChainBar } from "@/components/ToolChainBar";
+
 import { zipSync } from "fflate";
 import {
   AlertCircle,
@@ -456,6 +458,9 @@ export default function FrameExtractor({
                           <span>.{frame.ext}</span>
                         </button>
                       </div>
+                      <ToolChainBar currentSlug="video-frame-grab" file={() => new File(
+                        [frame.blob], `frame-${idx + 1}.${frame.ext}`, { type: frame.blob.type }
+                      )} />
                     </div>
                   ))}
                 </div>

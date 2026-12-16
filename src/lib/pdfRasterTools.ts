@@ -37,42 +37,34 @@ async function getPdfJs() {
 }
 
 export function parsePageRange(input: string, totalPages: number): number[] {
-  const trimmed = input.trim();
-  if (!trimmed) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
-  }
-
-  const result: number[] = [];
-  const seen = new Set<number>();
-  const parts = trimmed.split(",");
-
-  for (const rawPart of parts) {
-    const part = rawPart.trim();
-    if (!part) continue;
-    const rangeMatch = part.match(/^(\d+)\s*-\s*(\d+)$/);
-    if (rangeMatch) {
-      const a = Math.max(1, Math.min(totalPages, Number(rangeMatch[1])));
-      const b = Math.max(1, Math.min(totalPages, Number(rangeMatch[2])));
-      const step = a <= b ? 1 : -1;
-      for (let p = a; step > 0 ? p <= b : p >= b; p += step) {
-        if (!seen.has(p)) {
-          seen.add(p);
-          result.push(p);
-        }
-      }
-      continue;
+  if (!Number.isSafeInteger(totalPages) || totalPages < 1) throw new Error("Invalid PDF page count.");
+  const result = new Set<number>();
+  for (const part of input.split(",")) {
+    const match = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!match) throw new Error("Enter pages or ranges such as 1, 3-5.");
+    const start = Number(match[1]);
+    const end = Number(match[2] ?? match[1]);
+    if (Math.min(start, end) < 1 || Math.max(start, end) > totalPages) {
+      throw new Error(`Choose pages between 1 and ${totalPages}.`);
     }
-
-    const single = Number(part);
-    if (Number.isInteger(single) && single >= 1 && single <= totalPages && !seen.has(single)) {
-      seen.add(single);
-      result.push(single);
+    const step = start <= end ? 1 : -1;
+    for (let page = start; ; page += step) {
+      result.add(page);
+      if (page === end) break;
     }
   }
+  return Array.from(result);
+}
 
-  return result.length > 0
-    ? result
-    : Array.from({ length: totalPages }, (_, i) => i + 1);
+export function resolvePageSelection(range: string | null, count: number) {
+  try {
+    const pages = range === null
+      ? Array.from({ length: count }, (_, i) => i + 1)
+      : parsePageRange(range, count);
+    return { pages, error: null };
+  } catch (err) {
+    return { pages: [], error: err instanceof Error ? err.message : "Check the page range." };
+  }
 }
 
 async function withPdfJsDocument<T>(
@@ -248,20 +240,11 @@ export async function redactAndFlattenPdf(
     boxes: RedactionBox[];
     dpi: number;
     fillColor: string;
-    stripMetadata: boolean;
     onProgress?: (done: number, total: number) => void;
   }
 ): Promise<Uint8Array> {
   return withPdfJsDocument(pdfBytes, async (doc) => {
-    const outDoc = await PDFDocument.create();
-    if (options.stripMetadata) {
-      outDoc.setTitle("");
-      outDoc.setAuthor("");
-      outDoc.setSubject("");
-      outDoc.setKeywords([]);
-      outDoc.setProducer("");
-      outDoc.setCreator("Weiber Local Redactor");
-    }
+    const outDoc = await PDFDocument.create({ updateMetadata: false });
 
     for (let p = 1; p <= doc.numPages; p++) {
       const { canvas, widthPt, heightPt } = await renderSinglePdfPageCanvas(
@@ -301,7 +284,7 @@ export async function compressPdfViaRaster(
   }
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   return withPdfJsDocument(pdfBytes, async (doc) => {
-    const outDoc = await PDFDocument.create();
+    const outDoc = await PDFDocument.create({ updateMetadata: false });
     const q = Math.max(0.15, Math.min(0.95, options.jpegQuality / 100));
 
     for (let p = 1; p <= doc.numPages; p++) {
@@ -399,7 +382,7 @@ export async function extractPdfTextByPage(
  * so PDF Compressor demonstrates dramatic DPI / JPEG savings cleanly.
  */
 export async function generateHeavySamplePdfFile(): Promise<File> {
-  const doc = await PDFDocument.create();
+  const doc = await PDFDocument.create({ updateMetadata: false });
 
   for (let p = 1; p <= 2; p++) {
     const canvas = document.createElement("canvas");

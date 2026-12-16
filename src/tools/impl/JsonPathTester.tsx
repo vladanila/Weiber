@@ -35,10 +35,10 @@ function evalJsonPath(data: unknown, path: string): unknown {
   return current.length === 1 ? current[0] : current;
 }
 
-export default function JsonPathTester({ notify }: ToolComponentProps) {
+export default function JsonPathTester({ stagedInput, notify }: ToolComponentProps) {
   const [path, setPath] = useState("$.tools[*].name");
   const [jsonText, setJsonText] = useState(
-    JSON.stringify(
+    stagedInput?.text ?? JSON.stringify(
       {
         studio: "Weiber",
         tools: [
@@ -91,6 +91,7 @@ export default function JsonPathTester({ notify }: ToolComponentProps) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <textarea
+          aria-label="Source JSON"
           value={jsonText}
           onChange={(e) => setJsonText(e.target.value)}
           rows={11}
@@ -98,6 +99,7 @@ export default function JsonPathTester({ notify }: ToolComponentProps) {
           className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 font-[family-name:var(--font-mono)] text-xs"
         />
         <textarea
+          aria-label="JSONPath result output"
           readOnly
           value={result.error ? `Error: ${result.error}` : result.text}
           rows={11}

@@ -15,10 +15,13 @@ import type { ToolComponentProps } from "@/tools/types";
 
 export default function AudioSpeed({
   tool,
+  stagedInput,
   onRecordFile,
   notify,
 }: ToolComponentProps) {
-  const [sourceFile, setSourceFile] = useState<File | null>(null);
+  const [sourceFile, setSourceFile] = useState<File | null>(() =>
+    stagedInput?.mode === "file" ? stagedInput.file ?? null : null
+  );
   const [speed, setSpeed] = useState(1.25);
   const [reverse, setReverse] = useState(false);
   const [result, setResult] = useState<AudioTrimResult | null>(null);
@@ -40,16 +43,21 @@ export default function AudioSpeed({
           }
         })
         .catch(() => {
-          if (active) setBusy(false);
+          if (active) {
+            setBusy(false);
+            setResult(null);
+            notify("Could not decode this audio. Try another file or format.", "warn");
+          }
         });
     }, 30);
     return () => {
       active = false;
       window.clearTimeout(t);
     };
-  }, [sourceFile, speed, reverse]);
+  }, [notify, sourceFile, speed, reverse]);
 
   const loadFile = (f: File) => {
+    setResult(null);
     setSourceFile(f);
     onRecordFile(f, tool.slug);
     notify(`Loaded ${f.name}`, "success");
@@ -189,7 +197,7 @@ export default function AudioSpeed({
               max={2}
               step={0.05}
               value={speed}
-              onChange={(e) => setSpeed(Number(e.target.value))}
+              onChange={(e) => { setResult(null); setSpeed(Number(e.target.value)); }}
               className="w-full accent-[var(--accent)]"
             />
             <div className="grid grid-cols-4 gap-1 pt-1">
@@ -197,7 +205,7 @@ export default function AudioSpeed({
                 <button
                   key={sp}
                   type="button"
-                  onClick={() => setSpeed(sp)}
+                  onClick={() => { if (sp !== speed) setResult(null); setSpeed(sp); }}
                   className={`rounded-lg border py-1 font-[family-name:var(--font-mono)] font-bold ${
                     speed === sp
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -215,7 +223,7 @@ export default function AudioSpeed({
             <input
               type="checkbox"
               checked={reverse}
-              onChange={(e) => setReverse(e.target.checked)}
+              onChange={(e) => { setResult(null); setReverse(e.target.checked); }}
               className="size-4 accent-[var(--accent)]"
             />
           </label>

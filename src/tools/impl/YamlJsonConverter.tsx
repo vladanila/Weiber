@@ -71,10 +71,12 @@ function parseSimpleYaml(src: string): Record<string, unknown> {
   return root;
 }
 
-export default function YamlJsonConverter({ notify }: ToolComponentProps) {
-  const [mode, setMode] = useState<"json-to-yaml" | "yaml-to-json">("json-to-yaml");
+export default function YamlJsonConverter({ stagedInput, notify }: ToolComponentProps) {
+  const [mode, setMode] = useState<"json-to-yaml" | "yaml-to-json">(
+    stagedInput?.text && !/^[\[{]/.test(stagedInput.text.trim()) ? "yaml-to-json" : "json-to-yaml"
+  );
   const [input, setInput] = useState(
-    JSON.stringify({ app: "Weiber", version: 2, localOnly: true, features: ["pdf", "images"] }, null, 2)
+    stagedInput?.text ?? JSON.stringify({ app: "Weiber", version: 2, localOnly: true, features: ["pdf", "images"] }, null, 2)
   );
 
   const output = useMemo(() => {
@@ -119,6 +121,7 @@ export default function YamlJsonConverter({ notify }: ToolComponentProps) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <textarea
+          aria-label="Source YAML or JSON"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           rows={12}
@@ -126,6 +129,7 @@ export default function YamlJsonConverter({ notify }: ToolComponentProps) {
           className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)]"
         />
         <textarea
+          aria-label="YAML or JSON output"
           readOnly
           value={output.error ? `Error: ${output.error}` : output.text}
           rows={12}

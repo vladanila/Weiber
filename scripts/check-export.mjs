@@ -1,0 +1,55 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+
+const prefix = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
+const origin = prefix === "/Weiber"
+  ? "https://vladanila.github.io"
+  : "https://weiber.geetarthasarma1.workers.dev";
+const site = origin + prefix;
+const read = (file) => readFileSync(join("out", file), "utf8");
+const sitemap = read("sitemap.xml");
+const urls = new Set(Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]));
+const slugs = readdirSync("out/tools").filter((slug) => existsSync(join("out/tools", slug, "index.html")));
+assert(slugs.length > 0 && urls.has(site + "/tools/"));
+assert(read("robots.txt").includes("Sitemap: " + site + "/sitemap.xml"));
+for (const url of urls) {
+  assert(url.startsWith(site + "/"), url);
+  assert(existsSync(join("out", url.slice(site.length), "index.html")), url);
+}
+for (const slug of slugs) assert(urls.has(site + "/tools/" + slug + "/"), slug);
+const manifest = JSON.parse(read("manifest.webmanifest"));
+assert.equal(manifest.start_url, prefix + "/");
+assert.equal(manifest.icons[0].src, prefix + "/icon.svg");
+assert(existsSync("out/pdf/pdf.worker.min.mjs"));
+assert.equal(read("pdf/pdf.worker.min.mjs"), readFileSync("node_modules/pdfjs-dist/build/pdf.worker.min.mjs", "utf8"),
+  "Refresh public/pdf/pdf.worker.min.mjs to match pdfjs-dist");
+
+const assets = [];
+const hash = createHash("sha256");
+const files = readdirSync("out", { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .map((entry) => join(entry.parentPath, entry.name).replaceAll("\\", "/").replace(/^out\//, ""))
+  .filter((name) => name !== "sw.js" && name !== "offline.json").sort();
+for (const file of files) {
+  const data = readFileSync(join("out", file));
+  hash.update(file).update(data);
+  if (file.endsWith(".html")) {
+    assert(!data.includes("weiber.example"), file + " contains a placeholder domain");
+    for (const [, ref] of data.toString().matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
+      const path = ref.split(/[?#]/)[0];
+      assert(path.startsWith(prefix + "/"), file + " links outside the deployment path: " + ref);
+      const target = path.slice(prefix.length + 1);
+      assert(existsSync(join("out", target, path.endsWith("/") ? "index.html" : "")), file + " missing " + ref);
+    }
+  }
+  if (file.startsWith("categories/") || file.startsWith("_not-found/") || file.startsWith("404/")) continue;
+  const route = file.replace(/(^|\/)index\.html$/, "$1");
+  assets.push({ path: "./" + route, size: data.length });
+}
+const version = hash.digest("hex").slice(0, 16);
+writeFileSync("out/offline.json", JSON.stringify({ version, assets }));
+const worker = readFileSync("public/sw.js", "utf8").replace("__WEIBER_VERSION__", version);
+writeFileSync("out/sw.js", worker);
+console.log("Verified", slugs.length, "tools and", urls.size, "URLs at", site);

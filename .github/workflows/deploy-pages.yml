@@ -30,6 +30,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test utilities and workflow mappings
+        run: |
+          npm test
+          npm run catalog -- --check
+
+      - name: Lint and type check
+        run: |
+          npm run lint -- --max-warnings 0
+          npm run typecheck
+
+      - name: Verify root export
+        run: npm run build
+
       - name: Build static export for GitHub Pages
         env:
           NEXT_PUBLIC_BASE_PATH: /Weiber

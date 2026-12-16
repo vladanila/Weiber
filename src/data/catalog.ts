@@ -666,12 +666,12 @@ export const TOOLS: ToolEntry[] = [
     categoryId: "pdf",
     tagline: "View, edit & strip document tags",
     description:
-      "Inspect or update PDF Title, Author, Subject, and Keywords, or wipe all metadata tags without rasterizing.",
+      "Inspect or update PDF Title, Author, Subject, and Keywords, or remove document information and XMP metadata.",
     engineTarget: "Browser Native",
     accepts: ["pdf"],
     tags: ["pdf", "metadata", "xmp", "author", "strip"],
     formatBadge: "PDF",
-    capabilities: ["Edit Fields", "Strip All Tags", "Inspect Dates"],
+    capabilities: ["Edit Fields", "Remove Info & XMP", "Inspect Dates"],
   },
   {
     slug: "pdf-redact",
@@ -744,8 +744,8 @@ export const TOOLS: ToolEntry[] = [
     categoryId: "pdf",
     tagline: "Strip author, software & XMP info",
     description:
-      "Scrub Title, Author, Subject, Keywords, Creator, and Producer metadata from any PDF locally.",
-    engineTarget: "Canvas / OffscreenCanvas",
+      "Remove document information, custom fields, dates and XMP metadata streams locally.",
+    engineTarget: "Browser Native",
     accepts: ["pdf"],
     tags: ["pdf", "metadata", "strip", "privacy", "clean"],
     formatBadge: "PDF",
@@ -1917,6 +1917,31 @@ export interface ClassificationResult {
   matchedTools: ToolEntry[];
 }
 
+// Only recommend workbenches that actually consume the staged value.
+// Catalog "accepts" also describes tools where the user enters data manually.
+export const HANDOFF_TOOLS: Record<InputKind, string[]> = {
+  image: ["image-compress", "photo-editor", "image-resize", "image-convert", "circle-crop", "images-to-pdf"],
+  pdf: ["pdf-studio", "pdf-viewer", "pdf-compress", "pdf-sign", "pdf-to-images", "pdf-rotate"],
+  json: ["json-formatter", "json-to-ts", "yaml-json", "json-flatten", "jsonpath-tester", "diff-checker"],
+  csv: ["csv-studio", "diff-checker", "word-counter"],
+  svg: ["svg-optimizer", "svg-to-png", "image-convert"],
+  markdown: ["markdown-studio", "word-counter", "text-compare"],
+  code: ["diff-checker", "regex-tester", "text-compare"],
+  color: ["color-converter", "gradient-lab"],
+  audio: ["audio-inspector", "audio-trimmer", "audio-convert", "audio-speed", "audio-normalize", "audio-silence-trim"],
+  video: ["video-frame-grab", "gif-maker"],
+  zip: ["zip-extractor", "zip-studio", "hash-generator"],
+  text: ["word-counter", "text-transform", "text-replace", "text-compare", "markdown-studio", "hash-generator"],
+  binary: ["hash-generator", "zip-studio"],
+};
+
+function suggestedTools(kind: InputKind, label: string): ToolEntry[] {
+  const slugs = label === "YAML Config" || label === "Key-Value Config"
+    ? ["yaml-json", ...HANDOFF_TOOLS.code]
+    : HANDOFF_TOOLS[kind];
+  return slugs.map(getToolBySlug).filter((tool): tool is ToolEntry => !!tool);
+}
+
 export function classifyFileInput(file: File): ClassificationResult {
   const name = file.name;
   const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
@@ -1956,22 +1981,16 @@ export function classifyFileInput(file: File): ClassificationResult {
     kind = "zip";
     label = "ZIP Archive";
   } else if (mime.startsWith("text/") || ["txt", "log", "ts", "tsx", "js", "py", "sql", "tex"].includes(ext)) {
-    kind = ext === "txt" || ext === "log" ? "text" : "code";
+    kind = ext === "txt" || ext === "log" || mime === "text/plain" ? "text" : "code";
     label = ext ? `${ext.toUpperCase()} File` : "Plain Text";
   }
-
-  const matched = TOOLS.filter((t) => t.accepts.includes(kind)).slice(0, 6);
-  const fallback =
-    matched.length > 0
-      ? matched
-      : TOOLS.filter((t) => ["hash-generator", "zip-studio", "json-formatter"].includes(t.slug));
 
   return {
     kind,
     label,
     summary: `${name} · ${formatBytes(file.size)}`,
     preview: `${mime || "application/octet-stream"} · Inspected locally via File API`,
-    matchedTools: fallback,
+    matchedTools: suggestedTools(kind, label),
   };
 }
 
@@ -1998,7 +2017,7 @@ export function classifyTextInput(raw: string): ClassificationResult {
   } else if (/^<svg[\s>]/i.test(trimmed)) {
     kind = "svg";
     label = "SVG Markup";
-  } else if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed) || /^(rgb|hsl|oklch)\(/i.test(trimmed)) {
+  } else if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)) {
     kind = "color";
     label = "Color Value";
   } else if (/^#{1,6}\s+.+/m.test(trimmed) || /```[\s\S]*```/.test(trimmed)) {
@@ -2012,24 +2031,11 @@ export function classifyTextInput(raw: string): ClassificationResult {
     label = "Key-Value Config";
   }
 
-  const matched = TOOLS.filter((t) => t.accepts.includes(kind));
-  const padded =
-    matched.length >= 4
-      ? matched.slice(0, 6)
-      : [
-          ...matched,
-          ...TOOLS.filter(
-            (t) =>
-              !matched.some((m) => m.slug === t.slug) &&
-              t.accepts.includes("text")
-          ),
-        ].slice(0, 6);
-
   return {
     kind,
     label,
     summary: `${raw.length} chars · ${lines} ${lines === 1 ? "line" : "lines"} · ${formatBytes(bytes)}`,
     preview: trimmed.slice(0, 140) + (trimmed.length > 140 ? "…" : ""),
-    matchedTools: padded,
+    matchedTools: suggestedTools(kind, label),
   };
 }

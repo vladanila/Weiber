@@ -10,7 +10,7 @@ import {
   Minimize2,
   Star,
 } from "lucide-react";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
@@ -38,6 +38,32 @@ export function ToolWorkbench({
     clearStagedInput,
     notify,
   } = useApp();
+
+  // Each routed workbench mounts once. Claim only its own input and release
+  // the global reference before another route can see the same file.
+  const [incoming, setIncoming] = useState(() =>
+    stagedInput?.targetSlug === tool.slug ? stagedInput : null
+  );
+  const clearIncoming = useCallback(() => setIncoming(null), []);
+  const [readFailed, setReadFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const textFile = incoming?.mode === "file" && [
+    "json-formatter", "json-to-ts", "yaml-json", "json-flatten", "jsonpath-tester", "word-counter",
+    "text-transform", "text-replace", "text-compare", "svg-optimizer", "svg-to-png",
+  ].includes(tool.slug) ? incoming.file : undefined;
+
+  useEffect(() => {
+    if (!incoming) return;
+    clearStagedInput(incoming.id);
+    if (!textFile) return;
+    let active = true;
+    void textFile.text().then((text) => {
+      if (active) setIncoming({ ...incoming, mode: "text", text, file: undefined });
+    }).catch(() => {
+      if (active) setReadFailed(true);
+    });
+    return () => { active = false; };
+  }, [clearStagedInput, incoming, textFile, retry]);
 
   const [focusMode, setFocusMode] = useState(false);
   const [relatedOpen, setRelatedOpen] = useState(false);
@@ -221,7 +247,18 @@ export function ToolWorkbench({
         </div>
       </div>
 
-      {RegisteredTool ? (
+      {textFile ? (
+        <div className="studio-card rounded-2xl p-6 text-sm" role="status">
+          {readFailed ? (
+            <>Could not read {textFile.name}.{" "}
+              <button className="font-semibold underline" onClick={() => {
+                setReadFailed(false);
+                setRetry((value) => value + 1);
+              }}>Try again</button>
+            </>
+          ) : `Reading ${textFile.name}…`}
+        </div>
+      ) : RegisteredTool ? (
         <Suspense
           fallback={
             <div className="studio-card flex min-h-[320px] items-center justify-center rounded-3xl p-8 text-sm text-[var(--text-muted)]">
@@ -232,8 +269,8 @@ export function ToolWorkbench({
           <RegisteredTool
             tool={tool}
             category={category}
-            stagedInput={stagedInput}
-            onClearStagedInput={clearStagedInput}
+            stagedInput={incoming}
+            onClearStagedInput={clearIncoming}
             onRecordFile={recordRecentFile}
             notify={notify}
           />

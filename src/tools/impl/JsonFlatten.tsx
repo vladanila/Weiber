@@ -40,10 +40,10 @@ function unflattenObj(flat: Record<string, unknown>): Record<string, unknown> {
   return root;
 }
 
-export default function JsonFlatten({ notify }: ToolComponentProps) {
+export default function JsonFlatten({ stagedInput, notify }: ToolComponentProps) {
   const [mode, setMode] = useState<"flatten" | "unflatten">("flatten");
   const [input, setInput] = useState(
-    JSON.stringify({ user: { name: "Weiber", prefs: { theme: "light", tools: 120 } } }, null, 2)
+    stagedInput?.text ?? JSON.stringify({ user: { name: "Weiber", prefs: { theme: "light", tools: 120 } } }, null, 2)
   );
 
   const result = useMemo(() => {
@@ -90,6 +90,7 @@ export default function JsonFlatten({ notify }: ToolComponentProps) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <textarea
+          aria-label="Source JSON"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           rows={11}
@@ -97,6 +98,7 @@ export default function JsonFlatten({ notify }: ToolComponentProps) {
           className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 font-[family-name:var(--font-mono)] text-xs"
         />
         <textarea
+          aria-label="Transformed JSON output"
           readOnly
           value={result.error ? `Error: ${result.error}` : result.text}
           rows={11}

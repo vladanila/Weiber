@@ -67,9 +67,9 @@ export function usePdfSource({
       stagedInput.mime === "application/pdf" ||
       stagedInput.name.toLowerCase().endsWith(".pdf");
     if (!isPdf) return;
-    handoffLoadedRef.current = stagedInput.id;
     const stagedFile = stagedInput.file;
     const timer = window.setTimeout(() => {
+      handoffLoadedRef.current = stagedInput.id;
       onClearStagedInput();
       void loadFile(stagedFile);
     }, 20);
@@ -114,6 +114,7 @@ export function usePdfSource({
   return {
     file,
     bytes,
+    setBytes,
     busy,
     setBusy,
     error,

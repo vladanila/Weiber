@@ -234,6 +234,7 @@ export default function DiffInspector({
           <span className="text-[var(--text-muted)]">
             {result?.stats.unchanged ?? 0} unchanged
           </span>
+          {result?.approximate && <span className="text-[var(--amber)]">Approximate alignment for large changes</span>}
         </div>
       </div>
 

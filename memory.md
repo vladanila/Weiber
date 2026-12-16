@@ -64,7 +64,7 @@ Verified from `package.json`:
 - `vitest.config.ts` — Sets `environment: "node"` and `@` -> `./src` alias.
 - `AGENTS.md` — Next.js `16.5.1` agent notice (auto-managed by Next.js CLI; preserve existing blocks).
 - `public/pdf/pdf.worker.min.mjs` — Static PDF.js worker script.
-- `public/sw.js` — Offline service worker (`CACHE_NAME = "weiber-offline-v1"`); caches `./`, `./icon.svg`, `./manifest.webmanifest` on install and uses network-first with cache fallback for same-origin `GET` requests.
+- `public/sw.js` — The postbuild script stamps a content version in `out/sw.js` and lists static assets in `out/offline.json`. Settings can save pinned routes and shared assets for this release. Each deployment scope maintains its own network-first cache.
 
 ### App Router Routes (`src/app/`)
 Static export generates `146` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 125):
@@ -80,7 +80,7 @@ Static export generates `146` routes (`/` + info pages + `/categories/[category]
 ### Core Application Systems
 1. **Catalog & Auto-Classifier (`src/data/catalog.ts`)**
    - Exports `CATEGORIES` (`10` categories across `4` groups: `"Documents & Data"`, `"Media & Design"`, `"Dev & Security"`, `"Core Utilities"`) and `TOOLS` (`125` `ToolEntry` definitions).
-   - Exports `classifyFileInput(file)` and `classifyTextInput(raw)` used by `UniversalSpotlightDrop` to detect file MIME/extensions or pasted JSON/SVG/CSS colors/Markdown/CSV/config snippets and route directly to matching tools.
+   - Exports `classifyFileInput(file)` and `classifyTextInput(raw)` used by `UniversalSpotlightDrop` to detect file MIME/extensions or pasted JSON/SVG/hex colors/Markdown/CSV/config snippets and route directly to matching tools.
    - Allowed `EngineTarget` union values:
      - `"Canvas / OffscreenCanvas"`
      - `"Web Worker"`
@@ -94,10 +94,10 @@ Static export generates `146` routes (`/` + info pages + `/categories/[category]
 3. **Global Context & Persistence (`src/components/AppContext.tsx`, `src/lib/storage.ts`, `src/lib/vault.ts`)**
    - `AppContext` manages resolved theme (`data-theme`), keyboard shortcuts (`Ctrl/Cmd+K` and `/` open Spotlight search), `toasts` (max 4, auto-dismiss `2600ms`), `stagedInput` handoffs (`stageFileInput`, `stageTextInput`, `clearStagedInput`), `favorites`, `recentTools`, and registers `${basePath}/sw.js`.
    - `src/lib/storage.ts`: Stores preferences under `localStorage` key `weiber:prefs:v1` (`DEFAULT_PREFS`: `theme: "light"`, `favorites: ["image-compress", "pdf-studio"]`, `recentTools: []`, `rememberRecents: true`, `keepLocalCopies: false`).
-   - `src/lib/vault.ts`: IndexedDB database `weiber-vault` (store `recent-files`), caps history at `15` entries and stores optional local `Blob` copies up to `25 MB` (`MAX_LOCAL_COPY_BYTES`) only when `keepLocalCopies` is enabled.
+   - `src/lib/vault.ts`: IndexedDB database `weiber-vault` (store `recent-files`), caps history at `15` entries and stores optional local `Blob` copies up to `25 MiB` (`MAX_LOCAL_COPY_BYTES`) only when `keepLocalCopies` is enabled.
 4. **Web Workers (`src/workers/` & `src/lib/browser.ts`)**
    - `useWorkerTask` in `src/lib/browser.ts` manages cancellation, timing, and cleanup on unmount.
-   - Active workers: `csv.worker.ts`, `diff.worker.ts`, `gif.worker.ts`, `regex.worker.ts`, `zip.worker.ts`.
+   - Active workers: `csv.worker.ts`, `diff.worker.ts`, `gif.worker.ts`, `json.worker.ts`, `regex.worker.ts`, `zip.worker.ts`.
 5. **Library Modules (`src/lib/`)**
    - Domain helpers: `audioTools.ts`, `browser.ts`, `cryptoTools.ts`, `csvEngine.ts`, `designTools.ts`, `diffEngine.ts`, `fileTools.ts`, `gradientTools.ts`, `imageTools.ts`, `jsonTools.ts`, `markdownTools.ts`, `pdfRasterTools.ts`, `pdfTools.ts`, `qrTools.ts`, `securityTools.ts`, `storage.ts`, `textTools.ts`, `unitEngine.ts`, `useObjectUrl.ts`, `usePdfSource.ts`, `utilityTools.ts`, `vault.ts`, `videoTools.ts`.
    - PDF.js setup in `src/lib/pdfRasterTools.ts` derives `basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || ""` and points `pdfjs.GlobalWorkerOptions.workerSrc` to `${basePath}/pdf/pdf.worker.min.mjs`.
@@ -114,18 +114,24 @@ Static export generates `146` routes (`/` + info pages + `/categories/[category]
 - **Utility & Motion Classes:** `.studio-hatch`, `.studio-card`, `.studio-card-elevated`, `.glass-bar`, `.glass-floating`, `.anim-spotlight`, `.anim-drawer`, `.anim-page`, `.studio-art-hover`, `.studio-watermark-hover`, wrapped with `@media (prefers-reduced-motion: reduce)`.
 
 ### Core UI Components (`src/components/`)
-- `StudioShell.tsx`: Sticky header (`Explore` categories menu, mobile `Menu` drawer, `Ctrl+K` Spotlight search trigger, `Offline` status popover, `Recent`, GitHub link to `https://github.com/vladanila/Weiber`, `?` keyboard shortcuts dialog, 3-way `Light / Dark / Auto` pill), collapsible desktop left category rail (`xl:block`, highlights active category on both `/categories/*` and `/tools/*`, expandable top-3 previews), `<main key={pathname} className="anim-page ...">`, footer (`/`, `/tools/`, `/recent/`, `/privacy/`, `/settings/`), mobile bottom dock (`md:hidden`).
+- `StudioShell.tsx`: Sticky header (`Explore` categories menu, mobile `Menu` drawer, `Ctrl+K` Spotlight search trigger, `Local` processing status popover, `Recent`, GitHub link to `https://github.com/vladanila/Weiber`, `?` keyboard shortcuts dialog, 3-way `Light / Dark / Auto` pill), collapsible desktop left category rail (`xl:block`, highlights active category on both `/categories/*` and `/tools/*`, expandable top-3 previews), `<main key={pathname} className="anim-page ...">`, footer (`/`, `/tools/`, `/recent/`, `/privacy/`, `/settings/`), mobile bottom dock (`md:hidden`).
 - `HomeCover.tsx`: Compact editorial hero (`Weiber tools`, `WeiberLogo`, watermark), `UniversalSpotlightDrop` (global paste + drag-drop + sample buttons), `Common tasks` intent bar, `Your Pinned Tools`, `Featured` card grid, `Popular` 4-col grid, `Categories` group filter tabs + 3-col cards capped at `5` pills (`+N more ->`), `Architecture` strip.
 - `CategoryView.tsx`: Sibling category pill switcher, category hero banner, single-featured full-width grid logic (`grid-cols-1` when `featuredTools.length === 1`), input-type filter pills showing counts, keyword filter, `Featured / A-Z` sort toggle.
 - `ToolWorkbench.tsx`: Breadcrumb, `Expand / Exit focus` full-viewport mode (`Esc` exits), `Copy slug`, `Pin tool` toggle, `engineTarget` badge, `Related` popover (`You may also need`), lazy `<RegisteredTool>`, bottom status bar (`Ready · {engineTarget}` | `Runs in this browser · nothing uploaded`), `Also useful for` tags, related tool cards.
-- `ToolChainBar.tsx`: Renders `"Send output to:"` action pills whenever a tool produces a `File` output, calling `stageFileInput(file, targetSlug)` and navigating to `/tools/${targetSlug}/` (already wired across 18 PDF and Image tools).
+- `ToolChainBar.tsx` uses `src/data/workflows.ts` to choose valid destinations. The receiving workbench claims its input once. Users can set a preferred next tool for each source and reorder pins on the Recent page.
 - `AllToolsDirectory.tsx`: Complete `125`-tool index at `/tools/` with category jump pills, `Categories at a glance` summary table, and per-category card grids with `Quick info` descriptions.
 - `BitmapPreviewCanvas.tsx`: Renders image `Blob`s safely to `<canvas>` via `decodeImageAsset` with crisp upscaling (`minPreviewEdge = 512`) for small favicons/icons.
 - `AudioWaveform.tsx`, `StudioCards.tsx`, `StudioLink.tsx`, `CategoryIcon.tsx`, `ToolPreviewArt.tsx`, `ToolChunkFallback.tsx`, `WeiberLogo.tsx`.
 
 ---
 
-## 6. Complete Tool Suite (`10` Categories · `125` Tools)
+## 6. Complete Tool Suite
+
+<!-- catalog-summary -->
+The catalog has **125 tools** in **10 categories**. **13 source tools** offer **47 file handoffs**.
+
+Images (23) · PDF & Docs (21) · Data & Tables (7) · Developer (13) · Text & Writing (7) · Design & SVG (11) · Audio & Video (15) · Security & Crypto (9) · Archives & Files (9) · Calculators & Units (10)
+<!-- /catalog-summary -->
 
 1. **`01` Images (`images` · Media & Design · `Canvas` · `23` tools)**
    - `photo-editor` (Photo Studio ★), `image-compress` (Image Compressor ★), `image-convert` (Format Converter), `screenshot-studio` (Frame Studio), `contact-sheet` (Contact Sheet ★), `batch-image` (Batch Image Processor), `image-resize` (Resize Image), `image-crop` (Crop & Rotate Image), `image-redact` (Pixelate & Blur), `image-watermark` (Image Watermark), `image-color-picker` (Image Color Picker), `image-splitter` (Image Grid Splitter), `exif-viewer` (EXIF & Metadata Viewer), `image-diff` (Image Pixel Diff), `image-border` (Rounded Corners & Border), `signature-extractor` (Signature Extractor), `remove-solid-bg` (Remove Solid Background), `image-effects` (Image Effects & Filters), `image-stitch` (Stitch Images), `image-base64` (Image to Base64), `image-ascii` (Image to ASCII Art), `circle-crop` (Circle Crop), `sprite-sheet` (Sprite Sheet Generator).
@@ -161,9 +167,12 @@ Static export generates `146` routes (`/` + info pages + `/categories/[category]
 
 ### Standard Verification Commands
 ```powershell
-npm.cmd test       # Runs Vitest (src/lib/__tests__/core.test.ts)
-npm.cmd run lint   # Runs ESLint across src/ (must exit 0 with zero errors/warnings)
-npm.cmd run build  # Static Next.js export into ./out (146 routes for 125 tools)
+npm.cmd test                         # Run all Vitest suites
+npm.cmd run catalog -- --check       # Check the generated catalog summary
+npm.cmd run catalog                  # Refresh that summary after a catalog change
+npm.cmd run lint -- --max-warnings 0
+npm.cmd run typecheck
+npm.cmd run build                    # Export and verify routes, links and workers
 npm.cmd run dev    # Starts local Next.js dev server
 ```
 
@@ -202,11 +211,15 @@ npm.cmd run dev    # Starts local Next.js dev server
 6. **Docs & Tests:** Update tool counts/listings in `README.md`, `memory.md`, and `src/lib/__tests__/core.test.ts` (update expected `TOOLS` length assertion + add pure-logic unit tests if appropriate).
 7. **Verify & Ship:** Run `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run build`; verify UI in headless/live browser; commit, push (`origin/main`), and deploy to Cloudflare Workers (`cf.cmd deploy ./out`).
 
+### Current workflow and data guarantees
+- The CSV preview shows at most 500 rows. Copy and export use the complete parsed dataset. Text mode preserves values such as leading zeroes.
+- PDF cleanup covers document information and XMP. Page content, annotations and embedded files can still contain personal information. Invalid page selections block export.
+- Batch ZIP outputs reserve original names before resolving collisions. Format Converter, Resize Image and Audio Converter support multiple inputs. Resize Image also estimates print dimensions.
+- JSON Lab runs analysis in a worker from 65,536 UTF-16 code units and computes secondary views on demand. The worker has a synchronous fallback.
+- Run both root and `/Weiber` builds before release. The Pages workflow runs the checks before publishing. Live deployment is a separate action.
+
 ### High-Value Future Upgrade Ideas
-- **More `ToolChainBar` Handoffs:** Wire output file handoffs from `PdfToImages` -> `ImageCompressor` / `ContactSheet` / `PaletteExtractor`, `FrameExtractor` -> `PhotoStudio` / `CircleCrop` / `ImageEffects`, and `AudioClipper` / `AudioRecorder` -> `AudioNormalize` / `AudioSilenceTrim`.
-- **Expanded Automated Test Suite:** Add Vitest specs for `jsonTools`, `cryptoTools`, `textTools`, `unitEngine`, `csvEngine`, and `qrTools` alongside `core.test.ts`.
-- **Multi-File Batch Queues:** Extend single-file image/audio converters (`FormatConverter`, `ImageResize`, `AudioConverter`) with optional multi-file batch ZIP export.
 - **Additional Client-Side Utilities (Within Scope):**
-  - *Images / Design:* SVG Path Inspector, Mesh/Noise Background Generator, WebP/AVIF Frame Stripper, Print DPI / Aspect Calculator.
+  - *Images / Design:* SVG Path Inspector, Mesh/Noise Background Generator, WebP/AVIF Frame Stripper.
   - *Data / Dev:* TOML / INI / ENV Formatter, JWT Generator (HS256 via Web Crypto), HTTP Header / Status Code Reference, GraphQL Query Formatter.
   - *Audio:* Audio Fade / Echo / Low-Pass FX (`OfflineAudioContext`), Stereo Balance / Channel Splitter.

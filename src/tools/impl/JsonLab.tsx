@@ -17,11 +17,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import { copyToClipboard, downloadText } from "@/lib/browser";
 import {
-  computeJsonMetrics,
+  analyzeJson,
   extractTableData,
   formatJsonValue,
-  parseJsonInput,
-  sortValueKeys,
   tableToCsvString,
   toJsonSchemaString,
   toYamlString,
@@ -155,7 +153,7 @@ export default function JsonLab({
   notify,
 }: ToolComponentProps) {
   const [rawText, setRawText] = useState<string>(() => {
-    if (stagedInput?.mode === "text" && stagedInput.text) {
+    if (stagedInput?.mode === "text" && stagedInput.text !== undefined) {
       return stagedInput.text;
     }
     return DEFAULT_JSON;
@@ -171,54 +169,57 @@ export default function JsonLab({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const request = useMemo(() => ({ rawText, jsonLines, sortKeys }), [rawText, jsonLines, sortKeys]);
+  const [analysis, setAnalysis] = useState<{
+    request: typeof request;
+    result: ReturnType<typeof analyzeJson>;
+  } | null>(null);
+  const large = rawText.length >= 64 * 1024;
+  const immediate = useMemo(() => large ? null : analyzeJson(request), [large, request]);
   useEffect(() => {
-    if (stagedInput?.mode !== "file" || !stagedInput.file) return;
-    let active = true;
-    const file = stagedInput.file;
-    void file.text().then((content) => {
-      if (!active) return;
-      setRawText(content);
-      setLoadedFileName(file.name);
-    });
+    if (!large) return;
+    let worker: Worker | undefined;
+    const timer = window.setTimeout(() => {
+      const fallback = () => setAnalysis({ request, result: analyzeJson(request) });
+      try {
+        worker = new Worker(new URL("../../workers/json.worker.ts", import.meta.url));
+        worker.onmessage = ({ data }) => {
+          setAnalysis({ request, result: data });
+          worker?.terminate();
+        };
+        worker.onerror = () => {
+          worker?.terminate();
+          fallback();
+        };
+        worker.postMessage(request);
+      } catch {
+        fallback();
+      }
+    }, 100);
     return () => {
-      active = false;
+      window.clearTimeout(timer);
+      worker?.terminate();
     };
-  }, [stagedInput]);
+  }, [large, request]);
 
-  const parsed = useMemo(
-    () => parseJsonInput(rawText, jsonLines),
-    [rawText, jsonLines]
-  );
-
-  const preparedValue = useMemo(() => {
-    if (!parsed.ok) return null;
-    return sortKeys ? sortValueKeys(parsed.value) : parsed.value;
-  }, [parsed, sortKeys]);
-
-  const metrics = useMemo(() => {
-    if (preparedValue === null) return null;
-    return computeJsonMetrics(preparedValue, rawText);
-  }, [preparedValue, rawText]);
-
+  const current = immediate ?? (analysis?.request === request ? analysis.result : null);
+  const parsed = useMemo(() => current?.parsed ?? { ok: false as const, error: { message: "Parsing…", line: null, column: null } }, [current]);
+  const preparedValue = parsed.ok ? parsed.value : null;
+  const metrics = current?.metrics ?? null;
   const tableData = useMemo(
-    () => (preparedValue !== null ? extractTableData(preparedValue) : null),
-    [preparedValue]
+    () => (activeTab === "table" || activeTab === "csv") && preparedValue !== null
+      ? extractTableData(preparedValue) : null,
+    [activeTab, preparedValue]
   );
-
   const yamlText = useMemo(
-    () => (preparedValue !== null ? toYamlString(preparedValue) : ""),
-    [preparedValue]
+    () => activeTab === "yaml" && preparedValue !== null ? toYamlString(preparedValue) : "",
+    [activeTab, preparedValue]
   );
-
   const schemaText = useMemo(
-    () => (preparedValue !== null ? toJsonSchemaString(preparedValue) : ""),
-    [preparedValue]
+    () => activeTab === "schema" && preparedValue !== null ? toJsonSchemaString(preparedValue) : "",
+    [activeTab, preparedValue]
   );
-
-  const csvText = useMemo(
-    () => (tableData ? tableToCsvString(tableData) : ""),
-    [tableData]
-  );
+  const csvText = useMemo(() => tableData ? tableToCsvString(tableData) : "", [tableData]);
 
   const handleBeautify = useCallback(() => {
     if (!parsed.ok) {
@@ -292,16 +293,18 @@ export default function JsonLab({
   }, [activeTab, csvText, indent, jsonLines, parsed, rawText, schemaText, sortKeys, yamlText]);
 
   const handleCopy = async () => {
+    if (!current) return;
     const { text } = getActivePayload();
     const ok = await copyToClipboard(text);
     notify(ok ? `Copied ${activeTab.toUpperCase()} output` : "Copy failed", ok ? "success" : "warn");
   };
 
   const handleExport = useCallback(() => {
+    if (!current) return;
     const { text, filename, mime } = getActivePayload();
     downloadText(text, filename, mime);
     notify(`Exported ${filename}`, "success");
-  }, [getActivePayload, notify]);
+  }, [current, getActivePayload, notify]);
 
   const loadLocalFile = (file: File) => {
     onRecordFile(file, tool.slug);
@@ -472,6 +475,8 @@ export default function JsonLab({
                 className="min-h-[380px] w-full flex-1 resize-y rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4 font-[family-name:var(--font-mono)] text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
+          ) : !current ? (
+            <p role="status">Parsing in background…</p>
           ) : !parsed.ok ? (
             <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-[var(--rose)]/40 bg-[var(--rose)]/5 p-6 text-center">
               <AlertCircle className="size-8 text-[var(--rose)]" />
@@ -697,7 +702,7 @@ export default function JsonLab({
 
       {/* Live Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">
-        {parsed.ok ? (
+        {!current ? <span role="status">Parsing in background…</span> : parsed.ok ? (
           <div className="flex items-center gap-2 text-[var(--accent)]">
             <CheckCircle2 className="size-3.5" />
             <span className="font-medium">

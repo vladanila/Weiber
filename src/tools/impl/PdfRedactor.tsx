@@ -54,7 +54,6 @@ export default function PdfRedactor({
   const [boxes, setBoxes] = useState<RedactionBox[]>([]);
   const [fillColor, setFillColor] = useState("#000000");
   const [flattenDpi, setFlattenDpi] = useState(150);
-  const [stripMetadata, setStripMetadata] = useState(true);
   const [draft, setDraft] = useState<DragDraft | null>(null);
 
   const [exporting, setExporting] = useState(false);
@@ -212,7 +211,6 @@ export default function PdfRedactor({
         boxes,
         dpi: flattenDpi,
         fillColor,
-        stripMetadata,
       });
       const copy = new Uint8Array(outBytes.byteLength);
       copy.set(outBytes);
@@ -491,15 +489,10 @@ export default function PdfRedactor({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)]">
-            <input
-              type="checkbox"
-              checked={stripMetadata}
-              onChange={(e) => setStripMetadata(e.target.checked)}
-              className="accent-[var(--accent)]"
-            />
-            Strip author, title &amp; PDF metadata
-          </label>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+            Export creates a new PDF from flattened page images without copying document metadata.
+            Check each page for visible information before sharing.
+          </p>
 
           {/* Mask list */}
           <div className="space-y-2 border-t border-[var(--border-subtle)] pt-4">

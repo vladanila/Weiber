@@ -1,6 +1,6 @@
 "use client";
 
-import { zipSync } from "fflate";
+import { packFiles } from "@/lib/zipTools";
 import {
   AlertTriangle,
   Archive,
@@ -68,29 +68,13 @@ export default function BatchRename({
 
   const handleDownloadZip = async () => {
     if (previews.length === 0) return;
-    const entries: Record<string, Uint8Array> = {};
-    const usedNames = new Map<string, number>();
-
-    for (const item of previews) {
-      let target = item.nextName;
-      const seen = usedNames.get(target) ?? 0;
-      usedNames.set(target, seen + 1);
-      if (seen > 0) {
-        const dot = target.lastIndexOf(".");
-        target =
-          dot > 0
-            ? `${target.slice(0, dot)}-${seen + 1}${target.slice(dot)}`
-            : `${target}-${seen + 1}`;
-      }
-      entries[target] = new Uint8Array(await item.file.arrayBuffer());
+    try {
+      const archive = await packFiles(previews.map((item) => ({ name: item.nextName, blob: item.file })));
+      downloadBlob(archive.blob, "weiber-renamed-files.zip");
+      notify(`Packed ${archive.count} files into ZIP`, "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not create ZIP", "warn");
     }
-
-    const zipped = zipSync(entries, { level: 6 });
-    downloadBlob(
-      new Blob([zipped.slice()], { type: "application/zip" }),
-      "weiber-renamed-files.zip"
-    );
-    notify(`Exported ZIP with ${previews.length} renamed files`, "success");
   };
 
   return (

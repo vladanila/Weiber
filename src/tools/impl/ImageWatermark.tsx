@@ -67,9 +67,9 @@ export default function ImageWatermark({
       return;
     }
     if (handoffRef.current === stagedInput.id) return;
-    handoffRef.current = stagedInput.id;
     const f = stagedInput.file;
     const t = window.setTimeout(() => {
+      handoffRef.current = stagedInput.id;
       onClearStagedInput();
       loadImage(f);
     }, 20);

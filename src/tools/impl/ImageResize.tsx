@@ -1,5 +1,7 @@
 "use client";
 
+import { BatchZipControl } from "@/components/BatchZipControl";
+
 import {
   Download,
   FileUp,
@@ -8,7 +10,7 @@ import {
   Trash2,
   Unlock,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
@@ -17,6 +19,8 @@ import {
   decodeImageAsset,
   generateSamplePhotoFile,
   resizeImageAsset,
+  fitImageBox,
+  printDimensions,
   type ImageEncodeResult,
   type ImageOutputFormat,
 } from "@/lib/imageTools";
@@ -35,10 +39,16 @@ export default function ImageResize({
   const [targetH, setTargetH] = useState(800);
   const [lockRatio, setLockRatio] = useState(true);
   const [format, setFormat] = useState<ImageOutputFormat>("image/png");
+  const [dpi, setDpi] = useState("300");
+  const print = printDimensions(targetW, targetH, Number(dpi));
   const [quality, setQuality] = useState(90);
-  const [result, setResult] = useState<ImageEncodeResult | null>(null);
+  const request = useMemo(() => ({ sourceFile, targetW, targetH, format, quality }),
+    [sourceFile, targetW, targetH, format, quality]);
+  const [output, setResult] = useState<{ request: typeof request; value: ImageEncodeResult } | null>(null);
+  const result = output?.request === request ? output.value : null;
   const [isDragging, setIsDragging] = useState(false);
 
+  const loadId = useRef(0);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const handoffRef = useRef<string | null>(null);
 
@@ -48,11 +58,20 @@ export default function ImageResize({
         notify("Please select a raster image", "warn");
         return;
       }
-      const asset = await decodeImageAsset(file);
+      const id = ++loadId.current;
+      setSourceFile(null);
+      setOrigSize({ w: 0, h: 0 });
+      const asset = await decodeImageAsset(file).catch(() => null);
+      if (!asset) {
+        if (id === loadId.current) notify("Unable to open this image. Choose another file or retry.", "warn");
+        return;
+      }
       try {
+        if (id !== loadId.current) return;
         setOrigSize({ w: asset.width, h: asset.height });
-        setTargetW(asset.width);
-        setTargetH(asset.height);
+        const box = fitImageBox(asset.width, asset.height, Math.min(6144, asset.width), Math.min(6144, asset.height));
+        setTargetW(box.w);
+        setTargetH(box.h);
         setSourceFile(file);
         onRecordFile(file, tool.slug);
         notify(`Loaded ${file.name} (${asset.width}×${asset.height})`, "success");
@@ -72,9 +91,9 @@ export default function ImageResize({
       return;
     }
     if (handoffRef.current === stagedInput.id) return;
-    handoffRef.current = stagedInput.id;
     const f = stagedInput.file;
     const t = window.setTimeout(() => {
+      handoffRef.current = stagedInput.id;
       onClearStagedInput();
       void loadFile(f);
     }, 20);
@@ -92,36 +111,35 @@ export default function ImageResize({
         quality,
       })
         .then((res) => {
-          if (active) setResult(res);
+          if (active) setResult({ request, value: res });
         })
-        .catch(() => {});
+        .catch(() => { if (active) notify("Unable to resize this image.", "warn"); });
     }, 40);
     return () => {
       active = false;
       window.clearTimeout(t);
     };
-  }, [sourceFile, targetW, targetH, format, quality]);
+  }, [sourceFile, targetW, targetH, format, quality, request, notify]);
 
+  const setBox = ({ w, h }: { w: number; h: number }) => {
+    setTargetW(w);
+    setTargetH(h);
+  };
   const handleWidthChange = (nextW: number) => {
-    const cleanW = Math.max(1, Math.min(6144, nextW));
-    setTargetW(cleanW);
-    if (lockRatio && origSize.w > 0) {
-      setTargetH(Math.max(1, Math.round((cleanW / origSize.w) * origSize.h)));
-    }
+    const w = Math.max(1, Math.min(6144, Math.round(nextW)));
+    if (lockRatio && origSize.w > 0) setBox(fitImageBox(origSize.w, origSize.h, w, 6144));
+    else setTargetW(w);
   };
 
   const handleHeightChange = (nextH: number) => {
-    const cleanH = Math.max(1, Math.min(6144, nextH));
-    setTargetH(cleanH);
-    if (lockRatio && origSize.h > 0) {
-      setTargetW(Math.max(1, Math.round((cleanH / origSize.h) * origSize.w)));
-    }
+    const h = Math.max(1, Math.min(6144, Math.round(nextH)));
+    if (lockRatio && origSize.h > 0) setBox(fitImageBox(origSize.w, origSize.h, 6144, h));
+    else setTargetH(h);
   };
 
   const applyScale = (factor: number) => {
     if (origSize.w <= 0) return;
-    setTargetW(Math.max(1, Math.round(origSize.w * factor)));
-    setTargetH(Math.max(1, Math.round(origSize.h * factor)));
+    setBox(fitImageBox(origSize.w, origSize.h, Math.min(6144, origSize.w * factor), Math.min(6144, origSize.h * factor)));
   };
 
   return (
@@ -162,6 +180,7 @@ export default function ImageResize({
               type="button"
               onClick={() => {
                 setSourceFile(null);
+                setOrigSize({ w: 0, h: 0 });
                 setResult(null);
               }}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--rose)]"
@@ -177,7 +196,7 @@ export default function ImageResize({
           disabled={!result || !sourceFile}
           onClick={() => {
             if (!result || !sourceFile) return;
-            const ext = IMAGE_FORMAT_OPTIONS.find((f) => f.mime === format)?.ext ?? "png";
+            const ext = IMAGE_FORMAT_OPTIONS.find((f) => f.mime === result.actualMime)?.ext ?? "png";
             const stem = sourceFile.name.replace(/\.[^.]+$/, "") || "resized";
             downloadBlob(result.blob, `${stem}-${result.width}x${result.height}.${ext}`);
             notify("Downloaded resized image", "success");
@@ -260,7 +279,6 @@ export default function ImageResize({
                 type="number"
                 min={1}
                 max={6144}
-                disabled={!sourceFile}
                 value={targetW}
                 onChange={(e) => handleWidthChange(Number(e.target.value) || 1)}
                 className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-[var(--text-primary)]"
@@ -275,7 +293,6 @@ export default function ImageResize({
                 type="number"
                 min={1}
                 max={6144}
-                disabled={!sourceFile}
                 value={targetH}
                 onChange={(e) => handleHeightChange(Number(e.target.value) || 1)}
                 className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-[var(--text-primary)]"
@@ -285,6 +302,7 @@ export default function ImageResize({
 
           <button
             type="button"
+            aria-pressed={lockRatio}
             onClick={() => setLockRatio((prev) => !prev)}
             className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 font-medium transition ${
               lockRatio
@@ -295,6 +313,19 @@ export default function ImageResize({
             <span>Lock Aspect Ratio</span>
             {lockRatio ? <Lock className="size-3.5" /> : <Unlock className="size-3.5" />}
           </button>
+
+          <details className="text-[var(--text-secondary)]">
+            <summary className="cursor-pointer font-semibold">Print size &amp; aspect ratio</summary>
+            <label className="my-2 flex items-center justify-between gap-2">
+              Print resolution (DPI)
+              <input type="number" min={1} step={1} value={dpi} onChange={(e) => setDpi(e.target.value)}
+                className="w-20 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2" />
+            </label>
+            <output className="block">
+              {print ? `${print.aspect} · ${print.widthIn.toFixed(2)} × ${print.heightIn.toFixed(2)} in · ${(print.widthIn * 25.4).toFixed(1)} × ${(print.heightIn * 25.4).toFixed(1)} mm` : "Enter a positive whole DPI."}
+            </output>
+            <p className="mt-1">Estimates the print size of the dimensions above. The file’s DPI tag stays unchanged by this estimate.</p>
+          </details>
 
           <div className="space-y-1.5">
             <span className="block font-semibold text-[var(--text-primary)]">Quick Scale</span>
@@ -364,6 +395,17 @@ export default function ImageResize({
           OffscreenCanvas resample · 0 bytes uploaded
         </span>
       </div>
+      <BatchZipControl
+        filename="weiber-resized.zip" accept="image/png,image/jpeg,image/webp,image/avif"
+        instructions={`Use the current ${targetW} × ${targetH} box for all images. ${lockRatio ? "Each image keeps its proportions." : "Each image uses the exact dimensions."}`}
+        convert={async (file) => {
+          const resized = await resizeImageAsset(file, {
+            targetWidth: targetW, targetHeight: targetH, fitWithin: lockRatio, format, quality,
+          });
+          const ext = IMAGE_FORMAT_OPTIONS.find((opt) => opt.mime === resized.actualMime)?.ext ?? "png";
+          return { name: file.name.replace(/\.[^.]+$/, "") + "-resized." + ext, blob: resized.blob };
+        }}
+      />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { allocateArchiveNames } from "@/lib/zipTools";
 import { strToU8, unzipSync, zipSync } from "fflate";
 
 export interface ZipEntryItem {
@@ -71,9 +72,10 @@ self.onmessage = (event: MessageEvent<ZipWorkerRequest>) => {
       return;
     }
 
-    const fileMap: Record<string, Uint8Array> = {};
-    for (const entry of msg.entries) {
-      fileMap[entry.path] = entry.bytes;
+    const fileMap: Record<string, Uint8Array> = Object.create(null);
+    const paths = allocateArchiveNames(msg.entries.map((entry) => entry.path));
+    for (const [i, entry] of msg.entries.entries()) {
+      fileMap[paths[i]] = entry.bytes;
     }
     const zipBytes = zipSync(fileMap, { level: msg.level });
     const resp: ZipWorkerResponse = {

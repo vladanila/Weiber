@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "postbuild": "node scripts/check-export.mjs",
+    "typecheck": "tsc --noEmit --incremental false",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "catalog": "vite-node scripts/catalog-summary.ts",
     "deploy": "npm run build && cf deploy ./out"
   },
   "dependencies": {

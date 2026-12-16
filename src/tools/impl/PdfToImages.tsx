@@ -1,5 +1,7 @@
 "use client";
 
+import { ToolChainBar } from "@/components/ToolChainBar";
+
 import { zipSync } from "fflate";
 import {
   AlertCircle,
@@ -16,7 +18,7 @@ import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
 import {
   inspectPdfWithPdfJs,
-  parsePageRange,
+  resolvePageSelection,
   rasterizePdfPages,
   type PdfInspectionSummary,
   type RenderedPdfPage,
@@ -40,13 +42,13 @@ export default function PdfToImages({
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [summary, setSummary] = useState<PdfInspectionSummary | null>(null);
-  const [rangeText, setRangeText] = useState("");
+  const [rangeText, setRangeText] = useState<string | null>(null);
+  const loadId = useRef(0);
   const [dpi, setDpi] = useState(150);
   const [format, setFormat] = useState<"image/png" | "image/webp" | "image/jpeg">(
     "image/png"
   );
   const [quality, setQuality] = useState(90);
-  const [rendered, setRendered] = useState<RenderedPdfPage[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(
     null
   );
@@ -56,25 +58,40 @@ export default function PdfToImages({
   const fileRef = useRef<HTMLInputElement | null>(null);
   const handoffLoadedRef = useRef<string | null>(null);
 
+  const selection = useMemo(() => summary
+    ? resolvePageSelection(rangeText, summary.pageCount)
+    : { pages: [], error: null }, [summary, rangeText]);
+  const targetPages = selection.pages;
+  const renderRequest = useMemo(() => ({ pdfBytes, targetPages, dpi, format, quality }),
+    [pdfBytes, targetPages, dpi, format, quality]);
+  const [output, setOutput] = useState<{ request: typeof renderRequest; pages: RenderedPdfPage[] } | null>(null);
+  const rendered = output?.request === renderRequest ? output.pages : [];
+
   const loadPdfFile = useCallback(
     async (file: File) => {
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
         notify("Please select a .pdf document", "warn");
         return;
       }
+      const id = ++loadId.current;
       setError(null);
-      setRendered([]);
+      setPdfFile(null);
+      setPdfBytes(null);
+      setSummary(null);
+      setProgress(null);
+      setOutput(null);
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         const info = await inspectPdfWithPdfJs(bytes);
+        if (loadId.current !== id) return;
         setPdfFile(file);
         setPdfBytes(bytes);
         setSummary(info);
-        setRangeText("");
+        setRangeText(null);
         onRecordFile(file, tool.slug);
         notify(`Loaded ${file.name} (${info.pageCount} pages)`, "success");
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Unable to read PDF");
+        if (loadId.current === id) setError(err instanceof Error ? err.message : "Unable to read PDF");
       }
     },
     [notify, onRecordFile, tool.slug]
@@ -87,19 +104,14 @@ export default function PdfToImages({
       stagedInput.mime === "application/pdf" ||
       stagedInput.name.toLowerCase().endsWith(".pdf");
     if (!isPdf) return;
-    handoffLoadedRef.current = stagedInput.id;
     const file = stagedInput.file;
     const timer = window.setTimeout(() => {
+      handoffLoadedRef.current = stagedInput.id;
       onClearStagedInput();
       void loadPdfFile(file);
     }, 20);
     return () => window.clearTimeout(timer);
   }, [loadPdfFile, onClearStagedInput, stagedInput]);
-
-  const targetPages = useMemo(() => {
-    if (!summary) return [];
-    return parsePageRange(rangeText, summary.pageCount);
-  }, [summary, rangeText]);
 
   useEffect(() => {
     if (!pdfBytes || targetPages.length === 0) return;
@@ -119,7 +131,7 @@ export default function PdfToImages({
       })
         .then((pages) => {
           if (!active) return;
-          setRendered(pages);
+          setOutput({ request: renderRequest, pages });
           setProgress(null);
         })
         .catch((err) => {
@@ -133,7 +145,7 @@ export default function PdfToImages({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [pdfBytes, targetPages, dpi, format, quality]);
+  }, [pdfBytes, targetPages, dpi, format, quality, renderRequest]);
 
   const handleGenerateSample = async () => {
     try {
@@ -214,7 +226,9 @@ export default function PdfToImages({
                 setPdfFile(null);
                 setPdfBytes(null);
                 setSummary(null);
-                setRendered([]);
+                loadId.current++;
+                setOutput(null);
+                setProgress(null);
                 setError(null);
                 onClearStagedInput();
               }}
@@ -265,10 +279,10 @@ export default function PdfToImages({
             isDragging ? "bg-[var(--accent-soft)]" : ""
           }`}
         >
-          {error && (
+          {(selection.error || error) && (
             <div className="flex items-center gap-2 rounded-xl border border-[var(--rose)]/40 bg-[var(--rose)]/10 p-3 text-xs text-[var(--rose)]">
               <AlertCircle className="size-4 shrink-0" />
-              <span>{error}</span>
+              <span role="alert">{selection.error || error}</span>
             </div>
           )}
 
@@ -305,7 +319,7 @@ export default function PdfToImages({
                   {pdfFile.name} ({summary?.pageCount ?? 0} total pages)
                 </span>
                 <span className="font-[family-name:var(--font-mono)] text-[var(--text-muted)]">
-                  {progress
+                  {progress && !selection.error
                     ? `Rendering ${progress.done}/${progress.total} at ${dpi} DPI…`
                     : `${rendered.length} pages rendered · ${dpi} DPI`}
                 </span>
@@ -337,6 +351,9 @@ export default function PdfToImages({
                         <span>.{activeExt}</span>
                       </button>
                     </div>
+                    <ToolChainBar currentSlug="pdf-to-images" file={() => new File(
+                      [page.blob], `page-${page.pageNumber}.${activeExt}`, { type: page.blob.type }
+                    )} />
                   </div>
                 ))}
               </div>
@@ -356,12 +373,17 @@ export default function PdfToImages({
             <input
               id="pdf-page-range"
               type="text"
-              value={rangeText}
+              aria-invalid={!!selection.error}
+              value={rangeText ?? ""}
               onChange={(e) => setRangeText(e.target.value)}
               placeholder={summary ? `1-${summary.pageCount} (all pages)` : "e.g. 1-3, 5"}
               className="mt-2 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
-            {summary && (
+            {summary && rangeText !== null && (
+              <button type="button" onClick={() => setRangeText(null)}
+                className="mt-2 text-xs font-semibold text-[var(--accent)]">Use all pages</button>
+            )}
+            {summary && !selection.error && (
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
                 Rendering {targetPages.length} of {summary.pageCount} pages:{" "}
                 {targetPages.slice(0, 6).join(", ")}

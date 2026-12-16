@@ -1,38 +1,51 @@
 "use client";
 
 import { ArrowRight, Sparkles } from "lucide-react";
+import { readPrefs, writePrefs } from "@/lib/storage";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/components/AppContext";
+import { FILE_WORKFLOWS, type WorkflowSource } from "@/data/workflows";
 import { getToolBySlug } from "@/data/catalog";
 
 interface ToolChainBarProps {
-  file: File | null;
-  currentSlug: string;
-  targetSlugs: string[];
+  file: File | (() => File) | null;
+  currentSlug: WorkflowSource;
   label?: string;
+  onPrepare?: () => void;
 }
 
 export function ToolChainBar({
   file,
   currentSlug,
-  targetSlugs,
+  onPrepare,
   label = "Send output to",
 }: ToolChainBarProps) {
   const router = useRouter();
-  const { stageFileInput, notify } = useApp();
+  const { stageFileInput, prefs } = useApp();
+  const preferred = prefs.preferredNext?.[currentSlug];
 
-  if (!file) return null;
+  if (!file) {
+    return onPrepare ? (
+      <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
+        <button type="button" onClick={onPrepare}
+          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 font-semibold text-[var(--accent)] disabled:opacity-50">
+          Prepare for next tool
+        </button>
+        <span>Apply your changes without downloading a copy.</span>
+      </div>
+    ) : null;
+  }
 
-  const targets = targetSlugs
+  const targets = FILE_WORKFLOWS[currentSlug]
     .filter((slug) => slug !== currentSlug)
     .map((slug) => getToolBySlug(slug))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+    .filter((t): t is NonNullable<typeof t> => Boolean(t))
+    .sort((a, b) => Number(b.slug === preferred) - Number(a.slug === preferred));
 
   if (targets.length === 0) return null;
 
-  const handleChain = (targetSlug: string, targetName: string) => {
-    stageFileInput(file, targetSlug);
-    notify(`Staged ${file.name} for ${targetName}`, "success");
+  const handleChain = (targetSlug: string) => {
+    stageFileInput(typeof file === "function" ? file() : file, targetSlug);
     router.push(`/tools/${targetSlug}/`);
   };
 
@@ -47,14 +60,33 @@ export function ToolChainBar({
           <button
             key={tool.slug}
             type="button"
-            onClick={() => handleChain(tool.slug, tool.name)}
+            onClick={() => handleChain(tool.slug)}
             className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
           >
+            {tool.slug === preferred && <span className="text-[var(--amber)]" aria-hidden="true">★</span>}
             <span>{tool.name}</span>
             <ArrowRight className="size-3" />
           </button>
         ))}
       </div>
+      <label className="ml-auto flex min-w-0 items-center gap-2 text-[11px] text-[var(--text-secondary)]">
+        Show first
+        <select
+          aria-label="Preferred next tool"
+          className="max-w-36 truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
+          value={targets.some((item) => item.slug === preferred) ? preferred : ""}
+          onChange={(e) => {
+            const current = readPrefs();
+            const preferredNext = { ...current.preferredNext };
+            if (e.target.value) preferredNext[currentSlug] = e.target.value;
+            else delete preferredNext[currentSlug];
+            writePrefs({ ...current, preferredNext });
+          }}
+        >
+          <option value="">Default order</option>
+          {targets.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+        </select>
+      </label>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { ToolChainBar } from "@/components/ToolChainBar";
+
 import {
   AlertCircle,
   Download,
@@ -11,7 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
-import { convertAudioFileToWav } from "@/lib/audioTools";
+import { convertAudioFileToWav, generateSampleWavFile, recordingExtension } from "@/lib/audioTools";
 import { downloadBlob } from "@/lib/browser";
 import { useObjectUrl } from "@/lib/useObjectUrl";
 import type { ToolComponentProps } from "@/tools/types";
@@ -21,6 +23,10 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
   const [elapsedSecs, setElapsedSecs] = useState(0);
   const [recordedBlob, setRecordedBlob] = useState<Blob | null>(null);
   const previewUrl = useObjectUrl(recordedBlob);
+  const extension = recordingExtension(recordedBlob?.type ?? "");
+  const clipName = recordedBlob instanceof File ? recordedBlob.name : "weiber-recording." + extension;
+  const [requesting, setRequesting] = useState(false);
+  const captureId = useRef(0);
   const [convertingWav, setConvertingWav] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +45,13 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
 
   useEffect(() => {
     return () => {
+      captureId.current = 0;
+      const recorder = recorderRef.current;
+      if (recorder) {
+        recorder.onstop = null;
+        recorder.ondataavailable = null;
+        if (recorder.state !== "inactive") recorder.stop();
+      }
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       void audioCtxRef.current?.close().catch(() => {});
@@ -58,16 +71,22 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
 
   const startRecording = async () => {
     setError(null);
-    setRecordedBlob(null);
-    setElapsedSecs(0);
+    if (requesting) return;
 
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setError("Microphone recording is unavailable in this browser context.");
       return;
     }
 
+    const id = ++captureId.current;
+    setRequesting(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // A permission prompt can resolve after the user has closed this tool.
+      if (id !== captureId.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       chunksRef.current = [];
 
@@ -88,6 +107,7 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
         const blob = new Blob(chunksRef.current, {
           type: recorder.mimeType || "audio/webm",
         });
+        if (id !== captureId.current) return;
         setRecordedBlob(blob);
         stopMeterAndStream();
         setStatus("idle");
@@ -124,14 +144,19 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
 
       recorderRef.current = recorder;
       recorder.start(200);
+      setRecordedBlob(null);
+      setElapsedSecs(0);
       setStatus("recording");
     } catch (err) {
+      if (id !== captureId.current) return;
       setError(
         err instanceof Error
           ? err.message
           : "Microphone permission was denied or unavailable."
       );
       stopMeterAndStream();
+    } finally {
+      if (id === captureId.current) setRequesting(false);
     }
   };
 
@@ -148,7 +173,8 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
   };
 
   const stopRecording = () => {
-    recorderRef.current?.stop();
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
   };
 
   const handleExportWav = async () => {
@@ -207,11 +233,12 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
           {status === "idle" ? (
             <button
               type="button"
+              disabled={requesting}
               onClick={() => void startRecording()}
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)]"
             >
               <Mic className="size-4" />
-              <span>Start Recording</span>
+              <span>{requesting ? "Waiting for permission…" : "Start Recording"}</span>
             </button>
           ) : (
             <>
@@ -233,13 +260,24 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
               </button>
             </>
           )}
+          {!recordedBlob && status === "idle" && (
+            <button type="button" disabled={requesting}
+              onClick={() => {
+                setError(null);
+                setRecordedBlob(generateSampleWavFile());
+                setElapsedSecs(0);
+              }}
+              className="rounded-xl border border-[var(--border-strong)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)]">
+              Try sample clip
+            </button>
+          )}
         </div>
 
         {recordedBlob && previewUrl && (
           <div className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-5 text-left">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[var(--text-primary)]">
-                Recorded Clip ({formatBytes(recordedBlob.size)})
+                {recordedBlob instanceof File ? "Sample clip" : "Recorded clip"} ({formatBytes(recordedBlob.size)})
               </span>
               <button
                 type="button"
@@ -251,16 +289,19 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
               </button>
             </div>
             <audio controls src={previewUrl} className="w-full" />
+            <ToolChainBar currentSlug="audio-recorder" file={() => new File(
+              [recordedBlob], clipName, { type: recordedBlob.type }
+            )} />
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => downloadBlob(recordedBlob, "weiber-recording.webm")}
+                onClick={() => downloadBlob(recordedBlob, clipName)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)]"
               >
                 <Download className="size-3.5" />
-                Download WebM
+                Download {extension.toUpperCase()}
               </button>
-              <button
+              {extension !== "wav" && <button
                 type="button"
                 disabled={convertingWav}
                 onClick={() => void handleExportWav()}
@@ -268,7 +309,7 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
               >
                 <Download className="size-3.5" />
                 <span>{convertingWav ? "Encoding WAV…" : "Export WAV"}</span>
-              </button>
+              </button>}
             </div>
           </div>
         )}

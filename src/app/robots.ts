@@ -1,14 +1,16 @@
+import { deployment } from "@/lib/site";
 import type { MetadataRoute } from "next";
 
 export const dynamic = "force-static";
 
 export default function robots(): MetadataRoute.Robots {
+  const { baseUrl, basePath } = deployment();
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/settings/", "/recent/"],
+      disallow: [`${basePath}/settings/`, `${basePath}/recent/`],
     },
-    sitemap: "https://weiber.example/sitemap.xml",
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

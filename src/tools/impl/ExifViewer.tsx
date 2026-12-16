@@ -59,11 +59,16 @@ export default function ExifViewer({
   const fileRef = useRef<HTMLInputElement | null>(null);
   const handoffRef = useRef<string | null>(null);
 
+  const loadId = useRef(0);
   const handleLoad = useCallback(
     async (file: File | null) => {
       if (!file) return;
+      const id = ++loadId.current;
+      setReport(null);
+      setSourceFile(null);
       try {
         const info = await inspectImageMarkers(file);
+        if (id !== loadId.current) return;
         setSourceFile(file);
         setReport(info);
         onRecordFile(file, "exif-viewer");
@@ -83,8 +88,8 @@ export default function ExifViewer({
       return;
     }
     if (handoffRef.current === stagedInput.id) return;
-    handoffRef.current = stagedInput.id;
     const timer = window.setTimeout(() => {
+      handoffRef.current = stagedInput.id;
       void handleLoad(stagedInput.file ?? null);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -179,7 +184,6 @@ export default function ExifViewer({
             <ToolChainBar
               file={sourceFile}
               currentSlug="exif-viewer"
-              targetSlugs={["exif-stripper", "image-compress", "image-resize"]}
               label="Clean or process with"
             />
           </div>

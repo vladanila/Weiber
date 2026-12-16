@@ -51,6 +51,7 @@ export function UniversalSpotlightDrop() {
   const [manualText, setManualText] = useState("");
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
 
+  const pendingText = useRef<{ text: string; label: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export function UniversalSpotlightDrop() {
         e.preventDefault();
         const file = files[0];
         setPendingFile(file);
-        stageFileInput(file);
+
         setResult(classifyFileInput(file));
         setManualTextOpen(false);
         notify(`Classified ${file.name} locally`, "success");
@@ -77,7 +78,7 @@ export function UniversalSpotlightDrop() {
       if (text && text.trim().length > 0) {
         e.preventDefault();
         setPendingFile(null);
-        stageTextInput(text, "Clipboard snippet");
+        pendingText.current = { text, label: "Clipboard snippet" };
         setResult(classifyTextInput(text));
         setManualTextOpen(false);
         notify("Classified pasted snippet locally", "success");
@@ -85,7 +86,7 @@ export function UniversalSpotlightDrop() {
     };
     window.addEventListener("paste", onGlobalPaste);
     return () => window.removeEventListener("paste", onGlobalPaste);
-  }, [notify, stageFileInput, stageTextInput]);
+  }, [notify]);
 
   const handleFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -93,7 +94,7 @@ export function UniversalSpotlightDrop() {
     setPasteNotice(null);
     setManualTextOpen(false);
     setPendingFile(file);
-    stageFileInput(file);
+
     setResult(classifyFileInput(file));
     notify(`Classified ${file.name} locally`, "success");
   };
@@ -105,7 +106,7 @@ export function UniversalSpotlightDrop() {
         const text = await navigator.clipboard.readText();
         if (text && text.trim().length > 0) {
           setPendingFile(null);
-          stageTextInput(text, "Clipboard snippet");
+          pendingText.current = { text, label: "Clipboard snippet" };
           setResult(classifyTextInput(text));
           setManualTextOpen(false);
           notify("Classified clipboard text locally", "success");
@@ -123,7 +124,7 @@ export function UniversalSpotlightDrop() {
   const handleManualSubmit = () => {
     if (!manualText.trim()) return;
     setPendingFile(null);
-    stageTextInput(manualText, "Manual snippet");
+    pendingText.current = { text: manualText, label: "Manual snippet" };
     setResult(classifyTextInput(manualText));
     setManualTextOpen(false);
     setPasteNotice(null);
@@ -132,7 +133,7 @@ export function UniversalSpotlightDrop() {
 
   const handleSample = (sample: (typeof SAMPLE_INPUTS)[number]) => {
     setPendingFile(null);
-    stageTextInput(sample.value, sample.label);
+    pendingText.current = { text: sample.value, label: sample.label };
     setResult(classifyTextInput(sample.value));
     notify(`Loaded ${sample.label} into handoff buffer`, "info");
   };
@@ -279,6 +280,7 @@ export function UniversalSpotlightDrop() {
                     setResult(null);
                     setManualText("");
                     setPendingFile(null);
+                    pendingText.current = null;
                     clearStagedInput();
                   }}
                   className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -314,6 +316,8 @@ export function UniversalSpotlightDrop() {
                     onClick={() => {
                       if (pendingFile) {
                         stageFileInput(pendingFile, tool.slug);
+                      } else if (pendingText.current) {
+                        stageTextInput(pendingText.current.text, tool.slug, pendingText.current.label);
                       }
                     }}
                     className={`group flex items-center justify-between gap-3 rounded-xl border p-3 transition ${

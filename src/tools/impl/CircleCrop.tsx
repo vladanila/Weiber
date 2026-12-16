@@ -1,7 +1,7 @@
 "use client";
 
 import { Circle, Download, FileUp, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { downloadBlob } from "@/lib/browser";
 import { generateSamplePhotoFile } from "@/lib/imageTools";
@@ -21,6 +21,10 @@ export default function CircleCrop({
   const [ringColor, setRingColor] = useState("#0f766e");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const drawing = useMemo(() => ({ sourceFile, ringWidth, ringColor }), [sourceFile, ringWidth, ringColor]);
+  const [encoded, setEncoded] = useState<{ drawing: typeof drawing; file: File } | null>(null);
+  const output = encoded?.drawing === drawing ? encoded.file : null;
 
   useEffect(() => {
     if (!sourceFile || !canvasRef.current) return;
@@ -44,7 +48,7 @@ export default function CircleCrop({
       ctx.clearRect(0, 0, size, size);
       ctx.save();
       ctx.beginPath();
-      ctx.arc(size / 2, size / 2, size / 2 - ringWidth / 2, 0, Math.PI * 2);
+      ctx.arc(size / 2, size / 2, Math.max(0, (size - ringWidth) / 2), 0, Math.PI * 2);
       ctx.clip();
       ctx.drawImage(bmp, sx, sy, size, size, 0, 0, size, size);
       ctx.restore();
@@ -53,15 +57,26 @@ export default function CircleCrop({
         ctx.strokeStyle = ringColor;
         ctx.lineWidth = ringWidth;
         ctx.beginPath();
-        ctx.arc(size / 2, size / 2, size / 2 - ringWidth / 2, 0, Math.PI * 2);
+        ctx.arc(size / 2, size / 2, Math.max(0, (size - ringWidth) / 2), 0, Math.PI * 2);
         ctx.stroke();
       }
       bmp.close();
+      c.toBlob((blob) => {
+        if (cancelled) return;
+        if (!blob) {
+          notify("The browser could not encode this PNG.", "warn");
+          return;
+        }
+        const name = sourceFile.name.replace(/\.[^.]+$/, "") + "-circle.png";
+        setEncoded({ drawing, file: new File([blob], name, { type: "image/png" }) });
+      }, "image/png");
+    }).catch(() => {
+      if (!cancelled) notify("Could not process this image.", "warn");
     });
     return () => {
       cancelled = true;
     };
-  }, [sourceFile, ringWidth, ringColor]);
+  }, [sourceFile, ringWidth, ringColor, drawing, notify]);
 
   const handleLoad = (file: File | null) => {
     if (!file) return;
@@ -108,14 +123,8 @@ export default function CircleCrop({
 
         <button
           type="button"
-          disabled={!sourceFile}
-          onClick={() => {
-            canvasRef.current?.toBlob((blob) => {
-              if (!blob || !sourceFile) return;
-              downloadBlob(blob, `${sourceFile.name.replace(/\.[^.]+$/, "")}-circle.png`);
-              notify("Exported circular avatar PNG", "success");
-            }, "image/png");
-          }}
+          disabled={!output}
+          onClick={() => output && downloadBlob(output, output.name)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] disabled:opacity-45"
         >
           <Download className="size-3.5" />
@@ -167,12 +176,11 @@ export default function CircleCrop({
           </div>
         </aside>
       </div>
-      {sourceFile && (
+      {output && (
         <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
           <ToolChainBar
-            file={sourceFile}
+            file={output}
             currentSlug="circle-crop"
-            targetSlugs={["image-compress", "image-resize", "image-watermark", "images-to-pdf"]}
           />
         </div>
       )}

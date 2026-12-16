@@ -208,6 +208,7 @@ export default function AudioMerger({
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
+                        aria-label={`Move track ${idx + 1} up`}
                         disabled={idx === 0}
                         onClick={() => moveTrack(idx, -1)}
                         className="rounded-lg border border-[var(--border-subtle)] p-1 text-[var(--text-secondary)] disabled:opacity-35"
@@ -216,6 +217,7 @@ export default function AudioMerger({
                       </button>
                       <button
                         type="button"
+                        aria-label={`Move track ${idx + 1} down`}
                         disabled={idx === tracks.length - 1}
                         onClick={() => moveTrack(idx, 1)}
                         className="rounded-lg border border-[var(--border-subtle)] p-1 text-[var(--text-secondary)] disabled:opacity-35"
@@ -246,7 +248,6 @@ export default function AudioMerger({
                     <ToolChainBar
                       file={new File([merged.blob], "weiber-merged.wav", { type: "audio/wav" })}
                       currentSlug="audio-merge"
-                      targetSlugs={["audio-speed", "audio-convert", "audio-trimmer", "audio-inspector"]}
                     />
                   )}
                 </div>

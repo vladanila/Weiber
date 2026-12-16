@@ -1,6 +1,7 @@
 import type { CategoryMeta, ToolEntry } from "@/data/catalog";
 
 export interface StagedInputPayload {
+  targetSlug: string;
   id: string;
   mode: "file" | "text";
   file?: File;

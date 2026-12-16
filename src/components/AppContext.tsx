@@ -46,10 +46,10 @@ interface AppContextValue {
   notify: (message: string, tone?: ToastTone) => void;
   dismissToast: (id: string) => void;
   stagedInput: StagedInputPayload | null;
-  stageFileInput: (file: File, toolSlug?: string) => void;
+  stageFileInput: (file: File, toolSlug: string) => void;
   recordRecentFile: (file: File, toolSlug?: string) => void;
-  stageTextInput: (text: string, label?: string) => void;
-  clearStagedInput: () => void;
+  stageTextInput: (text: string, targetSlug: string, label?: string) => void;
+  clearStagedInput: (id?: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -98,7 +98,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [resolvedTheme]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
     void navigator.serviceWorker.register(`${basePath}/sw.js`).catch(() => {});
   }, []);
@@ -281,9 +281,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const stageFileInput = useCallback((file: File, toolSlug?: string) => {
+  const stageFileInput = useCallback((file: File, toolSlug: string) => {
     const payload: StagedInputPayload = {
-      id: `${Date.now()}-${file.name}`,
+      id: crypto.randomUUID(),
+      targetSlug: toolSlug,
       mode: "file",
       file,
       name: file.name,
@@ -295,10 +296,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     recordRecentFile(file, toolSlug);
   }, [recordRecentFile]);
 
-  const stageTextInput = useCallback((text: string, label = "Pasted snippet") => {
+  const stageTextInput = useCallback((text: string, targetSlug: string, label = "Pasted snippet") => {
     const bytes = new Blob([text]).size;
     setStagedInput({
-      id: `${Date.now()}-text`,
+      id: crypto.randomUUID(),
+      targetSlug,
       mode: "text",
       text,
       name: label,
@@ -308,8 +310,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const clearStagedInput = useCallback(() => {
-    setStagedInput(null);
+  const clearStagedInput = useCallback((id?: string) => {
+    setStagedInput((current) => !id || current?.id === id ? null : current);
   }, []);
 
   const value = useMemo<AppContextValue>(

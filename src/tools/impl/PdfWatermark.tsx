@@ -33,6 +33,7 @@ export default function PdfWatermark({
 
   const handleLoad = (file: File | null) => {
     if (!file) return;
+    setOutputFile(null);
     setSourceFile(file);
     onRecordFile(file, "pdf-watermark");
   };
@@ -43,7 +44,7 @@ export default function PdfWatermark({
     notify("Loaded 3-page sample PDF", "info");
   };
 
-  const handleExport = async () => {
+  const handleExport = async (download = true) => {
     if (!sourceFile) return;
     setBusy(true);
     try {
@@ -57,8 +58,8 @@ export default function PdfWatermark({
       const outName = `${sourceFile.name.replace(/\.pdf$/i, "")}-watermarked.pdf`;
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       setOutputFile(new File([blob], outName, { type: "application/pdf" }));
-      downloadBlob(blob, outName);
-      notify("Exported watermarked PDF", "success");
+      if (download) downloadBlob(blob, outName);
+      notify(download ? "Exported watermarked PDF" : "PDF ready. Choose the next tool.", "success");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Watermark failed", "warn");
     } finally {
@@ -67,7 +68,8 @@ export default function PdfWatermark({
   };
 
   return (
-    <div className="studio-card overflow-hidden rounded-3xl">
+    <fieldset disabled={busy} onChangeCapture={() => setOutputFile(null)}
+      className="studio-card min-w-0 overflow-hidden rounded-3xl">
       <input
         ref={fileRef}
         type="file"
@@ -101,6 +103,7 @@ export default function PdfWatermark({
             <button
               type="button"
               onClick={() => {
+                setOutputFile(null);
                 setSourceFile(null);
                 onClearStagedInput();
               }}
@@ -217,15 +220,15 @@ export default function PdfWatermark({
           </div>
         </aside>
       </div>
-      {(outputFile || sourceFile) && (
+      {sourceFile && (
         <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
           <ToolChainBar
-            file={outputFile ?? sourceFile}
+            file={outputFile}
+            onPrepare={() => void handleExport(false)}
             currentSlug="pdf-watermark"
-            targetSlugs={["pdf-page-numbers", "pdf-sign", "pdf-compress", "pdf-to-images"]}
           />
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }

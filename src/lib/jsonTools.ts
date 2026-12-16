@@ -499,3 +499,15 @@ export function tableToCsvString(table: JsonTableData): string {
   );
   return [header, ...lines].join("\n");
 }
+export interface JsonAnalysisRequest {
+  rawText: string;
+  jsonLines: boolean;
+  sortKeys: boolean;
+}
+
+export function analyzeJson({ rawText, jsonLines, sortKeys }: JsonAnalysisRequest) {
+  const parsed = parseJsonInput(rawText, jsonLines);
+  if (!parsed.ok) return { parsed, metrics: null };
+  if (sortKeys) parsed.value = sortValueKeys(parsed.value);
+  return { parsed, metrics: computeJsonMetrics(parsed.value, rawText) };
+}

@@ -1,3 +1,15 @@
+export function recordingExtension(mime: string) {
+  switch (mime.split(";")[0].trim().toLowerCase()) {
+    case "audio/mp4":
+    case "audio/x-m4a": return "m4a";
+    case "audio/ogg": return "ogg";
+    case "audio/mpeg": return "mp3";
+    case "audio/x-wav":
+    case "audio/wav": return "wav";
+    default: return "webm";
+  }
+}
+
 export interface AudioInspectionResult {
   durationSeconds: number;
   sampleRate: number;

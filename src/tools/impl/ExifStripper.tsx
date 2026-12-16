@@ -1,6 +1,6 @@
 "use client";
 
-import { zipSync } from "fflate";
+import { allocateArchiveNames, packFiles } from "@/lib/zipTools";
 import {
   Archive,
   CheckCircle2,
@@ -9,10 +9,11 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
 import {
+  IMAGE_FORMAT_OPTIONS,
   compressImageFile,
   generateSamplePhotoFile,
   type ImageOutputFormat,
@@ -37,26 +38,30 @@ function chooseTargetFormat(mime: string): { format: ImageOutputFormat; ext: str
 
 export default function ExifStripper({
   tool,
+  stagedInput,
+  onClearStagedInput,
   onRecordFile,
   notify,
 }: ToolComponentProps) {
   const [items, setItems] = useState<StrippedPhotoItem[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [processing, setProcessing] = useState("");
+  const busy = !!processing || !!stagedInput?.file;
   const [isDragging, setIsDragging] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const scrubFiles = async (list: File[]) => {
+  const scrubFiles = useCallback(async (list: File[]) => {
     const valid = list.filter((f) => f.type.startsWith("image/"));
     if (valid.length === 0) {
       notify("Select JPEG, PNG, or WebP photos", "warn");
       return;
     }
-    setBusy(true);
+    setProcessing(valid[0].name);
     try {
       const cleaned: StrippedPhotoItem[] = [];
       for (let i = 0; i < valid.length; i++) {
         const f = valid[i];
+        setProcessing(f.name);
         const { format, ext } = chooseTargetFormat(f.type);
         const res = await compressImageFile(f, {
           format,
@@ -67,33 +72,45 @@ export default function ExifStripper({
         cleaned.push({
           id: `${Date.now()}-${i}-${f.name}`,
           originalName: f.name,
-          cleanName: `${stem}-noexif.${ext}`,
+          cleanName: `${stem}-noexif.${IMAGE_FORMAT_OPTIONS.find((option) => option.mime === res.actualMime)?.ext ?? ext}`,
           origSize: f.size,
           cleanBlob: res.blob,
           width: res.width,
           height: res.height,
         });
       }
-      setItems((prev) => [...prev, ...cleaned]);
+      setItems((prev) => {
+        const names = allocateArchiveNames(cleaned.map((item) => item.cleanName), prev.map((item) => item.cleanName));
+        return [...prev, ...cleaned.map((item, i) => ({ ...item, cleanName: names[i] }))];
+      });
       onRecordFile(valid[0], tool.slug);
       notify(`Stripped EXIF/metadata from ${cleaned.length} photo(s)`, "success");
+    } catch {
+      notify("Could not process the photo. Try another image.", "warn");
     } finally {
-      setBusy(false);
+      setProcessing("");
     }
-  };
+  }, [notify, onRecordFile, tool.slug]);
+
+  useEffect(() => {
+    const file = stagedInput?.file;
+    if (!file) return;
+    const timer = window.setTimeout(() => {
+      onClearStagedInput();
+      void scrubFiles([file]);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [stagedInput, onClearStagedInput, scrubFiles]);
 
   const handleDownloadZip = async () => {
     if (items.length === 0) return;
-    const entries: Record<string, Uint8Array> = {};
-    for (const item of items) {
-      entries[item.cleanName] = new Uint8Array(await item.cleanBlob.arrayBuffer());
+    try {
+      const archive = await packFiles(items.map((item) => ({ name: item.cleanName, blob: item.cleanBlob })));
+      downloadBlob(archive.blob, "weiber-clean-photos.zip");
+      notify(`Packed ${archive.count} files into ZIP`, "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not create ZIP", "warn");
     }
-    const zipped = zipSync(entries, { level: 6 });
-    downloadBlob(
-      new Blob([zipped.slice()], { type: "application/zip" }),
-      "weiber-clean-photos.zip"
-    );
-    notify(`Downloaded ZIP with ${items.length} scrubbed photos`, "success");
   };
 
   return (
@@ -133,6 +150,7 @@ export default function ExifStripper({
           {items.length > 0 && (
             <button
               type="button"
+              disabled={busy}
               onClick={() => setItems([])}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--rose)]"
             >
@@ -144,7 +162,7 @@ export default function ExifStripper({
 
         <button
           type="button"
-          disabled={items.length === 0}
+          disabled={busy || items.length === 0}
           onClick={() => void handleDownloadZip()}
           className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] disabled:opacity-45"
         >
@@ -165,11 +183,15 @@ export default function ExifStripper({
         onDrop={(e) => {
           e.preventDefault();
           setIsDragging(false);
-          void scrubFiles(Array.from(e.dataTransfer.files));
+          if (!busy) void scrubFiles(Array.from(e.dataTransfer.files));
         }}
         className={`min-h-[340px] p-5 sm:p-6 ${isDragging ? "bg-[var(--accent-soft)]" : ""}`}
       >
-        {items.length === 0 ? (
+        {busy ? (
+          <p role="status" className="break-all py-12 text-center text-sm text-[var(--text-secondary)]">
+            Removing metadata from {processing || stagedInput?.name}…
+          </p>
+        ) : items.length === 0 ? (
           <div className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/50 p-8 text-center">
             <p className="text-base font-bold text-[var(--text-primary)]">
               Drop photos to remove GPS coordinates, camera tags &amp; EXIF metadata

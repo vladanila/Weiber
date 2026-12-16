@@ -81,9 +81,9 @@ export default function PdfCompressor({
       stagedInput.mime === "application/pdf" ||
       stagedInput.name.toLowerCase().endsWith(".pdf");
     if (!isPdf) return;
-    handoffLoadedRef.current = stagedInput.id;
     const file = stagedInput.file;
     const timer = window.setTimeout(() => {
+      handoffLoadedRef.current = stagedInput.id;
       onClearStagedInput();
       void loadPdfFile(file);
     }, 20);

@@ -1,12 +1,14 @@
+import { deployment } from "@/lib/site";
 import type { MetadataRoute } from "next";
 import { CATEGORIES, TOOLS } from "@/data/catalog";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://weiber.example";
+  const { baseUrl } = deployment();
   return [
     { url: `${baseUrl}/`, changeFrequency: "weekly", priority: 1 },
+    { url: `${baseUrl}/tools/`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${baseUrl}/privacy/`, changeFrequency: "monthly", priority: 0.4 },
     ...CATEGORIES.map((cat) => ({
       url: `${baseUrl}/categories/${cat.id}/`,

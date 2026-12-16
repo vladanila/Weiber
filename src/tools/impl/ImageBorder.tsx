@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, FileUp, Sparkles, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { downloadBlob } from "@/lib/browser";
 import { generateSamplePhotoFile } from "@/lib/imageTools";
@@ -22,6 +22,10 @@ export default function ImageBorder({
   const [bgColor, setBgColor] = useState("#0f766e");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const drawing = useMemo(() => ({ sourceFile, radius, padding, bgColor }), [sourceFile, radius, padding, bgColor]);
+  const [encoded, setEncoded] = useState<{ drawing: typeof drawing; file: File } | null>(null);
+  const output = encoded?.drawing === drawing ? encoded.file : null;
 
   useEffect(() => {
     if (!sourceFile || !canvasRef.current) return;
@@ -54,12 +58,23 @@ export default function ImageBorder({
       ctx.drawImage(bmp, padding, padding);
       ctx.restore();
       bmp.close();
+      c.toBlob((blob) => {
+        if (cancelled) return;
+        if (!blob) {
+          notify("The browser could not encode this PNG.", "warn");
+          return;
+        }
+        const name = sourceFile.name.replace(/\.[^.]+$/, "") + "-rounded.png";
+        setEncoded({ drawing, file: new File([blob], name, { type: "image/png" }) });
+      }, "image/png");
+    }).catch(() => {
+      if (!cancelled) notify("Could not process this image.", "warn");
     });
 
     return () => {
       cancelled = true;
     };
-  }, [sourceFile, radius, padding, bgColor]);
+  }, [sourceFile, radius, padding, bgColor, drawing, notify]);
 
   const handleLoad = (file: File | null) => {
     if (!file) return;
@@ -71,15 +86,6 @@ export default function ImageBorder({
     const sample = await generateSamplePhotoFile();
     handleLoad(sample);
     notify("Loaded sample image", "info");
-  };
-
-  const handleDownload = () => {
-    if (!canvasRef.current || !sourceFile) return;
-    canvasRef.current.toBlob((blob) => {
-      if (!blob) return;
-      downloadBlob(blob, `${sourceFile.name.replace(/\.[^.]+$/, "")}-rounded.png`);
-      notify("Exported rounded PNG", "success");
-    }, "image/png");
   };
 
   return (
@@ -117,8 +123,8 @@ export default function ImageBorder({
 
         <button
           type="button"
-          disabled={!sourceFile}
-          onClick={handleDownload}
+          disabled={!output}
+          onClick={() => output && downloadBlob(output, output.name)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] disabled:opacity-45"
         >
           <Download className="size-3.5" />
@@ -186,12 +192,11 @@ export default function ImageBorder({
           </div>
         </aside>
       </div>
-      {sourceFile && (
+      {output && (
         <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
           <ToolChainBar
-            file={sourceFile}
+            file={output}
             currentSlug="image-border"
-            targetSlugs={["image-compress", "image-resize", "image-watermark", "images-to-pdf"]}
           />
         </div>
       )}

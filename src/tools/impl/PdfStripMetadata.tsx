@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, FileUp, ShieldOff, Sparkles, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
@@ -27,22 +27,30 @@ export default function PdfStripMetadata({
       ? stagedInput.file
       : null
   );
-  const [meta, setMeta] = useState<PdfMetadataFields | null>(null);
+  const [inspection, setInspection] = useState<{ file: File; meta: PdfMetadataFields } | null>(null);
+  const meta = inspection?.file === sourceFile ? inspection.meta : null;
+  useEffect(() => {
+    if (!sourceFile) return;
+    let active = true;
+    void sourceFile.arrayBuffer()
+      .then((bytes) => readPdfMetadata(new Uint8Array(bytes)))
+      .then((info) => {
+        if (active) setInspection({ file: sourceFile, meta: info });
+      })
+      .catch(() => {
+        if (active) notify("Unable to inspect the PDF metadata", "warn");
+      });
+    return () => { active = false; };
+  }, [sourceFile, notify]);
   const [busy, setBusy] = useState(false);
   const [outputFile, setOutputFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const handleLoad = async (file: File | null) => {
     if (!file) return;
+    setOutputFile(null);
     setSourceFile(file);
     onRecordFile(file, "pdf-strip-metadata");
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const info = await readPdfMetadata(bytes);
-      setMeta(info);
-    } catch {
-      setMeta(null);
-    }
   };
 
   const handleSample = async () => {
@@ -51,7 +59,7 @@ export default function PdfStripMetadata({
     notify("Loaded 3-page sample PDF", "info");
   };
 
-  const handleStrip = async () => {
+  const handleStrip = async (download = true) => {
     if (!sourceFile) return;
     setBusy(true);
     try {
@@ -59,8 +67,8 @@ export default function PdfStripMetadata({
       const outName = `${sourceFile.name.replace(/\.pdf$/i, "")}-clean.pdf`;
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       setOutputFile(new File([blob], outName, { type: "application/pdf" }));
-      downloadBlob(blob, outName);
-      notify("Stripped PDF metadata & exported clean file", "success");
+      if (download) downloadBlob(blob, outName);
+      notify(download ? "Stripped PDF metadata & exported clean file" : "PDF ready. Choose the next tool.", "success");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Metadata scrub failed", "warn");
     } finally {
@@ -69,7 +77,8 @@ export default function PdfStripMetadata({
   };
 
   return (
-    <div className="studio-card overflow-hidden rounded-3xl">
+    <fieldset disabled={busy} onChangeCapture={() => setOutputFile(null)}
+      className="studio-card min-w-0 overflow-hidden rounded-3xl">
       <input
         ref={fileRef}
         type="file"
@@ -103,8 +112,9 @@ export default function PdfStripMetadata({
             <button
               type="button"
               onClick={() => {
+                setOutputFile(null);
                 setSourceFile(null);
-                setMeta(null);
+                setInspection(null);
                 onClearStagedInput();
               }}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--rose)]"
@@ -131,13 +141,16 @@ export default function PdfStripMetadata({
           <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/40 p-8 text-center">
             <ShieldOff className="size-8 text-[var(--accent)]" />
             <p className="mt-3 max-w-md text-xs text-[var(--text-muted)]">
-              Open a PDF to scrub Title, Author, Subject, Keywords, Creator, and Producer metadata locally.
+              Open a PDF to remove document information, dates, custom fields and XMP metadata streams.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             <p className="font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--text-primary)]">
               {sourceFile.name} · {formatBytes(sourceFile.size)}
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Page content, annotations and attachments may still contain personal details.
             </p>
             {meta && (
               <div className="grid gap-2.5 sm:grid-cols-2">
@@ -162,15 +175,15 @@ export default function PdfStripMetadata({
           </div>
         )}
       </div>
-      {(outputFile || sourceFile) && (
+      {sourceFile && (
         <div className="border-t border-[var(--border-subtle)] px-5 py-3.5">
           <ToolChainBar
-            file={outputFile ?? sourceFile}
+            file={outputFile}
+            onPrepare={() => void handleStrip(false)}
             currentSlug="pdf-strip-metadata"
-            targetSlugs={["pdf-compress", "pdf-watermark", "pdf-sign", "pdf-viewer"]}
           />
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }

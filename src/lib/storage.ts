@@ -8,6 +8,7 @@ export interface RecentToolRecord {
 export interface WeiberPrefs {
   theme: ThemePreference;
   favorites: string[];
+  preferredNext?: Record<string, string>;
   recentTools: RecentToolRecord[];
   rememberRecents: boolean;
   keepLocalCopies: boolean;
@@ -52,6 +53,9 @@ export function readPrefs(): WeiberPrefs {
       favorites: Array.isArray(parsed.favorites)
         ? parsed.favorites.filter((s): s is string => typeof s === "string")
         : DEFAULT_PREFS.favorites,
+      preferredNext: Object.fromEntries(
+        Object.entries(parsed.preferredNext ?? {}).filter(([, value]) => typeof value === "string")
+      ),
       recentTools: Array.isArray(parsed.recentTools)
         ? parsed.recentTools.filter(
             (r): r is RecentToolRecord =>

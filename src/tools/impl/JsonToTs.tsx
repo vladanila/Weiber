@@ -26,10 +26,10 @@ function inferTs(name: string, val: unknown, out: string[]): string {
   return typeof val;
 }
 
-export default function JsonToTs({ notify }: ToolComponentProps) {
+export default function JsonToTs({ stagedInput, notify }: ToolComponentProps) {
   const [rootName, setRootName] = useState("RootPayload");
   const [jsonText, setJsonText] = useState(
-    JSON.stringify(
+    stagedInput?.text ?? JSON.stringify(
       { id: 1, name: "Weiber", active: true, tags: ["local", "offline"], meta: { count: 85 } },
       null,
       2
@@ -76,6 +76,7 @@ export default function JsonToTs({ notify }: ToolComponentProps) {
 
       <div className="grid gap-4 md:grid-cols-2">
         <textarea
+          aria-label="Source JSON"
           value={jsonText}
           onChange={(e) => setJsonText(e.target.value)}
           rows={12}
@@ -83,6 +84,7 @@ export default function JsonToTs({ notify }: ToolComponentProps) {
           className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)]"
         />
         <textarea
+          aria-label="TypeScript output"
           readOnly
           value={result.error ? `Error: ${result.error}` : result.code}
           rows={12}

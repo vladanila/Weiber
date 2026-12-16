@@ -742,19 +742,40 @@ export async function generateSamplePhotoSet(count = 6): Promise<File[]> {
   return files;
 }
 
+export function fitImageBox(width: number, height: number, maxWidth: number, maxHeight: number) {
+  const scale = Math.min(maxWidth / width, maxHeight / height);
+  return { w: Math.max(1, Math.round(width * scale)), h: Math.max(1, Math.round(height * scale)) };
+}
+
+export function printDimensions(width: number, height: number, dpi: number) {
+  if (![width, height, dpi].every((n) => Number.isSafeInteger(n) && n > 0)) return null;
+  let a = width;
+  let b = height;
+  while (b !== 0) [a, b] = [b, a % b];
+  return {
+    aspect: `${width / a}:${height / a}`,
+    widthIn: width / dpi,
+    heightIn: height / dpi,
+  };
+}
+
 export async function resizeImageAsset(
   source: Blob,
   options: {
     targetWidth: number;
     targetHeight: number;
+    fitWithin?: boolean;
     format: ImageOutputFormat;
     quality: number;
   }
 ): Promise<ImageEncodeResult> {
   const asset = await decodeImageAsset(source);
   try {
-    const w = Math.max(1, Math.min(6144, Math.round(options.targetWidth)));
-    const h = Math.max(1, Math.min(6144, Math.round(options.targetHeight)));
+    const boxW = Math.max(1, Math.min(6144, Math.round(options.targetWidth)));
+    const boxH = Math.max(1, Math.min(6144, Math.round(options.targetHeight)));
+    const { w, h } = options.fitWithin
+      ? fitImageBox(asset.width, asset.height, boxW, boxH)
+      : { w: boxW, h: boxH };
     const q = Math.max(0.05, Math.min(1, options.quality / 100));
     const blob = await renderDrawnCanvasToBlob(w, h, options.format, q, (ctx) => {
       if (options.format === "image/jpeg") {

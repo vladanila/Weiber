@@ -120,6 +120,7 @@ export default function TextCompare({
           <span className="rounded-md bg-[var(--bg-elevated)] px-2.5 py-1 text-[var(--text-muted)]">
             {diff.stats.unchanged} unchanged
           </span>
+          {diff.approximate && <span className="text-[var(--amber)]">Approximate alignment for large changes</span>}
         </div>
 
         <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] font-[family-name:var(--font-mono)] text-xs">

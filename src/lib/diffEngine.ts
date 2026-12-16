@@ -24,6 +24,7 @@ export interface DiffResult {
   stats: DiffStats;
   unifiedPatch: string;
   normalizedJsonApplied: boolean;
+  approximate: boolean;
 }
 
 function tryNormalizeJson(raw: string): { text: string; ok: boolean } {
@@ -46,11 +47,7 @@ function normalizeLine(line: string, opts: DiffOptions): string {
   return out;
 }
 
-/**
- * LCS line diff for background Web Worker execution.
- * Falls back cleanly on extremely large files (>2,500 lines) with line-by-line zipping
- * to prevent quadratic memory spikes.
- */
+/** Trim aligned edges before allocating the bounded longest-common-subsequence table. */
 export function computeTextDiff(
   leftRaw: string,
   rightRaw: string,
@@ -78,120 +75,76 @@ export function computeTextDiff(
 
   const lines: DiffLine[] = [];
 
-  if (m * n > 4_000_000) {
-    const maxLen = Math.max(m, n);
-    for (let i = 0; i < maxLen; i++) {
-      const hasL = i < m;
-      const hasR = i < n;
-      if (hasL && hasR) {
-        if (normalizeLine(leftLines[i], options) === normalizeLine(rightLines[i], options)) {
-          lines.push({
-            kind: "equal",
-            leftNumber: i + 1,
-            rightNumber: i + 1,
-            text: rightLines[i],
-          });
-        } else {
-          lines.push({
-            kind: "remove",
-            leftNumber: i + 1,
-            rightNumber: null,
-            text: leftLines[i],
-          });
-          lines.push({
-            kind: "add",
-            leftNumber: null,
-            rightNumber: i + 1,
-            text: rightLines[i],
-          });
-        }
-      } else if (hasL) {
-        lines.push({
-          kind: "remove",
-          leftNumber: i + 1,
-          rightNumber: null,
-          text: leftLines[i],
-        });
-      } else if (hasR) {
-        lines.push({
-          kind: "add",
-          leftNumber: null,
-          rightNumber: i + 1,
-          text: rightLines[i],
-        });
+  const a = leftLines.map((line) => normalizeLine(line, options));
+  const b = rightLines.map((line) => normalizeLine(line, options));
+  let i = 0;
+  let j = 0;
+  const equal = () => {
+    lines.push({ kind: "equal", leftNumber: i + 1, rightNumber: j + 1, text: rightLines[j] });
+    i++;
+    j++;
+  };
+  const remove = () => {
+    lines.push({ kind: "remove", leftNumber: i + 1, rightNumber: null, text: leftLines[i] });
+    i++;
+  };
+  const add = () => {
+    lines.push({ kind: "add", leftNumber: null, rightNumber: j + 1, text: rightLines[j] });
+    j++;
+  };
+
+  while (i < m && j < n && a[i] === b[j]) equal();
+  let endA = m;
+  let endB = n;
+  while (endA > i && endB > j && a[endA - 1] === b[endB - 1]) {
+    endA--;
+    endB--;
+  }
+
+  const height = endA - i + 1;
+  const width = endB - j + 1;
+  const approximate = height > 1 && width > 1 && height * width > 4_000_000;
+  if (approximate) {
+    // Re-align local insertions and removals without unbounded quadratic work.
+    while (i < endA && j < endB) {
+      if (a[i] === b[j]) {
+        equal();
+        continue;
       }
-    }
-  } else {
-    const leftNorm = leftLines.map((l) => normalizeLine(l, options));
-    const rightNorm = rightLines.map((l) => normalizeLine(l, options));
-
-    const width = n + 1;
-    const dp = new Int32Array((m + 1) * width);
-
-    for (let i = m - 1; i >= 0; i--) {
-      const rowOffset = i * width;
-      const nextRowOffset = (i + 1) * width;
-      for (let j = n - 1; j >= 0; j--) {
-        if (leftNorm[i] === rightNorm[j]) {
-          dp[rowOffset + j] = dp[nextRowOffset + j + 1] + 1;
-        } else {
-          const down = dp[nextRowOffset + j];
-          const right = dp[rowOffset + j + 1];
-          dp[rowOffset + j] = down >= right ? down : right;
-        }
-      }
-    }
-
-    let i = 0;
-    let j = 0;
-    while (i < m && j < n) {
-      if (leftNorm[i] === rightNorm[j]) {
-        lines.push({
-          kind: "equal",
-          leftNumber: i + 1,
-          rightNumber: j + 1,
-          text: rightLines[j],
-        });
-        i += 1;
-        j += 1;
-      } else if (dp[(i + 1) * width + j] >= dp[i * width + (j + 1)]) {
-        lines.push({
-          kind: "remove",
-          leftNumber: i + 1,
-          rightNumber: null,
-          text: leftLines[i],
-        });
-        i += 1;
+      let offset = 1;
+      while (offset <= 64 &&
+        (j + offset >= endB || b[j + offset] !== a[i]) &&
+        (i + offset >= endA || a[i + offset] !== b[j])) offset++;
+      if (offset > 64) {
+        remove();
+        add();
+      } else if (j + offset < endB && b[j + offset] === a[i]) {
+        for (let k = 0; k < offset; k++) add();
       } else {
-        lines.push({
-          kind: "add",
-          leftNumber: null,
-          rightNumber: j + 1,
-          text: rightLines[j],
-        });
-        j += 1;
+        for (let k = 0; k < offset; k++) remove();
       }
     }
-
-    while (i < m) {
-      lines.push({
-        kind: "remove",
-        leftNumber: i + 1,
-        rightNumber: null,
-        text: leftLines[i],
-      });
-      i += 1;
+  } else if (height > 1 && width > 1) {
+    const start = i;
+    const dp = new Uint32Array(height * width);
+    for (let x = height - 2; x >= 0; x--) {
+      for (let y = width - 2; y >= 0; y--) {
+        const index = x * width + y;
+        dp[index] = a[start + x] === b[start + y]
+          ? dp[index + width + 1] + 1
+          : Math.max(dp[index + width], dp[index + 1]);
+      }
     }
-    while (j < n) {
-      lines.push({
-        kind: "add",
-        leftNumber: null,
-        rightNumber: j + 1,
-        text: rightLines[j],
-      });
-      j += 1;
+    while (i < endA && j < endB) {
+      const index = (i - start) * width + j - start;
+      if (a[i] === b[j]) equal();
+      else if (dp[index + width] >= dp[index + 1]) remove();
+      else add();
     }
   }
+  while (i < endA) remove();
+  while (j < endB) add();
+  while (i < m) equal();
 
   let added = 0;
   let removed = 0;
@@ -216,5 +169,6 @@ export function computeTextDiff(
     stats: { added, removed, unchanged },
     unifiedPatch: patchLines.join("\n"),
     normalizedJsonApplied,
+    approximate,
   };
 }

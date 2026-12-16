@@ -71,8 +71,8 @@ export default function PaletteExtractor({
       return;
     }
     if (handoffRef.current === stagedInput.id) return;
-    handoffRef.current = stagedInput.id;
     const timer = window.setTimeout(() => {
+      handoffRef.current = stagedInput.id;
       void processFile(stagedInput.file ?? null);
     }, 0);
     return () => window.clearTimeout(timer);

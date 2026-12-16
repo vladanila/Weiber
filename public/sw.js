@@ -1,42 +1,43 @@
-const CACHE_NAME = "weiber-offline-v1";
+const scope = new URL(self.registration.scope);
+const prefix = "weiber-assets:" + scope.pathname + ":";
+const cacheName = prefix + "__WEIBER_VERSION__";
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(["./", "./icon.svg", "./manifest.webmanifest"]).catch(() => {})
-    )
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    await cache.addAll(["./", "./icon.svg", "./manifest.webmanifest", "./offline.json"]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((name) => name.startsWith(prefix) && name !== cacheName)
+      .map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response && response.ok) {
-          const clone = response.clone();
-          void caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-        }
-        return response;
-      })
-      .catch(() => caches.match(request))
-  );
+  if (request.method !== "GET" || request.headers.has("range") ||
+      url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  const cache = caches.open(cacheName);
+  const response = fetch(request);
+  // Keep cache writes within the event lifetime, without delaying the response.
+  event.waitUntil(response.then((result) => {
+    if (!result.ok || result.redirected) return;
+    const copy = result.clone();
+    return cache.then((store) => store.put(request, copy));
+  }).catch(() => {}));
+  event.respondWith(response.catch(async () => {
+    const store = await cache;
+    const cached = await store.match(request, { ignoreSearch: true, ignoreVary: true });
+    if (cached) return cached;
+    return new Response("This tool is not saved offline. Reconnect and open Settings to save pinned tools.", {
+      status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }));
 });

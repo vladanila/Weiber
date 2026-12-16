@@ -1,5 +1,7 @@
 "use client";
 
+import { ToolChainBar } from "@/components/ToolChainBar";
+
 import {
   AlertCircle,
   Download,
@@ -10,7 +12,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import {
   formatDuration,
@@ -46,7 +48,9 @@ export default function AudioClipper({
   const [sampleRate, setSampleRate] =
     useState<AudioTrimOptions["targetSampleRate"]>("source");
 
-  const [trimmed, setTrimmed] = useState<AudioTrimResult | null>(null);
+  const request = useMemo(() => ({ audioFile, analysis, startSec, endSec, fadeInSec, fadeOutSec, sampleRate }), [audioFile, analysis, startSec, endSec, fadeInSec, fadeOutSec, sampleRate]);
+  const [output, setTrimmed] = useState<{ request: typeof request; value: AudioTrimResult } | null>(null);
+  const trimmed = output?.request === request ? output.value : null;
   const [trimming, setTrimming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -120,7 +124,7 @@ export default function AudioClipper({
       })
         .then((res) => {
           if (!active) return;
-          setTrimmed(res);
+          setTrimmed({ request, value: res });
           setTrimming(false);
         })
         .catch((err) => {
@@ -134,7 +138,7 @@ export default function AudioClipper({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [audioFile, analysis, startSec, endSec, fadeInSec, fadeOutSec, sampleRate]);
+  }, [audioFile, analysis, startSec, endSec, fadeInSec, fadeOutSec, sampleRate, request]);
 
   // Draw waveform with active trim highlight
   useEffect(() => {
@@ -399,6 +403,12 @@ export default function AudioClipper({
                 )}
               </div>
 
+              {trimmed && audioFile && !trimming && (
+                <ToolChainBar currentSlug="audio-trimmer" file={() => new File(
+                  [trimmed.blob], audioFile.name.replace(/\.[^.]+$/, "") + "-trimmed.wav",
+                  { type: "audio/wav" }
+                )} />
+              )}
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
                 <canvas
                   ref={canvasRef}
