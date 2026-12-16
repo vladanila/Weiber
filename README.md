@@ -15,6 +15,14 @@ Weiber is a privacy-focused, static Next.js studio where **125 client-side tools
 - **Archives & Files (9)**: Archive Studio (`zip-studio`), Batch Rename (`batch-rename`), ZIP Extractor (`zip-extractor`), ZIP Creator (`zip-creator`), Duplicate File Finder (`duplicate-finder`), Folder Size Analyzer (`folder-analyzer`), File Compare (`file-compare`), MIME Type Lookup (`mime-lookup`), QR & Barcode Studio (`qr-studio`)
 - **Calculators & Units (10)**: Unit Matrix (`unit-converter`), Percentage & Ratio Calc (`percentage-calc`), Date & Timezone Calc (`date-time-calc`), Stopwatch & Focus Timer (`focus-timer`), Number Base & ETA Calc (`number-base`), Random Picker & Dice (`random-picker`), Compound & Loan Calc (`finance-calc`), QR Code Scanner (`qr-scanner`), Scientific Calculator (`scientific-calc`), Number & Roman Converter (`number-words`)
 
+## Finding tools and using the workspace
+
+Press **Ctrl/⌘ + K** or **/** to open search. Type a name, extension or task such as “shrink photos” or “JPG to PDF”. Use **↑** and **↓** to select a tool, **Enter** to open it and **Esc** to close search. Narrow the results to a category, your pins or your recent tools. Search runs locally and does not save queries.
+
+On the homepage, **For you** shows up to six shortcuts, starting with your last opened tool and pins. Switch to **Pinned**, **Recent** or **Popular** to change that view. Weiber remembers your choice in this browser. Use the star to pin a tool and **Manage shortcuts** to reorder pins. Turning off history in Settings stops recent visits from appearing in these views.
+
+Use the sidebar on wide screens or **Switch** on smaller screens to change tools. **Focus** hides the surrounding navigation while keeping your edits in place. **Info** shows what the tool can do. On phones, use **Editor** to return to the top and **Controls** to jump to a tool’s settings panel when available. Opening another tool starts a new editor. Save your output first or use a supported file handoff.
+
 ## Workflows and editor controls
 
 Open **Workflows** from the main menu. Pick Images, PDFs, Audio, CSV, JSON or Text. Add files or try a sample, then adjust the steps and select **Run workflow**. You can add up to 12 steps. The available next steps follow the output format of the preceding step.

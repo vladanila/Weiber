@@ -115,7 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector("dialog[open]")) return;
+      if (e.isComposing || document.querySelector('dialog[open], [role="dialog"]')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
@@ -127,7 +127,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           active &&
           (active.tagName === "INPUT" ||
             active.tagName === "TEXTAREA" ||
-            active.getAttribute("contenteditable") === "true");
+            active.tagName === "SELECT" ||
+            (active instanceof HTMLElement && active.isContentEditable));
         if (!isTyping) {
           e.preventDefault();
           setSearchOpen(true);
@@ -193,10 +194,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const nextFavs = exists
         ? current.favorites.filter((item) => item !== slug)
         : [slug, ...current.favorites];
-      writePrefs({ ...current, favorites: nextFavs });
+      if (!writePrefs({ ...current, favorites: nextFavs })) {
+        notify("Could not save pinned tools in this browser", "warn");
+        return;
+      }
       const toolName = getToolBySlug(slug)?.name ?? slug;
       notify(
-        exists ? `Unpinned ${toolName}` : `Pinned ${toolName} to dock`,
+        exists ? `Unpinned ${toolName}` : `Pinned ${toolName}`,
         exists ? "info" : "success"
       );
     },

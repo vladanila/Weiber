@@ -21,7 +21,7 @@
 Keep these explicit product decisions intact when adding features or tools:
 
 - **Default Theme:** **Porcelain Light (`light`)** (`Obsidian Dark` and `System` are secondary toggles).
-- **Visual Direction:** Editorial pastel-tinted catalog inspired by `https://jellykit.site/` — prominent hero + `WeiberLogo` watermark, compact Spotlight file/text drop near the top fold, `Featured` + `Popular` sections, color-coded category cards (`+N more ->`), collapsible desktop category rail with expandable previews, in-tool status bar, `Related` tool popover, and `ToolChainBar` workflow chaining.
+- **Visual direction** uses a light canvas, blue accents and large headings. Keep artwork square and unframed with text beside it. The hero, tool shortcuts and privacy section share this treatment.
 - **Intentionally Excluded Tools / Categories:**
   - **AES-256 File Encrypt/Decrypt** (excluded)
   - **Hex & Magic-Byte File Inspector** (excluded)
@@ -109,18 +109,19 @@ Static export generates `147` routes (`/` + info pages + `/categories/[category]
 
 ### Theme & Category Tone System (`src/app/globals.css` + `src/app/layout.tsx`)
 - Inline blocking `THEME_INIT_SCRIPT` in `src/app/layout.tsx` reads `weiber:prefs:v1` before hydration to set `document.documentElement.dataset.theme` (`light` default) with zero flash.
-- **Porcelain Light:** `--bg-canvas: #faf9f5`, `--bg-surface: #ffffff`, `--bg-elevated: #f3f1eb`, `--accent: #0f766e`.
-- **Obsidian Dark:** `--bg-canvas: #0b0d12`, `--bg-surface: #12161f`, `--bg-elevated: #181e29`, `--accent: #2dd4bf`.
+- **Porcelain Light:** `--bg-canvas: #ffffff`, `--bg-surface: #ffffff`, `--bg-elevated: #f5f5f7`, `--accent: #103cff`.
+- **Obsidian Dark:** `--bg-canvas: #101014`, `--bg-surface: #17171b`, `--bg-elevated: #202025`, `--accent: #88a4ff`.
 - **10 Per-Category Pastel Classes:** `.cat-tone-images`, `.cat-tone-pdf`, `.cat-tone-files`, `.cat-tone-data`, `.cat-tone-developer`, `.cat-tone-text`, `.cat-tone-design`, `.cat-tone-media`, `.cat-tone-security`, `.cat-tone-utilities` defining `--cat-bg`, `--cat-border`, `--cat-strip-bg`, `--cat-hatch`, `--cat-chip-bg`, `--cat-chip-fg`, `--cat-watermark`.
 - **Utility & Motion Classes:** `.studio-hatch`, `.studio-card`, `.studio-card-elevated`, `.glass-bar`, `.glass-floating`, `.anim-spotlight`, `.anim-drawer`, `.anim-page`, `.studio-art-hover`, `.studio-watermark-hover`, wrapped with `@media (prefers-reduced-motion: reduce)`.
 
 ### Core UI Components (`src/components/`)
-- `StudioShell.tsx`: Sticky header (`Explore` categories menu, mobile `Menu` drawer, `Ctrl+K` Spotlight search trigger, `Local` processing status popover, `Recent`, GitHub link to `https://github.com/vladanila/Weiber`, `?` keyboard shortcuts dialog, 3-way `Light / Dark / Auto` pill), collapsible desktop left category rail (`xl:block`, highlights active category on both `/categories/*` and `/tools/*`, expandable top-3 previews), `<main key={pathname} className="anim-page ...">`, footer (`/`, `/tools/`, `/recent/`, `/privacy/`, `/settings/`), mobile bottom dock (`md:hidden`).
-- `HomeCover.tsx`: Compact editorial hero (`Weiber tools`, `WeiberLogo`, watermark), `UniversalSpotlightDrop` (global paste + drag-drop + sample buttons), `Common tasks` intent bar, `Your Pinned Tools`, `Featured` card grid, `Popular` 4-col grid, `Categories` group filter tabs + 3-col cards capped at `5` pills (`+N more ->`), `Architecture` strip.
-- `CategoryView.tsx`: Sibling category pill switcher, category hero banner, single-featured full-width grid logic (`grid-cols-1` when `featuredTools.length === 1`), input-type filter pills showing counts, keyword filter, `Featured / A-Z` sort toggle.
-- `ToolWorkbench.tsx`: Breadcrumb, `Expand / Exit focus` full-viewport mode (`Esc` exits), `Copy slug`, `Pin tool` toggle, `engineTarget` badge, `Related` popover (`You may also need`), lazy `<RegisteredTool>`, bottom status bar (`Ready · {engineTarget}` | `Runs in this browser · nothing uploaded`), `Also useful for` tags, related tool cards.
+- `StudioShell.tsx` provides the header, category menu, Workflows and Recent links, theme switch, keyboard shortcuts and mobile navigation. Each tool page supplies its own mobile actions.
+- `ToolSearch.tsx` uses a native search dialog with keyboard selection and filters for categories, pins and recent tools. The directory, category pages and dialog all use `src/lib/toolSearch.ts`. Task aliases and typo matching run in the browser.
+- `HomeCover.tsx` keeps the square artwork separate from the text. The For you view combines the last opened tool, pins, recent tools and popular picks. The other views are Pinned, Recent and Popular. `homeShelf` and `hideToolRail` are optional fields of the existing browser preferences. Turning off recent history excludes those visits from the homepage, search and tool switcher.
+- `CategoryView.tsx` offers category links, input type filtering, ranked search results and alphabetical sorting.
+- `ToolWorkbench.tsx` renders a shared header and lazy editor, a collapsible sidebar on wide screens and a tool drawer on smaller screens. Focus mode hides navigation without remounting the editor. The Info panel includes the tool description, capabilities, engine and copyable tool ID. Copy link shares only the tool address.
 - `ToolChainBar.tsx` uses `src/data/workflows.ts` to choose valid destinations. The receiving workbench claims its input once. Users can set a preferred next tool for each source and reorder pins on the Recent page.
-- `AllToolsDirectory.tsx`: Complete `125`-tool index at `/tools/` with category jump pills, `Categories at a glance` summary table, and per-category card grids with `Quick info` descriptions.
+- `AllToolsDirectory.tsx` lists the full catalogue with category links. A query switches to ranked results with a category filter.
 - `BitmapPreviewCanvas.tsx`: Renders image `Blob`s safely to `<canvas>` via `decodeImageAsset` with crisp upscaling (`minPreviewEdge = 512`) for small favicons/icons.
 - `AudioWaveform.tsx`, `StudioCards.tsx`, `StudioLink.tsx`, `CategoryIcon.tsx`, `ToolPreviewArt.tsx`, `ToolChunkFallback.tsx`, `WeiberLogo.tsx`.
 

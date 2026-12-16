@@ -5,7 +5,11 @@ export interface RecentToolRecord {
   visitedAt: number;
 }
 
+export type Shelf = "personal" | "pinned" | "recent" | "popular";
+
 export interface WeiberPrefs {
+  homeShelf?: Shelf;
+  hideToolRail?: boolean;
   theme: ThemePreference;
   favorites: string[];
   preferredNext?: Record<string, string>;
@@ -51,6 +55,9 @@ export function readPrefs(): WeiberPrefs {
         parsed.theme === "system"
           ? parsed.theme
           : DEFAULT_PREFS.theme,
+      homeShelf: parsed.homeShelf === "pinned" || parsed.homeShelf === "recent" || parsed.homeShelf === "popular"
+        ? parsed.homeShelf : "personal",
+      hideToolRail: parsed.hideToolRail === true,
       favorites: Array.isArray(parsed.favorites)
         ? parsed.favorites.filter((s): s is string => typeof s === "string")
         : DEFAULT_PREFS.favorites,

@@ -2,12 +2,14 @@
 
 import { ArrowRight, ArrowUpRight, Star } from "lucide-react";
 import { useState } from "react";
+import { homeShelf } from "@/lib/toolSearch";
+import { readPrefs, writePrefs } from "@/lib/storage";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { useApp } from "@/components/AppContext";
 import { StudioLink } from "@/components/StudioLink";
 import { UniversalSpotlightDrop } from "@/components/UniversalSpotlightDrop";
 import {
-  CATEGORIES, TOOLS, getCategoryById, getToolBySlug, getToolsByCategory,
+  CATEGORIES, TOOLS, getCategoryById, getToolsByCategory,
 } from "@/data/catalog";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
@@ -16,46 +18,70 @@ const covers = [
   { id: "images", position: "0%" },
   { id: "media", position: "100%" },
 ] as const;
-const picks = [
-  "image-compress", "pdf-studio", "json-formatter", "audio-trimmer", "zip-studio", "word-counter",
-];
+const shelves = [
+  ["personal", "For you"], ["pinned", "Pinned"], ["recent", "Recent"], ["popular", "Popular"],
+] as const;
+const artwork = { images: 0, pdf: 1, data: 2, media: 3, files: 4, text: 5, design: 0, developer: 2, utilities: 5, security: 4 };
 const groups = ["All", ...new Set(CATEGORIES.map((cat) => cat.group))];
 
-function PopularTools() {
-  const { prefs, toggleFavorite } = useApp();
+function QuickAccess() {
+  const { prefs, toggleFavorite, notify } = useApp();
+  const shelf = prefs.homeShelf ?? "personal";
+  const tools = homeShelf(prefs, shelf);
+  const last = prefs.rememberRecents ? prefs.recentTools[0]?.slug : undefined;
   return (
-    <section aria-labelledby="popular-heading" className="wb-section wb-wrap wb-popular">
+    <section aria-labelledby="quick-heading" className="wb-section wb-wrap wb-popular">
       <p className="wb-label">Quick access</p>
-      <h2 id="popular-heading">Popular tools.</h2>
-      <div className="wb-shelf">
-        {picks.map((slug, index) => {
-          const tool = getToolBySlug(slug);
-          if (!tool) return null;
-          const pinned = prefs.favorites.includes(slug);
-          return (
-            <div className="wb-pick" key={slug}>
-              <StudioLink href={`/tools/${slug}/`} aria-label={tool.name}>
-                <span className="wb-art" style={{
-                  backgroundImage: `url("${base}/prints/collection.webp")`,
-                  backgroundPosition: `${(index % 3) * 50}% ${index < 3 ? 0 : 100}%`,
-                }} />
-                <span className="wb-caption">
-                  <small>{getCategoryById(tool.categoryId)?.name}</small>
-                  <strong>{tool.name}</strong>
-                  <ArrowUpRight size={22} />
-                </span>
-              </StudioLink>
-              <button type="button" aria-pressed={pinned} aria-label={`Pin ${tool.name}`}
-                onClick={() => toggleFavorite(slug)}>
-                <Star fill={pinned ? "currentColor" : "none"} />
-              </button>
-            </div>
-          );
-        })}
+      <h2 id="quick-heading">Your tools.</h2>
+      <div className="wb-filters wb-shelves" role="group" aria-label="Homepage shortcuts">
+        {shelves.map(([id, label]) => (
+          <button key={id} aria-pressed={id === shelf} onClick={() => {
+            if (!writePrefs({ ...readPrefs(), homeShelf: id })) notify("Could not save this layout in your browser", "warn");
+          }}>{label}</button>
+        ))}
       </div>
-      <StudioLink href="/tools/" className="wb-textlink">
-        View all {TOOLS.length} tools <ArrowRight size={18} />
-      </StudioLink>
+      {tools.length ? (
+        <div className="wb-shelf">
+          {tools.map((tool) => {
+            const { slug } = tool;
+            const pinned = prefs.favorites.includes(slug);
+            const index = artwork[tool.categoryId];
+            const label = shelf === "personal" && slug === last ? "Last opened"
+              : shelf === "personal" && pinned ? "Pinned" : getCategoryById(tool.categoryId)?.name;
+            return (
+              <div className="wb-pick" key={slug}>
+                <StudioLink href={`/tools/${slug}/`} aria-label={tool.name}>
+                  <span className="wb-art" style={{
+                    backgroundImage: `url("${base}/prints/collection.webp")`,
+                    backgroundPosition: `${(index % 3) * 50}% ${index < 3 ? 0 : 100}%`,
+                  }} />
+                  <span className="wb-caption">
+                    <small>{label}</small>
+                    <strong>{tool.name}</strong>
+                    <ArrowUpRight size={22} />
+                  </span>
+                </StudioLink>
+                <button type="button" aria-pressed={pinned} aria-label={`Pin ${tool.name}`}
+                  onClick={() => toggleFavorite(slug)}>
+                  <Star fill={pinned ? "currentColor" : "none"} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="wb-empty-shelf" role="status">
+          {shelf === "pinned" ? "Select the star beside a tool to pin it here."
+            : prefs.rememberRecents ? "Tools you open will appear here."
+            : <>Recent tools are off. <StudioLink href="/settings/" className="wb-textlink">Open settings</StudioLink></>}
+        </p>
+      )}
+      <div className="wb-shelf-links">
+        <StudioLink href="/tools/" className="wb-textlink">
+          View all {TOOLS.length} tools <ArrowRight size={18} />
+        </StudioLink>
+        <StudioLink href="/recent/" className="wb-textlink">Manage shortcuts <ArrowUpRight size={17} /></StudioLink>
+      </div>
     </section>
   );
 }
@@ -111,7 +137,7 @@ export function HomeCover() {
         </div>
       </section>
 
-      <PopularTools />
+      <QuickAccess />
       <Categories />
 
       <section aria-labelledby="privacy-heading" className="wb-black">

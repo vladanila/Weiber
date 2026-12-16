@@ -154,7 +154,7 @@ export default function AudioConverter({
               <p className="mt-1.5 max-w-md text-xs text-[var(--text-muted)]">
                 Resample to 16–48 kHz, mix down to mono for voice/podcasts, and optionally normalize peak loudness locally.
               </p>
-              <div className="mt-5 flex gap-2">
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}

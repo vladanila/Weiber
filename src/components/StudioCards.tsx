@@ -6,12 +6,6 @@ import { ToolIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
 import type { ToolEntry } from "@/data/catalog";
 
-export function matchesTool(tool: ToolEntry, filter: string) {
-  const query = filter.trim().toLowerCase();
-  return !query || [tool.name, tool.description, tool.tagline, tool.slug, tool.engineTarget, ...tool.tags]
-    .some((value) => value.toLowerCase().includes(query));
-}
-
 export function ToolFilter({ value, onChange, label }: {
   value: string;
   onChange: (text: string) => void;

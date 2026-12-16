@@ -516,7 +516,7 @@ export default function ImageCompressor({
               : "OffscreenCanvas ready"}
         </span>
         <span className="text-[var(--text-muted)]">
-          Processed via Canvas / OffscreenCanvas · 0 bytes uploaded
+          {encoded ? `${formatBytes(encoded.blob.size)} output` : "Local processing"} · No uploads
         </span>
       </div>
       <BatchZipControl filename="weiber-compressed-images.zip" accept="image/png,image/jpeg,image/webp,image/avif"

@@ -136,7 +136,7 @@ export default function AudioSpeed({
               <p className="mt-1.5 max-w-md text-xs text-[var(--text-muted)]">
                 Renders speed adjustments and reversed buffers in Web Audio and exports lossless 16-bit WAV.
               </p>
-              <div className="mt-5 flex gap-2">
+              <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}

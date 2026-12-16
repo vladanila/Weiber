@@ -1,26 +1,57 @@
 "use client";
 
 import {
-  ArrowRight,
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  Cpu,
-  Maximize2,
-  Minimize2,
-  Star,
+  ArrowUpRight, ChevronRight, CircleHelp, Clock, Copy, LayoutGrid, Link2, Maximize2,
+  Minimize2, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Star, Workflow, X,
 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppContext";
+import { ToolIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
 import type { CategoryMeta, ToolEntry } from "@/data/catalog";
 import { copyToClipboard } from "@/lib/browser";
+import { readPrefs, writePrefs } from "@/lib/storage";
+import { shortcuts } from "@/lib/toolSearch";
 import { TOOL_REGISTRY } from "@/tools/registry";
+import styles from "./ToolWorkbench.module.css";
 
 interface ToolWorkbenchProps {
   tool: ToolEntry;
   category: CategoryMeta;
   relatedTools: ToolEntry[];
+}
+
+function ToolList({ title, tools }: { title: string; tools: ToolEntry[] }) {
+  if (!tools.length) return null;
+  return (
+    <section>
+      <h2>{title}</h2>
+      {tools.map((item) =>
+        <StudioLink href={`/tools/${item.slug}/`} key={item.slug}>
+          <ToolIcon slug={item.slug} categoryId={item.categoryId} className="size-4" />
+          {item.name}
+        </StudioLink>
+      )}
+    </section>
+  );
+}
+
+function Switcher({ tool, category, relatedTools }: ToolWorkbenchProps) {
+  const { prefs } = useApp();
+  const { pinned, recent } = shortcuts(prefs);
+  const pins = pinned.filter((item) => item.slug !== tool.slug).slice(0, 5);
+  const history = recent.filter((item) => item.slug !== tool.slug && !pins.includes(item)).slice(0, 4);
+  const shown = new Set([...pins, ...history].map((item) => item.slug));
+  return (
+    <nav className={styles.rail} aria-label="Switch tools">
+      <StudioLink href="/tools/"><LayoutGrid /> All tools <ArrowUpRight /></StudioLink>
+      <StudioLink href="/workflows/"><Workflow /> Workflows <ArrowUpRight /></StudioLink>
+      <StudioLink href="/recent/"><Clock /> Recent &amp; pinned <ArrowUpRight /></StudioLink>
+      <ToolList title="Pinned" tools={pins} />
+      <ToolList title="Recently opened" tools={history} />
+      <ToolList title={category.name} tools={relatedTools.filter((item) => !shown.has(item.slug))} />
+    </nav>
+  );
 }
 
 export function ToolWorkbench({
@@ -30,6 +61,7 @@ export function ToolWorkbench({
 }: ToolWorkbenchProps) {
   const {
     prefs,
+    setSearchOpen,
     toggleFavorite,
     recordToolVisit,
     stagedInput,
@@ -65,27 +97,20 @@ export function ToolWorkbench({
   }, [clearStagedInput, incoming, textFile, retry]);
 
   const [focusMode, setFocusMode] = useState(false);
-  const [relatedOpen, setRelatedOpen] = useState(false);
-  const relatedRef = useRef<HTMLDivElement | null>(null);
+  const [details, setDetails] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     recordToolVisit(tool.slug);
   }, [tool.slug, recordToolVisit]);
 
   useEffect(() => {
-    const onPointer = (e: MouseEvent) => {
-      if (relatedRef.current && !relatedRef.current.contains(e.target as Node)) {
-        setRelatedOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onPointer);
-    return () => document.removeEventListener("mousedown", onPointer);
-  }, []);
-
-  useEffect(() => {
     if (!focusMode) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFocusMode(false);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector('dialog[open], [role="dialog"]')) {
+        setFocusMode(false);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -93,236 +118,134 @@ export function ToolWorkbench({
 
   const isFav = prefs.favorites.includes(tool.slug);
   const RegisteredTool = TOOL_REGISTRY[tool.slug];
+  const rail = <Switcher tool={tool} category={category} relatedTools={relatedTools} />;
 
-  const handleCopySlug = async () => {
-    const ok = await copyToClipboard(tool.slug);
-    notify(
-      ok ? `Copied "${tool.slug}"` : "Clipboard unavailable",
-      ok ? "success" : "warn"
-    );
-  };
+  function jump(settings = false) {
+    const target = settings ? surface.current?.querySelector("aside") : surface.current;
+    if (!target) return;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
+  }
+  async function copy(slug = false) {
+    const ok = await copyToClipboard(slug ? tool.slug : window.location.origin + window.location.pathname);
+    notify(ok ? (slug ? "Tool ID copied" : "Tool link copied") : "Clipboard unavailable", ok ? "success" : "warn");
+  }
+
+  const focusButton = (
+    <button type="button" aria-pressed={focusMode} onClick={() => setFocusMode(!focusMode)}>
+      {focusMode ? <Minimize2 /> : <Maximize2 />}
+      {focusMode ? "Exit focus" : "Focus"}
+    </button>
+  );
 
   return (
-    <div
-      className={
-        focusMode
-          ? "fixed inset-0 z-40 overflow-y-auto bg-[var(--bg-canvas)] p-4 sm:p-6 space-y-6"
-          : "space-y-8"
-      }
-    >
-      {/* Workbench Header Bar */}
-      <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 xl:flex-row xl:items-center xl:justify-between">
-        <div className="space-y-2">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]"
-          >
-            <StudioLink href="/" className="hover:text-[var(--text-primary)]">
-              Home
-            </StudioLink>
-            <ChevronRight className="size-3.5" />
-            <StudioLink
-              href={`/categories/${category.id}/`}
-              className="hover:text-[var(--text-primary)]"
-            >
-              {category.name}
-            </StudioLink>
-            <ChevronRight className="size-3.5" />
-            <span className="font-medium text-[var(--text-primary)]">
-              {tool.name}
-            </span>
-          </nav>
-
-          <h1 className="wb-title wb-tool-heading">{tool.name}</h1>
-          <p className="max-w-2xl text-[var(--text-secondary)]">{tool.description}</p>
+    <div className={styles.space} data-focus={focusMode} data-collapsed={!!prefs.hideToolRail}>
+      <div className={styles.header}>
+        <div className={styles.identity}>
+          <div className={styles.glyph}><ToolIcon categoryId={category.id} slug={tool.slug} className="size-7" /></div>
+          <div>
+            <nav aria-label="Breadcrumb">
+              <StudioLink href="/tools/">Tools</StudioLink><ChevronRight size={13} />
+              <StudioLink href={`/categories/${category.id}/`}>{category.name}</StudioLink>
+            </nav>
+            <h1>{tool.name}</h1>
+          </div>
         </div>
-
-        <div className="flex max-w-xl flex-wrap items-center gap-2 xl:justify-end">
-          <button
-            type="button"
-            onClick={() => setFocusMode((prev) => !prev)}
-            aria-pressed={focusMode}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-          >
-            {focusMode ? (
-              <>
-                <Minimize2 className="size-3.5" />
-                <span>Exit focus</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 className="size-3.5" />
-                <span>Expand</span>
-              </>
-            )}
+        <div className={styles.actions}>
+          {!focusMode && <button className={styles.toggle} aria-expanded={!prefs.hideToolRail}
+            onClick={() => {
+              if (!writePrefs({ ...readPrefs(), hideToolRail: !prefs.hideToolRail })) {
+                notify("Could not save the sidebar layout", "warn");
+              }
+            }}>
+            {prefs.hideToolRail ? <PanelLeftOpen /> : <PanelLeftClose />}
+            {prefs.hideToolRail ? "Show tools" : "Hide tools"}
+          </button>}
+          <button className={styles.switch} aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
+            <LayoutGrid /> Switch
           </button>
-
-          <button
-            type="button"
-            onClick={handleCopySlug}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-          >
-            <Copy className="size-3.5" />
-            <span>{tool.slug}</span>
+          <button aria-pressed={isFav} onClick={() => toggleFavorite(tool.slug)}>
+            <Star fill={isFav ? "currentColor" : "none"} /> {isFav ? "Pinned" : "Pin tool"}
           </button>
-
-          <button
-            type="button"
-            onClick={() => toggleFavorite(tool.slug)}
-            aria-pressed={isFav}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-              isFav
-                ? "border-[var(--amber)] bg-[var(--amber-soft)] text-[var(--amber)]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
-            }`}
-          >
-            <Star
-              className={`size-3.5 ${isFav ? "fill-[var(--amber)]" : ""}`}
-            />
-            <span>{isFav ? "Pinned" : "Pin tool"}</span>
+          <button onClick={() => void copy()}><Link2 /> Copy link</button>
+          <button aria-expanded={details} aria-controls="tool-info" onClick={() => setDetails(!details)}>
+            <CircleHelp /> Info
           </button>
-
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[var(--text-secondary)]">
-            <Cpu className="size-3.5 text-[var(--accent)]" />
-            {tool.engineTarget}
-          </span>
-
-          {relatedTools.length > 0 && (
-            <div className="relative" ref={relatedRef}>
-              <button
-                type="button"
-                onClick={() => setRelatedOpen((prev) => !prev)}
-                aria-expanded={relatedOpen}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-              >
-                <span>Related</span>
-                <ChevronDown
-                  className={`size-3.5 transition-transform ${
-                    relatedOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {relatedOpen && (
-                <div className="glass-floating anim-spotlight absolute right-0 top-full z-30 mt-2 w-72 rounded-2xl p-3">
-                  <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                    You may also need
-                  </p>
-                  <div className="space-y-1">
-                    {relatedTools.map((rel) => (
-                      <StudioLink
-                        key={rel.slug}
-                        href={`/tools/${rel.slug}/`}
-                        onClick={() => setRelatedOpen(false)}
-                        className="block rounded-xl px-2.5 py-2 transition hover:bg-[var(--bg-elevated)]"
-                      >
-                        <p className="text-xs font-semibold text-[var(--text-primary)]">
-                          {rel.name}
-                        </p>
-                        <p className="truncate text-[11px] text-[var(--text-muted)]">
-                          {rel.tagline}
-                        </p>
-                      </StudioLink>
-                    ))}
+          {focusButton}
+        </div>
+      </div>
+      <div id="tool-info" className={styles.info} hidden={!details}>
+        <p>{tool.description}</p>
+        <p>{tool.capabilities.join(" · ")}</p>
+        <div>
+          <span>{tool.engineTarget}</span>
+          <button onClick={() => void copy(true)}><Copy size={14} /> {tool.slug}</button>
+        </div>
+      </div>
+      <div className={styles.layout}>
+        <div className={styles.sidebar}>{rail}</div>
+        <div className={styles.work}>
+          <div ref={surface} className={styles.surface}>
+            {textFile ? (
+              <div className="studio-card rounded-2xl p-6 text-sm" role="status">
+                {readFailed ? (
+                  <>Could not read {textFile.name}.{" "}
+                    <button className="font-semibold underline" onClick={() => {
+                      setReadFailed(false);
+                      setRetry((value) => value + 1);
+                    }}>Try again</button>
+                  </>
+                ) : `Reading ${textFile.name}…`}
+              </div>
+            ) : RegisteredTool ? (
+              <Suspense
+                fallback={
+                  <div className="studio-card flex min-h-[320px] items-center justify-center rounded-3xl p-8 text-sm text-[var(--text-muted)]">
+                    Loading {tool.name} module…
                   </div>
-                </div>
-              )}
-            </div>
-          )}
+                }
+              >
+                <RegisteredTool
+                  tool={tool}
+                  category={category}
+                  stagedInput={incoming}
+                  onClearStagedInput={clearIncoming}
+                  onRecordFile={recordRecentFile}
+                  notify={notify}
+                />
+              </Suspense>
+            ) : (
+              <div className="studio-card rounded-3xl p-8 text-center text-sm text-[var(--text-muted)]">
+                Workbench module &ldquo;{tool.slug}&rdquo; is unavailable in this build.
+              </div>
+            )}
+          </div>
+          <div className={styles.status}>
+            <span>Processed in your browser</span>
+            <StudioLink href={`/categories/${category.id}/`}>More in {category.name} <ArrowUpRight size={15} /></StudioLink>
+          </div>
         </div>
       </div>
-
-      {textFile ? (
-        <div className="studio-card rounded-2xl p-6 text-sm" role="status">
-          {readFailed ? (
-            <>Could not read {textFile.name}.{" "}
-              <button className="font-semibold underline" onClick={() => {
-                setReadFailed(false);
-                setRetry((value) => value + 1);
-              }}>Try again</button>
-            </>
-          ) : `Reading ${textFile.name}…`}
-        </div>
-      ) : RegisteredTool ? (
-        <Suspense
-          fallback={
-            <div className="studio-card flex min-h-[320px] items-center justify-center rounded-3xl p-8 text-sm text-[var(--text-muted)]">
-              Loading {tool.name} module…
-            </div>
-          }
-        >
-          <RegisteredTool
-            tool={tool}
-            category={category}
-            stagedInput={incoming}
-            onClearStagedInput={clearIncoming}
-            onRecordFile={recordRecentFile}
-            notify={notify}
-          />
-        </Suspense>
-      ) : (
-        <div className="studio-card rounded-3xl p-8 text-center text-sm text-[var(--text-muted)]">
-          Workbench module &ldquo;{tool.slug}&rdquo; is unavailable in this build.
-        </div>
-      )}
-
-      {/* Persistent In-Tool Status Bar + Also Useful For Strip */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs">
-          <span className="inline-flex items-center gap-2 font-medium text-[var(--text-primary)]">
-            <span
-              className="size-2 rounded-full"
-              style={{ backgroundColor: "var(--local-dot)" }}
-            />
-            Ready · {tool.engineTarget}
-          </span>
-          <span className="text-[var(--text-muted)]">
-            Runs in this browser · nothing uploaded
-          </span>
-        </div>
-
-        {tool.tags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-            <span className="font-semibold">Also useful for:</span>
-            {tool.tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px]"
-              >
-                {tag}
-              </span>
-            ))}
+      <dialog className={styles.drawer} ref={drawer} aria-label="Tool switcher"
+        onClick={(event) => {
+          if (event.target === event.currentTarget || (event.target as Element).closest("a")) drawer.current?.close();
+        }}>
+        <div>
+          <div className={styles.drawerHead}>
+            <strong>Switch tools</strong>
+            <button aria-label="Close tool switcher" onClick={() => drawer.current?.close()}><X size={20} /></button>
           </div>
-        )}
-      </div>
-
-      {/* Related Tools */}
-      {relatedTools.length > 0 && (
-        <section className="space-y-3 pt-2">
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--text-primary)]">
-            More in {category.name}
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {relatedTools.map((rel) => (
-              <StudioLink
-                key={rel.slug}
-                href={`/tools/${rel.slug}/`}
-                className="studio-card group flex items-center justify-between gap-3 rounded-2xl p-4 transition hover:border-[var(--border-strong)]"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)]">
-                    {rel.name}
-                  </p>
-                  <p className="truncate text-xs text-[var(--text-muted)]">
-                    {rel.tagline}
-                  </p>
-                </div>
-                <ArrowRight className="size-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--accent)]" />
-              </StudioLink>
-            ))}
-          </div>
-        </section>
-      )}
+          {rail}
+        </div>
+      </dialog>
+      <nav aria-label="Workspace actions" className={`wb-bottom ${styles.dock}`}>
+        <button onClick={() => jump()}><PanelLeftOpen />Editor</button>
+        <button className={styles.adjust} onClick={() => jump(true)}><SlidersHorizontal />Controls</button>
+        <button aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><LayoutGrid />Switch</button>
+        <button aria-haspopup="dialog" onClick={() => setSearchOpen(true)}><Search />Search</button>
+        {focusButton}
+      </nav>
     </div>
   );
 }

@@ -363,7 +363,7 @@ export default function PhotoStudio({
               </button>
             </div>
 
-            <div className="mt-2 grid grid-cols-5 gap-1">
+            <div className="mt-2 grid grid-cols-[minmax(64px,1.45fr)_repeat(4,minmax(0,1fr))] gap-1">
               {ASPECT_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}

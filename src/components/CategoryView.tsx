@@ -2,7 +2,9 @@
 
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
-import { matchesTool, ToolFilter, ToolGrid } from "@/components/StudioCards";
+import { useApp } from "@/components/AppContext";
+import { searchTools } from "@/lib/toolSearch";
+import { ToolFilter, ToolGrid } from "@/components/StudioCards";
 import { StudioLink } from "@/components/StudioLink";
 import { CATEGORIES, type CategoryMeta, type ToolEntry } from "@/data/catalog";
 
@@ -16,10 +18,10 @@ export function CategoryView({ category, tools }: CategoryViewProps) {
   const [query, setQuery] = useState("");
   const [input, setInput] = useState("all");
   const inputs = Array.from(new Set(tools.flatMap((tool) => tool.accepts)));
-  const results = tools.filter((tool) =>
-    (input === "all" || tool.accepts.some((kind) => kind === input)) && matchesTool(tool, query)
-  );
-  if (sort === "recommended") results.sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
+  const { prefs } = useApp();
+  const pool = tools.filter((tool) => input === "all" || tool.accepts.some((kind) => kind === input));
+  const results = query.trim() ? searchTools(query, pool, prefs) : pool;
+  if (!query.trim() && sort === "recommended") results.sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
   const featured = sort === "recommended" && !query.trim() && input === "all"
     ? results.filter((tool) => tool.featured) : [];
   const remaining = results.filter((tool) => !featured.includes(tool));
@@ -48,7 +50,7 @@ export function CategoryView({ category, tools }: CategoryViewProps) {
           </select>
         )}
         <select aria-label="Sort tools" value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option value="recommended">Recommended</option>
+          <option value="recommended">{query.trim() ? "Best matches" : "Recommended"}</option>
           <option value="az">A to Z</option>
         </select>
       </div>

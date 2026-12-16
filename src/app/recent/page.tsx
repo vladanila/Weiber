@@ -128,7 +128,7 @@ export default function RecentPage() {
                   </StudioLink>
                   {index > 0 && (
                     <button type="button"
-                      className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+                      className="wb-pin-action rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
                       title="Move up" aria-label={`Move ${tool.name} up`}
                       onClick={() => {
                         const current = readPrefs();
@@ -146,7 +146,7 @@ export default function RecentPage() {
                     type="button"
                     onClick={() => toggleFavorite(tool.slug)}
                     aria-label={`Unpin ${tool.name}`}
-                    className="rounded-lg p-1.5 text-[var(--amber)] hover:bg-[var(--bg-elevated)]"
+                    className="wb-pin-action rounded-lg p-1.5 text-[var(--amber)] hover:bg-[var(--bg-elevated)]"
                   >
                     <Star className="size-4 fill-[var(--amber)]" />
                   </button>
