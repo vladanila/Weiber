@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
+import { DataHandoff } from "@/components/ToolChainBar";
 import { copyToClipboard, downloadText } from "@/lib/browser";
 import {
   analyzeJson,
@@ -420,6 +421,7 @@ export default function JsonLab({
         </div>
       </div>
 
+      {current && csvText && <DataHandoff data={() => csvText} kind="csv" />}
       {/* Main 2-Column Workspace */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
         {/* Editor / View Surface */}

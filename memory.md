@@ -67,9 +67,10 @@ Verified from `package.json`:
 - `public/sw.js` — The postbuild script stamps a content version in `out/sw.js` and lists static assets in `out/offline.json`. Settings can save pinned routes and shared assets for this release. Each deployment scope maintains its own network-first cache.
 
 ### App Router Routes (`src/app/`)
-Static export generates `146` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 125):
+Static export generates `147` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 125):
 - `src/app/page.tsx` — Home page (`HomeCover`)
 - `src/app/categories/[category]/page.tsx` — Category landing pages (`CategoryView`)
+- `src/app/workflows/page.tsx` — Workflow editor with compatible steps, local presets and batch export (`WorkflowStudio`)
 - `src/app/tools/page.tsx` — Full tool directory (`AllToolsDirectory`)
 - `src/app/tools/[slug]/page.tsx` — Individual tool workbench (`ToolWorkbench`)
 - `src/app/recent/page.tsx` — Recent tools & IndexedDB file vault history
@@ -128,7 +129,7 @@ Static export generates `146` routes (`/` + info pages + `/categories/[category]
 ## 6. Complete Tool Suite
 
 <!-- catalog-summary -->
-The catalog has **125 tools** in **10 categories**. **13 source tools** offer **47 file handoffs**.
+The catalog has **125 tools** in **10 categories**. **19 source tools** offer **72 file handoffs**.
 
 Images (23) · PDF & Docs (21) · Data & Tables (7) · Developer (13) · Text & Writing (7) · Design & SVG (11) · Audio & Video (15) · Security & Crypto (9) · Archives & Files (9) · Calculators & Units (10)
 <!-- /catalog-summary -->
@@ -212,9 +213,12 @@ npm.cmd run dev    # Starts local Next.js dev server
 7. **Verify & Ship:** Run `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run build`; verify UI in headless/live browser; commit, push (`origin/main`), and deploy to Cloudflare Workers (`cf.cmd deploy ./out`).
 
 ### Current workflow and data guarantees
+- `src/lib/workflow.ts` defines compatible steps and validates stored presets. `runWorkflow.ts` applies steps to files sequentially. PDF merge is an explicit first step. Each failed file has its own error. Completed results remain available after cancellation.
+- Presets are part of local preferences and clear with Reset all local data. They contain settings, including workflow watermark text, and exclude files and photo captions. `editHistory.ts` keeps at most 40 edits in memory.
+- CSV Studio and JSON Lab can send data directly to one another. These text transfers and the Workflows editor are separate from the generated file handoff counts.
 - The CSV preview shows at most 500 rows. Copy and export use the complete parsed dataset. Text mode preserves values such as leading zeroes.
 - PDF cleanup covers document information and XMP. Page content, annotations and embedded files can still contain personal information. Invalid page selections block export.
-- Batch ZIP outputs reserve original names before resolving collisions. Format Converter, Resize Image and Audio Converter support multiple inputs. Resize Image also estimates print dimensions.
+- Batch ZIP outputs reserve original names before resolving collisions. Format Converter, Resize Image, Audio Converter, Image Compressor, PDF Compressor and Photo Studio support multiple inputs. Resize Image also estimates print dimensions.
 - JSON Lab runs analysis in a worker from 65,536 UTF-16 code units and computes secondary views on demand. The worker has a synchronous fallback.
 - Run both root and `/Weiber` builds before release. The Pages workflow runs the checks before publishing. Live deployment is a separate action.
 

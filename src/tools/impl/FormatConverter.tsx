@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
 import { formatBytes } from "@/data/catalog";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { downloadBlob } from "@/lib/browser";
 import {
   IMAGE_FORMAT_OPTIONS,
@@ -331,6 +332,13 @@ export default function FormatConverter({
         </div>
       </div>
 
+      {activeEntry?.result && (
+        <ToolChainBar currentSlug="image-convert" file={() => {
+          const result = activeEntry.result!;
+          return new File([result.blob], makeOutputName(activeEntry.item.file.name, result.actualMime, fallbackExt),
+            { type: result.actualMime });
+        }} />
+      )}
       {/* Main Split */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Left: Dropzone + Live Output Preview + Batch Queue */}

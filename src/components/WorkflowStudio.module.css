@@ -1,0 +1,72 @@
+.studio { max-width: 1260px; margin: 16px auto 0; overflow-wrap: anywhere; }
+.studio button:disabled, .studio select:disabled { opacity: .45; cursor: default; }
+.top, .row, .types, .run, .order, .link, .output, .step h3, .output button {
+  display: flex; align-items: center; gap: 12px;
+}
+.top, .row { justify-content: space-between; }
+.top { flex-wrap: wrap; gap: 24px; }
+.top h1 + p { margin-top: 16px; color: var(--text-muted); font-size: clamp(16px,1.4vw,20px); letter-spacing: -.025em; }
+.types { flex-wrap: wrap; gap: 8px; margin: 32px 0 44px; }
+.types button { border-radius: 40px; background: var(--bg-elevated); padding: 10px 20px; font-size: 14px; font-weight: 600; }
+.types button:hover { color: var(--accent); }
+.types button[aria-pressed="true"] { background: var(--ink-pill-bg); color: var(--ink-pill-fg); }
+.columns { display: grid; grid-template-columns: 1.1fr 1fr; align-items: start; gap: 7%; }
+.columns > section, .columns fieldset { min-width: 0; }
+.studio h2 { font-size: clamp(26px,2.2vw,36px); letter-spacing: -.055em; font-weight: 760; }
+.columns > section > .row, .results .row { margin-bottom: 18px; }
+.step { border-top: 1px solid var(--border-strong); padding: 20px 0 24px; }
+.step h3 { font-size: clamp(17px,1.35vw,21px); font-weight: 700; letter-spacing: -.035em; }
+.step h3 span { color: var(--accent); font-size: 13px; font-weight: 650; letter-spacing: .02em; }
+.order { gap: 2px; }
+.order button { padding: 8px; border-radius: 50%; color: var(--text-secondary); }
+.order button:enabled:hover { background: var(--bg-elevated); color: var(--accent); }
+.order button:disabled { opacity: .2; }
+.order svg { width: 16px; height: 16px; stroke-width: 1.8; }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-top: 16px; }
+.fields label { display: grid; gap: 7px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.fields input, .fields select, .output select { width: 100%; min-width: 0; background: var(--bg-elevated); color: var(--text-primary); font-size: 15px; border-radius: 10px; padding: 11px 14px; }
+.add { display: flex; align-items: center; position: relative; font-size: 14px; font-weight: 650; color: var(--accent); }
+.add svg { position: absolute; left: 14px; pointer-events: none; }
+.add select { background: var(--accent-soft); padding: 14px 16px 14px 40px; width: 100%; border-radius: 12px; }
+.add option { background: var(--bg-surface); color: var(--text-primary); }
+.drop { width: 100%; display: grid; justify-items: center; gap: 8px; padding: 38px 14px; background: var(--bg-elevated); border: 1px dashed var(--border-strong); border-radius: 18px; }
+.drop strong { font-size: 16px; font-weight: 700; letter-spacing: -.025em; }
+.drop svg { color: var(--accent); margin-bottom: 5px; }
+.drop:hover, .drop[data-dragging="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.drop > * { pointer-events: none; }
+.queue { margin: 10px 0; max-height: 280px; overflow-y: auto; }
+.queue li { padding: 14px 0; border-bottom: 1px solid var(--border-subtle); }
+.queue strong, .output strong { display: block; font-size: 14px; }
+.link, .output button { font-size: 14px; color: var(--accent); font-weight: 650; gap: 6px; }
+.link:hover, .output button:hover { text-decoration: underline; }
+.run { margin: 26px 0 12px; gap: 16px; flex-wrap: wrap; }
+.run span, .queue span, .drop span, .output span, .step p, .hint, .studio [role="status"] { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.step p { margin-top: 5px; }
+.hint, .error { margin-top: 16px; }
+.error { color: var(--rose); font-size: 14px; }
+.studio progress { width: 100%; accent-color: var(--accent); }
+.results { margin-top: 32px; }
+.output { flex-wrap: wrap; border-top: 1px solid var(--border-strong); padding: 18px 0; }
+.output strong { width: 100%; }
+.output span { margin-right: auto; }
+.output select { width: 112px; font-size: 13px; padding: 8px; }
+@media (max-width: 850px) {
+  .columns { grid-template-columns: 1fr; gap: 36px; }
+  .types { margin: 24px 0 28px; gap: 6px; }
+  .types button { padding: 9px 14px; font-size: 13px; }
+  .step h3 { gap: 7px; }
+  .order { gap: 0; }
+  .fields { gap: 10px; }
+  .fields input, .fields select { font-size: 16px; padding: 10px; }
+  .run { gap: 10px; }
+  .row { gap: 5px; }
+}
+
+@media (max-width: 540px) {
+  .types { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .types button { padding: 11px 5px; }
+  .step .row { flex-wrap: wrap; }
+  .step h3 { flex: 1 1 136px; }
+  .order button { padding: 10px; }
+  .top h1 + p { text-wrap: pretty; }
+}

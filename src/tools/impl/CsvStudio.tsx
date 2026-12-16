@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
+import { DataHandoff } from "@/components/ToolChainBar";
 import { copyToClipboard, downloadText, useWorkerTask } from "@/lib/browser";
 import { JSON_PREVIEW_LIMIT } from "@/lib/csvEngine";
 import type {
@@ -266,6 +267,7 @@ export default function CsvStudio({
         </div>
       </div>
 
+      {result && <DataHandoff data={() => result.jsonExport} kind="json" />}
       {/* Main Content */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
         <div

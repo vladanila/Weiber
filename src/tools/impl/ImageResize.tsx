@@ -1,5 +1,7 @@
 "use client";
 
+import { between, formats, useToolSettings } from "@/components/ToolSettings";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { BatchZipControl } from "@/components/BatchZipControl";
 
 import {
@@ -35,13 +37,20 @@ export default function ImageResize({
 }: ToolComponentProps) {
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [origSize, setOrigSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
-  const [targetW, setTargetW] = useState(1280);
-  const [targetH, setTargetH] = useState(800);
-  const [lockRatio, setLockRatio] = useState(true);
-  const [format, setFormat] = useState<ImageOutputFormat>("image/png");
-  const [dpi, setDpi] = useState("300");
+  const pendingPreset = useRef(false);
+  const { settings, update, controls, reset } = useToolSettings("image-resize", {
+    targetW: 1280, targetH: 800, lockRatio: true as boolean, dpi: "300", quality: 90, format: "image/png" as ImageOutputFormat,
+  }, {
+    targetW: between(1, 6144), targetH: between(1, 6144), dpi: between(1, 100000),
+    quality: between(20, 100), format: formats,
+  }, (saved) => {
+    pendingPreset.current = !origSize.w;
+    if (!saved.lockRatio || !origSize.w) return saved;
+    const box = fitImageBox(origSize.w, origSize.h, saved.targetW, saved.targetH);
+    return { ...saved, targetW: box.w, targetH: box.h };
+  });
+  const { targetW, targetH, lockRatio, dpi, quality, format } = settings;
   const print = printDimensions(targetW, targetH, Number(dpi));
-  const [quality, setQuality] = useState(90);
   const request = useMemo(() => ({ sourceFile, targetW, targetH, format, quality }),
     [sourceFile, targetW, targetH, format, quality]);
   const [output, setResult] = useState<{ request: typeof request; value: ImageEncodeResult } | null>(null);
@@ -70,8 +79,14 @@ export default function ImageResize({
         if (id !== loadId.current) return;
         setOrigSize({ w: asset.width, h: asset.height });
         const box = fitImageBox(asset.width, asset.height, Math.min(6144, asset.width), Math.min(6144, asset.height));
-        setTargetW(box.w);
-        setTargetH(box.h);
+        const usePreset = pendingPreset.current;
+        pendingPreset.current = false;
+        const { width, height } = asset;
+        reset((prev) => {
+          if (usePreset && !prev.lockRatio) return prev;
+          const size = usePreset ? fitImageBox(width, height, prev.targetW, prev.targetH) : box;
+          return { ...prev, targetW: size.w, targetH: size.h };
+        });
         setSourceFile(file);
         onRecordFile(file, tool.slug);
         notify(`Loaded ${file.name} (${asset.width}×${asset.height})`, "success");
@@ -79,7 +94,7 @@ export default function ImageResize({
         asset.release();
       }
     },
-    [notify, onRecordFile, tool.slug]
+    [notify, onRecordFile, tool.slug, reset]
   );
 
   useEffect(() => {
@@ -122,19 +137,18 @@ export default function ImageResize({
   }, [sourceFile, targetW, targetH, format, quality, request, notify]);
 
   const setBox = ({ w, h }: { w: number; h: number }) => {
-    setTargetW(w);
-    setTargetH(h);
+    update({ targetW: w, targetH: h });
   };
   const handleWidthChange = (nextW: number) => {
     const w = Math.max(1, Math.min(6144, Math.round(nextW)));
     if (lockRatio && origSize.w > 0) setBox(fitImageBox(origSize.w, origSize.h, w, 6144));
-    else setTargetW(w);
+    else update({ targetW: w }, "width");
   };
 
   const handleHeightChange = (nextH: number) => {
     const h = Math.max(1, Math.min(6144, Math.round(nextH)));
     if (lockRatio && origSize.h > 0) setBox(fitImageBox(origSize.w, origSize.h, 6144, h));
-    else setTargetH(h);
+    else update({ targetH: h }, "height");
   };
 
   const applyScale = (factor: number) => {
@@ -208,6 +222,11 @@ export default function ImageResize({
         </button>
       </div>
 
+      {controls}
+      {result && sourceFile && <ToolChainBar currentSlug="image-resize" file={() => {
+        const ext = IMAGE_FORMAT_OPTIONS.find((f) => f.mime === result.actualMime)?.ext ?? "png";
+        return new File([result.blob], sourceFile.name.replace(/\.[^.]+$/, "") + "-resized." + ext, { type: result.actualMime });
+      }} />}
       {/* Main Split */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
         <div
@@ -303,7 +322,7 @@ export default function ImageResize({
           <button
             type="button"
             aria-pressed={lockRatio}
-            onClick={() => setLockRatio((prev) => !prev)}
+            onClick={() => update({ lockRatio: !lockRatio })}
             className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 font-medium transition ${
               lockRatio
                 ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -318,7 +337,7 @@ export default function ImageResize({
             <summary className="cursor-pointer font-semibold">Print size &amp; aspect ratio</summary>
             <label className="my-2 flex items-center justify-between gap-2">
               Print resolution (DPI)
-              <input type="number" min={1} step={1} value={dpi} onChange={(e) => setDpi(e.target.value)}
+              <input type="number" min={1} step={1} value={dpi} onChange={(e) => update({ dpi: e.target.value }, "dpi")}
                 className="w-20 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2" />
             </label>
             <output className="block">
@@ -351,7 +370,7 @@ export default function ImageResize({
                 <button
                   key={opt.mime}
                   type="button"
-                  onClick={() => setFormat(opt.mime)}
+                  onClick={() => update({ format: opt.mime })}
                   className={`rounded-xl border py-2 font-semibold ${
                     format === opt.mime
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -377,7 +396,7 @@ export default function ImageResize({
                 min={20}
                 max={100}
                 value={quality}
-                onChange={(e) => setQuality(Number(e.target.value))}
+                onChange={(e) => update({ quality: Number(e.target.value) }, "quality")}
                 className="w-full accent-[var(--accent)]"
               />
             </div>

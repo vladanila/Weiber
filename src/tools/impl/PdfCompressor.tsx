@@ -1,5 +1,7 @@
 "use client";
 
+import { BatchZipControl } from "@/components/BatchZipControl";
+
 import {
   AlertCircle,
   Download,
@@ -8,7 +10,9 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ToolChainBar } from "@/components/ToolChainBar";
+import { between, useToolSettings } from "@/components/ToolSettings";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
@@ -35,13 +39,16 @@ export default function PdfCompressor({
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
 
-  const [dpi, setDpi] = useState(110);
-  const [quality, setQuality] = useState(72);
-  const [grayscale, setGrayscale] = useState(false);
-
-  const [compressedBytes, setCompressedBytes] = useState<Uint8Array | null>(null);
+  const { settings, update, controls } = useToolSettings("pdf-compress", {
+    dpi: 110, quality: 72, grayscale: false as boolean,
+  }, { dpi: between(60, 220), quality: between(30, 92) });
+  const { dpi, quality, grayscale } = settings;
+  const request = useMemo(() => ({ pdfBytes, settings }), [pdfBytes, settings]);
+  const [output, setCompressedBytes] = useState<{ request: typeof request; bytes: Uint8Array } | null>(null);
+  const compressedBytes = output?.request === request ? output.bytes : null;
   const [pageCount, setPageCount] = useState(0);
-  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+  const [preview, setPreviewBlob] = useState<{ request: typeof request; blob: Blob | null } | null>(null);
+  const previewBlob = preview?.request === request ? preview.blob : null;
   const [generatingSample, setGeneratingSample] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(
     null
@@ -107,7 +114,7 @@ export default function PdfCompressor({
       })
         .then(async (res) => {
           if (!active) return;
-          setCompressedBytes(res.bytes);
+          setCompressedBytes({ request, bytes: res.bytes });
           setPageCount(res.pageCount);
           const previews = await rasterizePdfPages(res.bytes, {
             pageNumbers: [1],
@@ -116,7 +123,7 @@ export default function PdfCompressor({
             quality: 100,
           });
           if (!active) return;
-          setPreviewBlob(previews[0]?.blob ?? null);
+          setPreviewBlob({ request, blob: previews[0]?.blob ?? null });
           setProgress(null);
         })
         .catch((err) => {
@@ -130,7 +137,7 @@ export default function PdfCompressor({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [pdfBytes, dpi, quality, grayscale]);
+  }, [pdfBytes, dpi, quality, grayscale, request]);
 
   const handleGenerateSample = async () => {
     setGeneratingSample(true);
@@ -226,6 +233,9 @@ export default function PdfCompressor({
         </button>
       </div>
 
+      {controls}
+      {compressedBytes && pdfFile && <ToolChainBar currentSlug="pdf-compress" file={() =>
+        new File([compressedBytes.slice()], pdfFile.name.replace(/\.pdf$/i, "") + "-compressed.pdf", { type: "application/pdf" })} />}
       {/* Main Split */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
         <div
@@ -363,8 +373,7 @@ export default function PdfCompressor({
                     key={preset.id}
                     type="button"
                     onClick={() => {
-                      setDpi(preset.dpi);
-                      setQuality(preset.quality);
+                      update({ dpi: preset.dpi, quality: preset.quality });
                     }}
                     className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                       active
@@ -396,7 +405,7 @@ export default function PdfCompressor({
               max={220}
               step={10}
               value={dpi}
-              onChange={(e) => setDpi(Number(e.target.value))}
+              onChange={(e) => update({ dpi: Number(e.target.value) }, "dpi")}
               className="mt-2 w-full accent-[var(--accent)]"
             />
           </div>
@@ -414,7 +423,7 @@ export default function PdfCompressor({
               min={30}
               max={92}
               value={quality}
-              onChange={(e) => setQuality(Number(e.target.value))}
+              onChange={(e) => update({ quality: Number(e.target.value) }, "quality")}
               className="mt-2 w-full accent-[var(--accent)]"
             />
           </div>
@@ -423,7 +432,7 @@ export default function PdfCompressor({
             <input
               type="checkbox"
               checked={grayscale}
-              onChange={(e) => setGrayscale(e.target.checked)}
+              onChange={(e) => update({ grayscale: e.target.checked })}
               className="accent-[var(--accent)]"
             />
             Convert pages to grayscale
@@ -436,6 +445,17 @@ export default function PdfCompressor({
           </div>
         </aside>
       </div>
+      <BatchZipControl filename="weiber-compressed-documents.zip" accept=".pdf,application/pdf"
+        instructions="Compress each PDF with these settings. Pages become images and lose selectable text, links, forms and signatures."
+        convert={async (file) => {
+          const value = await compressPdfViaRaster(new Uint8Array(await file.arrayBuffer()), {
+            dpi, jpegQuality: quality, grayscale,
+          });
+          return {
+            name: file.name.replace(/\.pdf$/i, "") + "-compressed.pdf",
+            blob: new Blob([value.bytes.slice()], { type: "application/pdf" }),
+          };
+        }} />
     </div>
   );
 }

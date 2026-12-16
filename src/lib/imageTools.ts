@@ -765,6 +765,7 @@ export async function resizeImageAsset(
     targetWidth: number;
     targetHeight: number;
     fitWithin?: boolean;
+    allowUpscale?: boolean;
     format: ImageOutputFormat;
     quality: number;
   }
@@ -774,7 +775,9 @@ export async function resizeImageAsset(
     const boxW = Math.max(1, Math.min(6144, Math.round(options.targetWidth)));
     const boxH = Math.max(1, Math.min(6144, Math.round(options.targetHeight)));
     const { w, h } = options.fitWithin
-      ? fitImageBox(asset.width, asset.height, boxW, boxH)
+      ? fitImageBox(asset.width, asset.height,
+          options.allowUpscale === false ? Math.min(asset.width, boxW) : boxW,
+          options.allowUpscale === false ? Math.min(asset.height, boxH) : boxH)
       : { w: boxW, h: boxH };
     const q = Math.max(0.05, Math.min(1, options.quality / 100));
     const blob = await renderDrawnCanvasToBlob(w, h, options.format, q, (ctx) => {

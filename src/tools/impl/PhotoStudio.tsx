@@ -1,5 +1,7 @@
 "use client";
 
+import { BatchZipControl } from "@/components/BatchZipControl";
+
 import {
   AlertCircle,
   Download,
@@ -12,7 +14,10 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ToolChainBar } from "@/components/ToolChainBar";
+import { HistoryButtons, PresetControls, useEditHistory } from "@/components/EditControls";
+import { between, parseSettings } from "@/components/ToolSettings";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
@@ -59,8 +64,10 @@ export default function PhotoStudio({
       ? stagedInput.file
       : null
   );
-  const [edits, setEdits] = useState<PhotoEditConfig>(DEFAULT_PHOTO_EDITS);
-  const [rendered, setRendered] = useState<ImageEncodeResult | null>(null);
+  const [edits, setEdits, history, resetEdits] = useEditHistory<PhotoEditConfig>(DEFAULT_PHOTO_EDITS);
+  const request = useMemo(() => ({ sourceFile, edits }), [sourceFile, edits]);
+  const [output, setRendered] = useState<{ request: typeof request; data: ImageEncodeResult } | null>(null);
+  const rendered = output?.request === request ? output.data : null;
   const [rendering, setRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -89,7 +96,7 @@ export default function PhotoStudio({
       void renderEditedPhoto(sourceFile, edits)
         .then((res) => {
           if (!active) return;
-          setRendered(res);
+          setRendered({ request, data: res });
           setRendering(false);
         })
         .catch((err) => {
@@ -105,13 +112,14 @@ export default function PhotoStudio({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [sourceFile, edits]);
+  }, [sourceFile, edits, request]);
 
   const handleLoadFile = (file: File) => {
     if (!file.type.startsWith("image/") && !file.name.toLowerCase().endsWith(".svg")) {
       notify("Select a PNG, JPEG, WebP, AVIF, or SVG image", "warn");
       return;
     }
+    resetEdits(edits);
     setSourceFile(file);
     onRecordFile(file, tool.slug);
     notify(`Loaded ${file.name}`, "success");
@@ -120,6 +128,7 @@ export default function PhotoStudio({
   const handleGenerateSample = async () => {
     try {
       const sample = await generateSamplePhotoFile();
+      resetEdits(edits);
       setSourceFile(sample);
       onRecordFile(sample, tool.slug);
       notify("Generated 1280×800 sample photo locally", "info");
@@ -188,6 +197,7 @@ export default function PhotoStudio({
             <button
               type="button"
               onClick={() => {
+                resetEdits(DEFAULT_PHOTO_EDITS);
                 setSourceFile(null);
                 setRendered(null);
                 setError(null);
@@ -212,6 +222,21 @@ export default function PhotoStudio({
         </button>
       </div>
 
+      <div className="wb-editor">
+        <HistoryButtons history={history} />
+        <PresetControls scope="photo-editor" value={{ ...edits, captionText: "" }}
+          parse={(raw) => parseSettings({ ...DEFAULT_PHOTO_EDITS }, {
+            rotateDeg: [0, 90, 180, 270], aspectPreset: ["original", "16:9", "4:3", "1:1", "9:16"],
+            format: EXPORT_FORMATS.map((fmt) => fmt.mime), quality: between(10, 100),
+            insetPct: between(0, 35), brightness: between(50, 150), contrast: between(50, 150),
+            saturate: between(0, 200), sepia: between(0, 100), blur: between(0, 8), captionText: [""],
+          }, raw)}
+          onApply={(saved) => setEdits({ ...saved, captionText: edits.captionText })} />
+      </div>
+      {rendered && sourceFile && <ToolChainBar currentSlug="photo-editor" file={() => {
+        const ext = EXPORT_FORMATS.find((f) => f.mime === rendered.actualMime)?.ext ?? "png";
+        return new File([rendered.blob], sourceFile.name.replace(/\.[^.]+$/, "") + "-edited." + ext, { type: rendered.actualMime });
+      }} />}
       {/* Main Split */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
         <div
@@ -369,7 +394,7 @@ export default function PhotoStudio({
                 max={35}
                 value={edits.insetPct}
                 onChange={(e) =>
-                  setEdits((prev) => ({ ...prev, insetPct: Number(e.target.value) }))
+                  setEdits((prev) => ({ ...prev, insetPct: Number(e.target.value) }), "insetPct")
                 }
                 className="mt-1 w-full accent-[var(--accent)]"
               />
@@ -405,7 +430,7 @@ export default function PhotoStudio({
                 max={150}
                 value={edits.brightness}
                 onChange={(e) =>
-                  setEdits((p) => ({ ...p, brightness: Number(e.target.value) }))
+                  setEdits((p) => ({ ...p, brightness: Number(e.target.value) }), "brightness")
                 }
                 className="mt-1 w-full accent-[var(--accent)]"
               />
@@ -422,7 +447,7 @@ export default function PhotoStudio({
                 max={150}
                 value={edits.contrast}
                 onChange={(e) =>
-                  setEdits((p) => ({ ...p, contrast: Number(e.target.value) }))
+                  setEdits((p) => ({ ...p, contrast: Number(e.target.value) }), "contrast")
                 }
                 className="mt-1 w-full accent-[var(--accent)]"
               />
@@ -439,7 +464,7 @@ export default function PhotoStudio({
                 max={200}
                 value={edits.saturate}
                 onChange={(e) =>
-                  setEdits((p) => ({ ...p, saturate: Number(e.target.value) }))
+                  setEdits((p) => ({ ...p, saturate: Number(e.target.value) }), "saturate")
                 }
                 className="mt-1 w-full accent-[var(--accent)]"
               />
@@ -457,7 +482,7 @@ export default function PhotoStudio({
                 step={0.5}
                 value={edits.blur}
                 onChange={(e) =>
-                  setEdits((p) => ({ ...p, blur: Number(e.target.value) }))
+                  setEdits((p) => ({ ...p, blur: Number(e.target.value) }), "blur")
                 }
                 className="mt-1 w-full accent-[var(--accent)]"
               />
@@ -475,7 +500,7 @@ export default function PhotoStudio({
                 type="text"
                 value={edits.captionText}
                 onChange={(e) =>
-                  setEdits((p) => ({ ...p, captionText: e.target.value }))
+                  setEdits((p) => ({ ...p, captionText: e.target.value }), "captionText")
                 }
                 placeholder="e.g. Weiber Studio · Local"
                 className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
@@ -506,6 +531,13 @@ export default function PhotoStudio({
           </div>
         </aside>
       </div>
+      <BatchZipControl filename="weiber-edited-photos.zip" accept="image/png,image/jpeg,image/webp,image/avif"
+        instructions="Apply the current crop, rotation, filter, caption and output format to each photo."
+        convert={async (file) => {
+          const value = await renderEditedPhoto(file, edits);
+          const ext = EXPORT_FORMATS.find((opt) => opt.mime === value.actualMime)?.ext ?? "png";
+          return { name: file.name.replace(/\.[^.]+$/, "") + "-edited." + ext, blob: value.blob };
+        }} />
     </div>
   );
 }

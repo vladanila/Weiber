@@ -1,9 +1,11 @@
 "use client";
 
+import { useToolSettings } from "@/components/ToolSettings";
+import { ToolChainBar } from "@/components/ToolChainBar";
 import { BatchZipControl } from "@/components/BatchZipControl";
 
 import { Download, FileUp, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import {
   convertAudioFileToWav,
@@ -26,10 +28,13 @@ export default function AudioConverter({
   const [sourceFile, setSourceFile] = useState<File | null>(() =>
     stagedInput?.mode === "file" ? stagedInput.file ?? null : null
   );
-  const [sampleRate, setSampleRate] = useState<(typeof SAMPLE_RATES)[number]>(44100);
-  const [mono, setMono] = useState(false);
-  const [normalizePeak, setNormalizePeak] = useState(true);
-  const [result, setResult] = useState<AudioTrimResult | null>(null);
+  const { settings, update, controls } = useToolSettings("audio-convert", {
+    sampleRate: 44100 as (typeof SAMPLE_RATES)[number], mono: false as boolean, normalizePeak: true as boolean,
+  }, { sampleRate: SAMPLE_RATES });
+  const { sampleRate, mono, normalizePeak } = settings;
+  const request = useMemo(() => ({ sourceFile, settings }), [sourceFile, settings]);
+  const [output, setResult] = useState<{ request: typeof request; data: AudioTrimResult } | null>(null);
+  const result = output?.request === request ? output.data : null;
   const previewUrl = useObjectUrl(result?.blob ?? null);
   const [busy, setBusy] = useState(false);
 
@@ -47,7 +52,7 @@ export default function AudioConverter({
       })
         .then((res) => {
           if (active) {
-            setResult(res);
+            setResult({ request, data: res });
             setBusy(false);
           }
         })
@@ -63,7 +68,7 @@ export default function AudioConverter({
       active = false;
       window.clearTimeout(t);
     };
-  }, [notify, sourceFile, sampleRate, mono, normalizePeak]);
+  }, [notify, sourceFile, sampleRate, mono, normalizePeak, request]);
 
   const loadFile = (f: File) => {
     setResult(null);
@@ -74,6 +79,9 @@ export default function AudioConverter({
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
+      {controls}
+      {result && sourceFile && <ToolChainBar currentSlug="audio-convert" file={() =>
+        new File([result.blob], sourceFile.name.replace(/\.[^.]+$/, "") + "-converted.wav", { type: "audio/wav" })} />}
       <input
         ref={fileRef}
         type="file"
@@ -207,7 +215,7 @@ export default function AudioConverter({
                 <button
                   key={sr}
                   type="button"
-                  onClick={() => { if (sr !== sampleRate) setResult(null); setSampleRate(sr); }}
+                  onClick={() => update({ sampleRate: sr })}
                   className={`rounded-xl border py-2 font-[family-name:var(--font-mono)] font-bold ${
                     sampleRate === sr
                       ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
@@ -225,7 +233,7 @@ export default function AudioConverter({
             <input
               type="checkbox"
               checked={mono}
-              onChange={(e) => { setResult(null); setMono(e.target.checked); }}
+              onChange={(e) => update({ mono: e.target.checked })}
               className="size-4 accent-[var(--accent)]"
             />
           </label>
@@ -235,7 +243,7 @@ export default function AudioConverter({
             <input
               type="checkbox"
               checked={normalizePeak}
-              onChange={(e) => { setResult(null); setNormalizePeak(e.target.checked); }}
+              onChange={(e) => update({ normalizePeak: e.target.checked })}
               className="size-4 accent-[var(--accent)]"
             />
           </label>

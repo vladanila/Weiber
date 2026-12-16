@@ -262,7 +262,7 @@ export function sortValueKeys(value: unknown): unknown {
   }
   if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    const sorted: Record<string, unknown> = {};
+    const sorted: Record<string, unknown> = Object.create(null);
     for (const key of Object.keys(record).sort((a, b) => a.localeCompare(b))) {
       sorted[key] = sortValueKeys(record[key]);
     }

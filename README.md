@@ -15,6 +15,21 @@ Weiber is a privacy-focused, static Next.js studio where **125 client-side tools
 - **Archives & Files (9)**: Archive Studio (`zip-studio`), Batch Rename (`batch-rename`), ZIP Extractor (`zip-extractor`), ZIP Creator (`zip-creator`), Duplicate File Finder (`duplicate-finder`), Folder Size Analyzer (`folder-analyzer`), File Compare (`file-compare`), MIME Type Lookup (`mime-lookup`), QR & Barcode Studio (`qr-studio`)
 - **Calculators & Units (10)**: Unit Matrix (`unit-converter`), Percentage & Ratio Calc (`percentage-calc`), Date & Timezone Calc (`date-time-calc`), Stopwatch & Focus Timer (`focus-timer`), Number Base & ETA Calc (`number-base`), Random Picker & Dice (`random-picker`), Compound & Loan Calc (`finance-calc`), QR Code Scanner (`qr-scanner`), Scientific Calculator (`scientific-calc`), Number & Roman Converter (`number-words`)
 
+## Workflows and editor controls
+
+Open **Workflows** from the main menu. Pick Images, PDFs, Audio, CSV, JSON or Text. Add files or try a sample, then adjust the steps and select **Run workflow**. You can add up to 12 steps. The available next steps follow the output format of the preceding step.
+
+- Run Resize → Watermark → Compress & convert to export WebP images.
+- Add Merge PDFs to combine documents in queue order. Without Merge, each PDF gets its own result. Compress PDF rasterizes pages and removes text selection, forms, links and digital signatures.
+- Trim audio and normalize its peak to export WAV. MP4 and WebM audio extraction depends on browser codec support.
+- CSV → Format JSON → Validate JSON preserves text values by default, including zero-padded identifiers.
+
+Download each successful file, download a ZIP of multiple results, or choose **Open in** to send one result to a compatible editor. Files and results in Workflows are held in memory. Download results before changing the queue or steps, leaving the page or refreshing. Large batches need enough memory for the results and ZIP. Cancellation stops subsequent work and discards the in-progress result. A browser codec may finish its current operation first.
+
+**Save preset** stores named settings on this device. Workflow presets include watermark text and exclude input files. Photo presets exclude captions. Presets can be removed individually or via **Settings → Reset all local data**. The separate recent-file settings still apply to files opened in individual tools.
+
+Undo and redo support up to 40 edits in Workflows, Photo Studio, Image Compressor, Image Resize, PDF Compressor, Audio Converter and PDF Workbench page editing. Use the buttons, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y outside text fields. History stays in memory. It covers step and editor changes. Downloads and file queue changes are outside history.
+
 ## Live Deployment
 
 Hosted live on **Cloudflare Workers Static Assets** via [`cloudflare.config.ts`](./cloudflare.config.ts):

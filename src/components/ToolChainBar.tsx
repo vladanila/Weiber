@@ -1,5 +1,6 @@
 "use client";
 
+import { type Family } from "@/lib/workflow";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { readPrefs, writePrefs } from "@/lib/storage";
 import { useRouter } from "next/navigation";
@@ -45,8 +46,9 @@ export function ToolChainBar({
   if (targets.length === 0) return null;
 
   const handleChain = (targetSlug: string) => {
-    stageFileInput(typeof file === "function" ? file() : file, targetSlug);
-    router.push(`/tools/${targetSlug}/`);
+    const output = typeof file === "function" ? file() : file;
+    stageFileInput(output, targetSlug);
+    router.push(targetSlug === "workflows" ? "/workflows/" : `/tools/${targetSlug}/`);
   };
 
   return (
@@ -56,6 +58,9 @@ export function ToolChainBar({
         {label}:
       </span>
       <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" className="wb-textlink" onClick={() => handleChain("workflows")}>
+          Workflows <ArrowRight size={14} />
+        </button>
         {targets.map((tool) => (
           <button
             key={tool.slug}
@@ -87,6 +92,28 @@ export function ToolChainBar({
           {targets.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
         </select>
       </label>
+    </div>
+  );
+}
+
+export function DataHandoff({ data, kind }: { data: () => string; kind: Extract<Family, "json" | "csv"> }) {
+  const { stageFileInput, stageTextInput } = useApp();
+  const router = useRouter();
+  const target = kind === "json" ? "json-formatter" : "csv-studio";
+  return (
+    <div className="wb-editor">
+      <span className="text-sm font-semibold">Continue with {kind.toUpperCase()}</span>
+      <div className="wb-edit-controls">
+        <button type="button" onClick={() => {
+          stageTextInput(data(), target, "data." + kind);
+          router.push(`/tools/${target}/`);
+        }}>{getToolBySlug(target)?.name} <ArrowRight /></button>
+        <button type="button" onClick={() => {
+          const file = new File([data()], "data." + kind, { type: kind === "json" ? "application/json" : "text/csv" });
+          stageFileInput(file, "workflows");
+          router.push("/workflows/");
+        }}>Workflows <ArrowRight /></button>
+      </div>
     </div>
   );
 }

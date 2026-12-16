@@ -294,7 +294,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       createdAt: Date.now(),
     };
     setStagedInput(payload);
-    recordRecentFile(file, toolSlug);
+    if (toolSlug !== "workflows") recordRecentFile(file, toolSlug);
   }, [recordRecentFile]);
 
   const stageTextInput = useCallback((text: string, targetSlug: string, label = "Pasted snippet") => {

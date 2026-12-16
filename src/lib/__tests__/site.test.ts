@@ -13,8 +13,9 @@ it("resolves both deployment roots", () => {
 it("publishes the directory, tool and category pages once each", () => {
   const { baseUrl } = deployment();
   const links = sitemap().map((item) => item.url);
-  expect(new Set(links).size).toBe(TOOLS.length + CATEGORIES.length + 3);
+  expect(new Set(links).size).toBe(TOOLS.length + CATEGORIES.length + 4);
   expect(links).toContain(baseUrl + "/tools/");
+  expect(links).toContain(baseUrl + "/workflows/");
   expect(robots().sitemap).toBe(baseUrl + "/sitemap.xml");
   expect(links).not.toContain(baseUrl + "/recent/");
 });

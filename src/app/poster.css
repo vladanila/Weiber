@@ -281,3 +281,29 @@ html { scroll-padding-top: 100px; }
   .wb-category-list small { font-size: 12px; }
   .wb-category-list a { font-size: 18px; }
 }
+
+/* Shared controls for tool settings, presets and history */
+.wb-editor, .wb-edit-controls, .wb-edit-controls button {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.wb-editor { padding: 12px 18px; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); }
+.wb-edit-controls { min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.wb-edit-controls :is(button, select, input) {
+  background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-strong);
+  border-radius: 24px; padding: 8px 13px; min-height: 38px; max-width: 100%;
+}
+.wb-edit-controls :is(select,input) { width: min(100%, 172px); }
+.wb-edit-controls button { justify-content: center; gap: 6px; }
+.wb-edit-controls svg { width: 16px; height: 16px; }
+.wb-edit-controls button:enabled:hover { color: var(--accent); border-color: currentColor; }
+.wb-edit-controls :disabled { opacity: .5; cursor: default; }
+@media (min-width: 768px) and (max-width: 1100px) {
+  .wb-nav { gap: 18px; }
+  .wb-links { gap: 16px; }
+  .wb-search kbd { display: none; }
+}
+@media (max-width: 540px) {
+  .wb-edit-controls { gap: 5px; }
+  .wb-edit-controls button { padding: 8px 10px; }
+  .wb-edit-controls :is(select,input) { font-size: 16px; }
+}

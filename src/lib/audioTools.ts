@@ -148,6 +148,7 @@ export function encodePcmWavBlob(
 }
 
 export interface AudioTrimOptions {
+  strictStart?: boolean;
   startSec: number;
   endSec: number;
   fadeInSec: number;
@@ -184,6 +185,9 @@ export async function trimAudioFileToWav(
   }
 
   const srcRate = decoded.sampleRate;
+  if (options.strictStart && options.startSec > decoded.duration - 0.05) {
+    throw new Error("Choose a start time within the audio track.");
+  }
   const safeStart = Math.max(0, Math.min(options.startSec, decoded.duration - 0.05));
   const safeEnd = Math.max(safeStart + 0.05, Math.min(options.endSec, decoded.duration));
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { BatchZipControl } from "@/components/BatchZipControl";
+
 import {
   AlertCircle,
   Download,
@@ -9,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
+import { between, formats, useToolSettings } from "@/components/ToolSettings";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { useObjectUrl } from "@/lib/useObjectUrl";
 import { downloadBlob } from "@/lib/browser";
@@ -80,9 +83,10 @@ export default function ImageCompressor({
       ? stagedInput.file
       : null
   );
-  const [format, setFormat] = useState<ImageOutputFormat>("image/webp");
-  const [quality, setQuality] = useState(80);
-  const [maxWidth, setMaxWidth] = useState<string>("");
+  const { settings, update, controls } = useToolSettings("image-compress", {
+    format: "image/webp" as ImageOutputFormat, quality: 80, maxWidth: "",
+  }, { format: formats, quality: between(10, 100), maxWidth: (v) => !v || between(16, 8192)(v) });
+  const { format, quality, maxWidth } = settings;
   const request = useMemo(() => ({ sourceFile, format, quality, maxWidth }), [sourceFile, format, quality, maxWidth]);
   const [output, setEncoded] = useState<{ request: typeof request; value: ImageEncodeResult } | null>(null);
   const encoded = output?.request === request ? output.value : null;
@@ -229,6 +233,7 @@ export default function ImageCompressor({
         </button>
       </div>
 
+      {controls}
       {/* Main Split */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Left: Dropzone or Before/After Canvas Previews */}
@@ -449,7 +454,7 @@ export default function ImageCompressor({
                 <button
                   key={opt.mime}
                   type="button"
-                  onClick={() => setFormat(opt.mime)}
+                  onClick={() => update({ format: opt.mime })}
                   className={`rounded-lg py-1.5 font-semibold transition ${
                     format === opt.mime
                       ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
@@ -478,7 +483,7 @@ export default function ImageCompressor({
               max={100}
               disabled={format === "image/png"}
               value={quality}
-              onChange={(e) => setQuality(Number(e.target.value))}
+              onChange={(e) => update({ quality: Number(e.target.value) }, "quality")}
               className="w-full accent-[var(--accent)] disabled:opacity-40"
             />
           </label>
@@ -493,7 +498,7 @@ export default function ImageCompressor({
               min={16}
               max={8192}
               value={maxWidth}
-              onChange={(e) => setMaxWidth(e.target.value)}
+              onChange={(e) => update({ maxWidth: e.target.value }, "maxWidth")}
               placeholder="Original width"
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
             />
@@ -514,6 +519,13 @@ export default function ImageCompressor({
           Processed via Canvas / OffscreenCanvas · 0 bytes uploaded
         </span>
       </div>
+      <BatchZipControl filename="weiber-compressed-images.zip" accept="image/png,image/jpeg,image/webp,image/avif"
+        instructions="Use the selected format, quality and maximum width for every image."
+        convert={async (file) => {
+          const value = await compressImageFile(file, { format, quality, maxWidth: Number(maxWidth) || null });
+          const ext = IMAGE_FORMAT_OPTIONS.find((opt) => opt.mime === value.actualMime)?.ext ?? "png";
+          return { name: file.name.replace(/\.[^.]+$/, "") + "-compressed." + ext, blob: value.blob };
+        }} />
     </div>
   );
 }

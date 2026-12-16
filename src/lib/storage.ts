@@ -9,6 +9,7 @@ export interface WeiberPrefs {
   theme: ThemePreference;
   favorites: string[];
   preferredNext?: Record<string, string>;
+  presets?: { scope: string; name: string; value: string }[];
   recentTools: RecentToolRecord[];
   rememberRecents: boolean;
   keepLocalCopies: boolean;
@@ -56,6 +57,9 @@ export function readPrefs(): WeiberPrefs {
       preferredNext: Object.fromEntries(
         Object.entries(parsed.preferredNext ?? {}).filter(([, value]) => typeof value === "string")
       ),
+      presets: Array.isArray(parsed.presets) ? parsed.presets.filter((p) =>
+        p && typeof p.scope === "string" && typeof p.name === "string" && typeof p.value === "string"
+      ) : [],
       recentTools: Array.isArray(parsed.recentTools)
         ? parsed.recentTools.filter(
             (r): r is RecentToolRecord =>
@@ -80,16 +84,17 @@ export function readPrefs(): WeiberPrefs {
   }
 }
 
-export function writePrefs(next: WeiberPrefs): void {
-  if (typeof window === "undefined") return;
+export function writePrefs(next: WeiberPrefs): boolean {
+  if (typeof window === "undefined") return false;
   try {
     const serialized = JSON.stringify(next);
+    window.localStorage.setItem(STORAGE_KEY, serialized);
     cachedRaw = serialized;
     cachedPrefs = next;
-    window.localStorage.setItem(STORAGE_KEY, serialized);
     window.dispatchEvent(new Event(STORAGE_EVENT));
+    return true;
   } catch {
-    // Ignore quota or storage lock errors in restricted contexts.
+    return false;
   }
 }
 

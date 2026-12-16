@@ -206,6 +206,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
                 </div>
               )}
             </div>
+            <StudioLink href="/workflows/" aria-current={pathname === "/workflows/" ? "page" : undefined}>Workflows</StudioLink>
             <StudioLink href="/recent/" aria-current={pathname === "/recent/" ? "page" : undefined}>Recent</StudioLink>
           </nav>
           <div className="wb-controls">
@@ -234,6 +235,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           <Brand />
           <nav aria-label="Footer">
             <StudioLink href="/tools/">All tools</StudioLink>
+            <StudioLink href="/workflows/">Workflows</StudioLink>
             <StudioLink href="/recent/">Recent &amp; pinned</StudioLink>
             <StudioLink href="/privacy/">Privacy</StudioLink>
             <StudioLink href="/settings/">Settings</StudioLink>
@@ -312,6 +314,9 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <div className="flex-1 overflow-y-auto px-3 py-3">
               <StudioLink className="wb-drawer-all" href="/tools/" onClick={() => setMobileDrawerOpen(false)}>
                 All tools <ArrowRight size={16} />
+              </StudioLink>
+              <StudioLink className="wb-drawer-all" href="/workflows/" onClick={() => setMobileDrawerOpen(false)}>
+                Workflows <ArrowRight size={16} />
               </StudioLink>
               <div className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 {CATEGORIES.length} Categories · {TOOLS.length} Tools

@@ -13,6 +13,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ToolChainBar } from "@/components/ToolChainBar";
+import { HistoryButtons, useEditHistory } from "@/components/EditControls";
 import { downloadBlob } from "@/lib/browser";
 import {
   assemblePdfDocument,
@@ -31,7 +33,8 @@ export default function PdfWorkbench({
   notify,
 }: ToolComponentProps) {
   const [docs, setDocs] = useState<SourceDocument[]>([]);
-  const [tiles, setTiles] = useState<PageTile[]>([]);
+  const [tiles, setTiles, history, resetTiles] = useEditHistory<PageTile[]>([]);
+  const [prepared, setPrepared] = useState<{ file: File; tiles: PageTile[]; watermarkText: string } | null>(null);
   const [watermarkText, setWatermarkText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +138,7 @@ export default function PdfWorkbench({
         setBusy(false);
       }
     },
-    [notify, onRecordFile, tool.slug]
+    [notify, onRecordFile, tool.slug, setTiles]
   );
 
   useEffect(() => {
@@ -235,7 +238,7 @@ export default function PdfWorkbench({
     );
   };
 
-  const handleExportPdf = async (onlySelected: boolean) => {
+  const handleExportPdf = async (onlySelected: boolean, prepare = false) => {
     const subset = onlySelected ? tiles.filter((t) => t.selected) : tiles;
     if (subset.length === 0) {
       notify("No pages selected to export", "warn");
@@ -249,10 +252,12 @@ export default function PdfWorkbench({
       const filename = onlySelected
         ? "weiber-extracted.pdf"
         : "weiber-assembled.pdf";
-      downloadBlob(
-        new Blob([pdfBytes.slice()], { type: "application/pdf" }),
-        filename
-      );
+      const file = new File([pdfBytes.slice()], filename, { type: "application/pdf" });
+      if (prepare) {
+        setPrepared({ file, tiles, watermarkText });
+        return;
+      }
+      downloadBlob(file, filename);
       notify(`Exported ${filename} (${subset.length} pages)`, "success");
     } catch (err) {
       notify(
@@ -346,7 +351,8 @@ export default function PdfWorkbench({
                 type="button"
                 onClick={() => {
                   setDocs([]);
-                  setTiles([]);
+                  resetTiles([]);
+                  setPrepared(null);
                   setError(null);
                   onClearStagedInput();
                 }}
@@ -386,6 +392,12 @@ export default function PdfWorkbench({
         </div>
       </div>
 
+      <div className="wb-editor">
+        <HistoryButtons history={history} disabled={busy} />
+        {tiles.length > 0 && !busy && <ToolChainBar currentSlug="pdf-studio"
+          file={prepared?.tiles === tiles && prepared.watermarkText === watermarkText ? prepared.file : null}
+          onPrepare={() => void handleExportPdf(false, true)} />}
+      </div>
       {/* Main Split */}
       <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
         <div
@@ -548,7 +560,7 @@ export default function PdfWorkbench({
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
                 <p className="text-[11px] text-[var(--text-muted)]">Source Docs</p>
                 <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
-                  {docs.length}
+                  {new Set(tiles.map((tile) => tile.docId)).size}
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
