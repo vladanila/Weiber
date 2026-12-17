@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Activity, Download } from "lucide-react";
 import { useRef, useState } from "react";
 import { AudioWaveform } from "@/components/AudioWaveform";
@@ -54,7 +56,7 @@ export default function FrequencySweep({ notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
         <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 text-xs">
           {(
             [
@@ -100,7 +102,7 @@ export default function FrequencySweep({ notify }: ToolComponentProps) {
         </div>
       </div>
 
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <WorkspaceSplit initial={280} className="gap-6 p-5 sm:p-6">
         <div className="space-y-4">
           {!previewUrl ? (
             <div className="flex min-h-[180px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/40 p-6 text-center text-xs text-[var(--text-muted)]">
@@ -175,7 +177,7 @@ export default function FrequencySweep({ notify }: ToolComponentProps) {
             />
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

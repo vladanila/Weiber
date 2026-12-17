@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Copy, Download, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { copyToClipboard, downloadText } from "@/lib/browser";
@@ -58,7 +60,7 @@ export default function UuidGenerator({ notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <button
           type="button"
           onClick={generateBatch}
@@ -94,7 +96,7 @@ export default function UuidGenerator({ notify }: ToolComponentProps) {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_290px]">
+      <WorkspaceSplit initial={290}>
         <div className="border-b border-[var(--border-subtle)] p-5 sm:p-6 lg:border-b-0 lg:border-r">
           <div className="space-y-2">
             {tokens.map((tok, i) => (
@@ -191,7 +193,7 @@ export default function UuidGenerator({ notify }: ToolComponentProps) {
             </label>
           )}
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Copy, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { copyToClipboard } from "@/lib/browser";
@@ -27,7 +29,7 @@ export default function LoremGenerator({ notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <button
           type="button"
           onClick={() => setSeed((s) => s + 1)}
@@ -51,7 +53,7 @@ export default function LoremGenerator({ notify }: ToolComponentProps) {
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_290px]">
+      <WorkspaceSplit initial={290}>
         <div className="border-b border-[var(--border-subtle)] p-5 sm:p-6 lg:border-b-0 lg:border-r">
           <textarea
             readOnly
@@ -137,7 +139,7 @@ export default function LoremGenerator({ notify }: ToolComponentProps) {
             </label>
           )}
         </aside>
-      </div>
+      </WorkspaceSplit>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">
         <span className="font-medium text-[var(--accent)]">

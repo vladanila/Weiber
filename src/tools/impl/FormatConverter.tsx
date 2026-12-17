@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { packFiles } from "@/lib/zipTools";
 import {
   AlertCircle,
@@ -11,7 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
+import { ImageComparison } from "@/components/ImageComparison";
 import { formatBytes } from "@/data/catalog";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { downloadBlob } from "@/lib/browser";
@@ -109,6 +111,7 @@ export default function FormatConverter({
     [items, format, quality, scale, bgMode, customBg]);
   const [output, setOutput] = useState<{ request: typeof request; entries: ConvertedEntry[] } | null>(null);
   const results = output?.request === request ? output.entries : [];
+  const previewItem = items.find((item) => item.id === selectedId) ?? items[0];
   const processing = items.length > 0 && output?.request !== request;
   const [isDragging, setIsDragging] = useState(false);
 
@@ -263,7 +266,7 @@ export default function FormatConverter({
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -332,15 +335,8 @@ export default function FormatConverter({
         </div>
       </div>
 
-      {activeEntry?.result && (
-        <ToolChainBar currentSlug="image-convert" file={() => {
-          const result = activeEntry.result!;
-          return new File([result.blob], makeOutputName(activeEntry.item.file.name, result.actualMime, fallbackExt),
-            { type: result.actualMime });
-        }} />
-      )}
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
+      <WorkspaceSplit initial={320}>
         {/* Left: Dropzone + Live Output Preview + Batch Queue */}
         <div
           onDragOver={(e) => {
@@ -393,23 +389,8 @@ export default function FormatConverter({
                 </div>
               )}
 
-              {activeEntry?.result && (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      Converted Preview ({activeEntry.item.file.name})
-                    </span>
-                    <span className="font-[family-name:var(--font-mono)] text-[var(--text-muted)]">
-                      {activeEntry.result.originalWidth}×{activeEntry.result.originalHeight} →{" "}
-                      {activeEntry.result.width}×{activeEntry.result.height} ·{" "}
-                      {formatBytes(activeEntry.result.blob.size)} ({activeEntry.result.actualMime})
-                    </span>
-                  </div>
-                  <BitmapPreviewCanvas
-                    source={activeEntry.result.blob}
-                    label="Converted output preview"
-                  />
-                </div>
+              {previewItem && !activeEntry?.error && (
+                <ImageComparison source={previewItem.file} result={activeEntry?.result ?? null} quality={quality} />
               )}
 
               {/* Queue list */}
@@ -597,7 +578,14 @@ export default function FormatConverter({
               : "SVG and raster inputs decode and convert locally. Multi-file batches pack directly into ZIP."}
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
+      {activeEntry?.result && (
+        <ToolChainBar currentSlug="image-convert" file={() => {
+          const result = activeEntry.result!;
+          return new File([result.blob], makeOutputName(activeEntry.item.file.name, result.actualMime, fallbackExt),
+            { type: result.actualMime });
+        }} />
+      )}
     </div>
   );
 }

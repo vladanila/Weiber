@@ -1,9 +1,10 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { BatchZipControl } from "@/components/BatchZipControl";
 
 import {
-  AlertCircle,
   Download,
   FileUp,
   FlipHorizontal2,
@@ -19,8 +20,7 @@ import { HistoryButtons, PresetControls, useEditHistory } from "@/components/Edi
 import { DraftBar } from "@/components/DraftRecovery";
 import { between, parseSettings } from "@/components/ToolSettings";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
-import { formatBytes } from "@/data/catalog";
+import { ImageComparison } from "@/components/ImageComparison";
 import { downloadBlob } from "@/lib/browser";
 import {
   DEFAULT_PHOTO_EDITS,
@@ -69,7 +69,6 @@ export default function PhotoStudio({
   const request = useMemo(() => ({ sourceFile, edits }), [sourceFile, edits]);
   const [output, setRendered] = useState<{ request: typeof request; data: ImageEncodeResult } | null>(null);
   const rendered = output?.request === request ? output.data : null;
-  const [rendering, setRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -92,17 +91,14 @@ export default function PhotoStudio({
     let active = true;
 
     const timer = window.setTimeout(() => {
-      setRendering(true);
       setError(null);
       void renderEditedPhoto(sourceFile, edits)
         .then((res) => {
           if (!active) return;
           setRendered({ request, data: res });
-          setRendering(false);
         })
         .catch((err) => {
           if (!active) return;
-          setRendering(false);
           setError(
             err instanceof Error ? err.message : "Failed to render photo edits"
           );
@@ -172,7 +168,7 @@ export default function PhotoStudio({
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -237,12 +233,8 @@ export default function PhotoStudio({
           parse={parseEdits}
           onApply={(saved) => setEdits({ ...saved, captionText: edits.captionText })} />
       </div>
-      {rendered && sourceFile && <ToolChainBar currentSlug="photo-editor" file={() => {
-        const ext = EXPORT_FORMATS.find((f) => f.mime === rendered.actualMime)?.ext ?? "png";
-        return new File([rendered.blob], sourceFile.name.replace(/\.[^.]+$/, "") + "-edited." + ext, { type: rendered.actualMime });
-      }} />}
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
+      <WorkspaceSplit initial={340}>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -255,7 +247,7 @@ export default function PhotoStudio({
             const dropped = e.dataTransfer.files[0];
             if (dropped) handleLoadFile(dropped);
           }}
-          className={`flex min-h-[440px] flex-col justify-center border-b border-[var(--border-subtle)] p-4 sm:p-6 lg:border-b-0 lg:border-r ${
+          className={`flex min-h-[440px] flex-col border-b border-[var(--border-subtle)] p-4 sm:p-6 lg:border-b-0 lg:border-r ${
             isDragging ? "bg-[var(--accent-soft)]" : ""
           }`}
         >
@@ -286,33 +278,7 @@ export default function PhotoStudio({
               </div>
             </div>
           ) : (
-            <div className="space-y-3">
-              {error && (
-                <div className="flex items-center gap-2 rounded-xl border border-[var(--rose)]/40 bg-[var(--rose)]/10 p-3 text-xs text-[var(--rose)]">
-                  <AlertCircle className="size-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold text-[var(--text-primary)]">
-                  {sourceFile.name}
-                </span>
-                <span className="font-[family-name:var(--font-mono)] text-[var(--text-muted)]">
-                  {rendering
-                    ? "Rendering…"
-                    : rendered
-                      ? `${rendered.width}×${rendered.height} · ${formatBytes(rendered.blob.size)} · ${edits.rotateDeg}°`
-                      : ""}
-                </span>
-              </div>
-
-              <BitmapPreviewCanvas
-                source={rendered?.blob ?? sourceFile}
-                label="Edited photo output preview"
-                className="max-h-[430px] w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] object-contain"
-              />
-            </div>
+            <ImageComparison sticky source={sourceFile} result={rendered} quality={edits.quality} error={error} />
           )}
         </div>
 
@@ -532,9 +498,23 @@ export default function PhotoStudio({
                 ))}
               </div>
             </div>
+            {edits.format !== "image/png" && (
+              <label className="block text-xs font-semibold">
+                Quality ({edits.quality}%)
+                <input type="range" min={10} max={100} value={edits.quality} className="mt-2 w-full accent-[var(--accent)]"
+                  onChange={(event) => {
+                    const quality = event.target.valueAsNumber;
+                    setEdits((prev) => ({ ...prev, quality }), "quality");
+                  }} />
+              </label>
+            )}
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
+      {rendered && sourceFile && <ToolChainBar currentSlug="photo-editor" file={() => {
+        const ext = EXPORT_FORMATS.find((f) => f.mime === rendered.actualMime)?.ext ?? "png";
+        return new File([rendered.blob], sourceFile.name.replace(/\.[^.]+$/, "") + "-edited." + ext, { type: rendered.actualMime });
+      }} />}
       <BatchZipControl filename="weiber-edited-photos.zip" accept="image/png,image/jpeg,image/webp,image/avif"
         instructions="Apply the current crop, rotation, filter, caption and output format to each photo."
         convert={async (file) => {

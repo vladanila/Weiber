@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Copy, Download, FileUp, Sparkles, Trash2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
@@ -65,7 +67,7 @@ export default function SvgOptimizer({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -123,7 +125,7 @@ export default function SvgOptimizer({
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
+      <WorkspaceSplit initial={300}>
         <div className="space-y-4 border-b border-[var(--border-subtle)] p-5 sm:p-6 lg:border-b-0 lg:border-r">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -192,7 +194,7 @@ export default function SvgOptimizer({
             </label>
           ))}
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

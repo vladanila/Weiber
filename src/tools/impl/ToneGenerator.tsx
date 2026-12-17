@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Download, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatBytes } from "@/data/catalog";
@@ -50,7 +52,7 @@ export default function ToneGenerator({ notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
           <Volume2 className="size-4 text-[var(--accent)]" />
           <span>
@@ -76,7 +78,7 @@ export default function ToneGenerator({ notify }: ToolComponentProps) {
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_310px]">
+      <WorkspaceSplit initial={310}>
         <div className="flex flex-col justify-between gap-6 border-b border-[var(--border-subtle)] p-6 lg:border-b-0 lg:border-r">
           <div className="space-y-2">
             <p className="text-xs font-semibold text-[var(--text-muted)]">
@@ -181,7 +183,7 @@ export default function ToneGenerator({ notify }: ToolComponentProps) {
             />
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

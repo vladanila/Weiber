@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { zipSync } from "fflate";
 import { Archive, Copy, Download, FileUp, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -122,7 +124,7 @@ export default function FaviconGenerator({ notify }: ToolComponentProps) {
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -153,7 +155,7 @@ export default function FaviconGenerator({ notify }: ToolComponentProps) {
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
+      <WorkspaceSplit initial={300}>
         <div className="space-y-5 border-b border-[var(--border-subtle)] p-5 sm:p-6 lg:border-b-0 lg:border-r">
           <div className="grid gap-3 sm:grid-cols-3">
             {icons.map((item) => (
@@ -266,7 +268,7 @@ export default function FaviconGenerator({ notify }: ToolComponentProps) {
             />
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

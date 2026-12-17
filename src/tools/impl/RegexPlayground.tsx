@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { AlertCircle, Copy, Sparkles } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { copyToClipboard, useWorkerTask } from "@/lib/browser";
@@ -204,7 +206,7 @@ export default function RegexPlayground({
       </div>
 
       {/* Main Split Workspace */}
-      <div className="grid lg:grid-cols-[minmax(0,1.2fr)_340px]">
+      <WorkspaceSplit initial={340}>
         {/* Left: Test String + Highlight Preview / Replace */}
         <div className="space-y-4 border-b border-[var(--border-subtle)] p-4 sm:p-6 lg:border-b-0 lg:border-r">
           <div className="space-y-2">
@@ -378,7 +380,7 @@ export default function RegexPlayground({
             </div>
           )}
         </aside>
-      </div>
+      </WorkspaceSplit>
 
       {/* Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">

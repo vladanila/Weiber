@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Copy, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { copyToClipboard } from "@/lib/browser";
@@ -21,7 +23,7 @@ export default function GlassGenerator({ notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
-      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
+      <div data-workspace-bar className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
         <span className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
           <Sparkles className="size-4 text-[var(--accent)]" />
           Glassmorphism Preview
@@ -39,7 +41,7 @@ export default function GlassGenerator({ notify }: ToolComponentProps) {
         </button>
       </div>
 
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <WorkspaceSplit initial={280} className="gap-6 p-5 sm:p-6">
         <div className="space-y-4">
           <div
             className="flex min-h-[240px] items-center justify-center rounded-2xl p-8"
@@ -97,7 +99,7 @@ export default function GlassGenerator({ notify }: ToolComponentProps) {
             </div>
           ))}
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

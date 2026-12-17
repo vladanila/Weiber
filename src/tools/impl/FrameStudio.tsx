@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import {
   AlertCircle,
   Copy,
@@ -186,7 +188,7 @@ export default function FrameStudio({
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -247,7 +249,7 @@ export default function FrameStudio({
       </div>
 
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
+      <WorkspaceSplit initial={320}>
         {/* Stage */}
         <div
           onDragOver={(e) => {
@@ -494,7 +496,7 @@ export default function FrameStudio({
             </div>
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

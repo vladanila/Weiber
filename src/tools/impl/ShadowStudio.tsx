@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Copy } from "lucide-react";
 import { useMemo, useState } from "react";
 import { copyToClipboard } from "@/lib/browser";
@@ -34,7 +36,7 @@ export default function ShadowStudio({ notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => (
             <button
@@ -70,7 +72,7 @@ export default function ShadowStudio({ notify }: ToolComponentProps) {
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_310px]">
+      <WorkspaceSplit initial={310}>
         <div className="flex flex-col justify-between gap-6 border-b border-[var(--border-subtle)] p-6 lg:border-b-0 lg:border-r">
           <div className="flex min-h-[260px] items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[#faf9f5] p-8">
             <div
@@ -129,7 +131,7 @@ export default function ShadowStudio({ notify }: ToolComponentProps) {
             />
           </label>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

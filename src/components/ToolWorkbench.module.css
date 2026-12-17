@@ -85,3 +85,17 @@
   .actions button { padding-inline: 9px; font-size: 12px; }
   .surface > :global(.studio-card) > :global(.flex) { padding-inline: 12px; }
 }
+
+/* Clip rounded corners without turning the card into a scrolling ancestor. */
+.surface > :global(.studio-card):has(> [data-workspace-bar]) { overflow: clip; }
+@media (min-height: 620px) and (min-width: 768px) {
+  .space { --workspace-top: 76px; }
+  .space[data-focus=true] { --workspace-top: 0px; }
+  .surface > :global(.studio-card) > [data-workspace-bar] {
+    position: sticky; top: var(--workspace-top); z-index: 10;
+    background-color: var(--bg-surface);
+    box-shadow: 0 6px 12px -12px rgb(0 0 0 / .25);
+    flex-wrap: wrap;
+  }
+  .surface :is(button, select, input, textarea, [tabindex]) { scroll-margin-top: 104px; }
+}

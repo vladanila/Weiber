@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { BatchZipControl } from "@/components/BatchZipControl";
 
 import {
@@ -182,7 +184,7 @@ export default function PdfCompressor({
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -237,7 +239,7 @@ export default function PdfCompressor({
       {compressedBytes && pdfFile && <ToolChainBar currentSlug="pdf-compress" file={() =>
         new File([compressedBytes.slice()], pdfFile.name.replace(/\.pdf$/i, "") + "-compressed.pdf", { type: "application/pdf" })} />}
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
+      <WorkspaceSplit initial={320}>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -444,7 +446,7 @@ export default function PdfCompressor({
               : "Re-encodes pages cleanly inside browser memory and bundles with pdf-lib object streams."}
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
       <BatchZipControl filename="weiber-compressed-documents.zip" accept=".pdf,application/pdf"
         instructions="Compress each PDF with these settings. Pages become images and lose selectable text, links, forms and signatures."
         convert={async (file) => {

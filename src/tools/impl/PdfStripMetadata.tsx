@@ -90,7 +90,7 @@ export default function PdfStripMetadata({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"

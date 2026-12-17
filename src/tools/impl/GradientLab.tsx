@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Copy, Download, Plus, Shuffle, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { copyToClipboard, downloadBlob } from "@/lib/browser";
@@ -124,7 +126,7 @@ export default function GradientLab({
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div
           role="radiogroup"
           aria-label="Gradient Type"
@@ -183,7 +185,7 @@ export default function GradientLab({
       </div>
 
       {/* Main Preview + Controls */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
+      <WorkspaceSplit initial={340}>
         {/* Left: Live Preview & CSS Code */}
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-subtle)] p-4 sm:p-6 lg:border-b-0 lg:border-r">
           <div
@@ -425,7 +427,7 @@ export default function GradientLab({
             </div>
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
 
       {/* Status Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs text-[var(--text-muted)]">

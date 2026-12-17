@@ -59,7 +59,7 @@ export default function SvgToPng({ stagedInput, notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card space-y-4 rounded-3xl p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs">
           <ImageIcon className="size-4 text-[var(--accent)]" />
           <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5">

@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import {
   AlertCircle,
   ChevronLeft,
@@ -139,7 +141,7 @@ export default function PdfViewer({
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -243,7 +245,7 @@ export default function PdfViewer({
       </div>
 
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[260px_minmax(0,1fr)]">
+      <WorkspaceSplit initial={260} left>
         {/* Sidebar: Search + Page List */}
         <aside className="space-y-4 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4 lg:border-b-0 lg:border-r">
           <div className="relative">
@@ -395,7 +397,7 @@ export default function PdfViewer({
             </div>
           )}
         </div>
-      </div>
+      </WorkspaceSplit>
 
       {/* Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">

@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Download, FileUp, Scissors, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { AudioWaveform } from "@/components/AudioWaveform";
@@ -85,7 +87,7 @@ export default function AudioSilenceTrim({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -137,7 +139,7 @@ export default function AudioSilenceTrim({
         </div>
       </div>
 
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <WorkspaceSplit initial={280} className="gap-6 p-5 sm:p-6">
         <div className="space-y-4">
           {sourceFile ? (
             <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4 text-xs">
@@ -182,7 +184,7 @@ export default function AudioSilenceTrim({
             className="w-full accent-[var(--accent)]"
           />
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

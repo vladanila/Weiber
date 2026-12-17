@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Copy, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { copyToClipboard } from "@/lib/browser";
@@ -86,7 +88,7 @@ export default function PasswordGenerator({ notify }: ToolComponentProps) {
 
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -116,7 +118,7 @@ export default function PasswordGenerator({ notify }: ToolComponentProps) {
         </button>
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_310px]">
+      <WorkspaceSplit initial={310}>
         <div className="space-y-4 border-b border-[var(--border-subtle)] p-5 sm:p-6 lg:border-b-0 lg:border-r">
           <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -286,7 +288,7 @@ export default function PasswordGenerator({ notify }: ToolComponentProps) {
             </div>
           )}
         </aside>
-      </div>
+      </WorkspaceSplit>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">
         <span className="font-medium text-[var(--accent)]">

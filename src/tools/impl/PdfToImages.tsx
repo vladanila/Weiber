@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { ToolChainBar } from "@/components/ToolChainBar";
 
 import { zipSync } from "fflate";
@@ -199,7 +201,7 @@ export default function PdfToImages({
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -262,7 +264,7 @@ export default function PdfToImages({
       </div>
 
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
+      <WorkspaceSplit initial={320}>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -457,7 +459,7 @@ export default function PdfToImages({
             />
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

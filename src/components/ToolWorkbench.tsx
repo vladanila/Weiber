@@ -13,6 +13,7 @@ import { copyToClipboard } from "@/lib/browser";
 import { readPrefs, writePrefs } from "@/lib/storage";
 import { shortcuts } from "@/lib/toolSearch";
 import { TOOL_REGISTRY } from "@/tools/registry";
+import { WorkspaceScope } from "./WorkspaceSplit";
 import styles from "./ToolWorkbench.module.css";
 
 interface ToolWorkbenchProps {
@@ -210,14 +211,16 @@ export function ToolWorkbench({
                   </div>
                 }
               >
-                <RegisteredTool
-                  tool={tool}
-                  category={category}
-                  stagedInput={incoming}
-                  onClearStagedInput={clearIncoming}
-                  onRecordFile={recordRecentFile}
-                  notify={notify}
-                />
+                <WorkspaceScope.Provider value={tool.slug}>
+                  <RegisteredTool
+                    tool={tool}
+                    category={category}
+                    stagedInput={incoming}
+                    onClearStagedInput={clearIncoming}
+                    onRecordFile={recordRecentFile}
+                    notify={notify}
+                  />
+                </WorkspaceScope.Provider>
               </Suspense>
             ) : (
               <div className="studio-card rounded-3xl p-8 text-center text-sm text-[var(--text-muted)]">

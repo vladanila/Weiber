@@ -23,6 +23,12 @@ On the homepage, **For you** shows up to six shortcuts, starting with your last 
 
 Use the sidebar on wide screens or **Switch** on smaller screens to change tools. **Focus** hides the surrounding navigation while keeping your edits in place. **Info** shows what the tool can do. On phones, use **Editor** to return to the top and **Controls** to jump to a tool’s settings panel when available. Opening another tool starts a new editor. Save your output first or use a supported file handoff.
 
+## Workspace panels and previews
+
+On desktop, drag the dotted divider to change panel width. With the divider focused, use the arrow keys, Home or End. Double-click the divider, press Enter or use the reset button to restore its width. Hide controls with the panel icon and reopen them without losing edits. Narrow screens stack the panels and always show the controls. The browser remembers each tool’s layout. Export toolbars stay in view on larger screens.
+
+In Photo Studio, Crop & Rotate, Image Compressor, Resize Image and Image Converter, use **Slider** to compare the original on the left with the output on the right. Drag across the preview or use the arrow keys. Double-click to center the divider. Choose **Side by side** to compare different crops or **Output** to see only the result. The size change uses the encoded file’s actual bytes. The quality value is the encoder setting. Weiber saves the comparison mode locally without storing images in layout preferences.
+
 ## Artwork and motion
 
 Each category has its own square print on the home page, in All tools and beside the category title. Focus a featured print on the home page to highlight its category in the introduction. Drag a file onto the home page to see the drop indicator and get matching tools.

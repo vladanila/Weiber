@@ -1,3 +1,5 @@
+import { parseLayouts, type PanelLayout } from "./workspace";
+
 export type ThemePreference = "dark" | "light" | "system";
 
 export interface RecentToolRecord {
@@ -12,6 +14,7 @@ export interface WeiberPrefs {
   homeShelf?: Shelf;
   hideToolRail?: boolean;
   reduceMotion?: boolean;
+  layouts?: Record<string, PanelLayout>;
   theme: ThemePreference;
   favorites: string[];
   preferredNext?: Record<string, string>;
@@ -62,6 +65,7 @@ export function readPrefs(): WeiberPrefs {
         ? parsed.homeShelf : "personal",
       hideToolRail: parsed.hideToolRail === true,
       reduceMotion: parsed.reduceMotion === true,
+      layouts: parseLayouts(parsed.layouts),
       favorites: Array.isArray(parsed.favorites)
         ? parsed.favorites.filter((s): s is string => typeof s === "string")
         : DEFAULT_PREFS.favorites,

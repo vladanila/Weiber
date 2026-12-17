@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { DraftBar } from "@/components/DraftRecovery";
 import { parseSettings } from "@/components/ToolSettings";
 
@@ -163,7 +165,7 @@ ${rendered.html}
       />
 
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div
           role="tablist"
           aria-label="Markdown view mode"
@@ -320,11 +322,7 @@ ${rendered.html}
       </div>
 
       {/* Editor & Preview Panes */}
-      <div
-        className={`grid min-h-[420px] ${
-          viewMode === "split" ? "lg:grid-cols-2" : "grid-cols-1"
-        }`}
-      >
+      <WorkspaceSplit initial={50} single={viewMode !== "split"} className="min-h-[420px]">
         {(viewMode === "split" || viewMode === "write") && (
           <div
             className={`flex flex-col p-4 sm:p-5 ${
@@ -345,24 +343,26 @@ ${rendered.html}
           </div>
         )}
 
-        {(viewMode === "split" || viewMode === "preview") && (
-          <div className="max-h-[460px] overflow-y-auto p-5 sm:p-6">
-            <div
-              aria-label="Sanitized Markdown preview"
-              className="space-y-3 text-sm leading-relaxed text-[var(--text-secondary)] [&_h1]:font-[family-name:var(--font-display)] [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-[var(--text-primary)] [&_h2]:mt-5 [&_h2]:font-[family-name:var(--font-display)] [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-[var(--text-primary)] [&_h3]:font-bold [&_h3]:text-[var(--text-primary)] [&_strong]:font-semibold [&_strong]:text-[var(--text-primary)] [&_a]:text-[var(--accent)] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--accent)] [&_blockquote]:pl-3.5 [&_blockquote]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1 [&_.md-task]:list-none [&_.md-task]:-ml-5 [&_.md-task]:flex [&_.md-task]:items-center [&_.md-task]:gap-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-[var(--border-subtle)] [&_pre]:bg-[var(--bg-elevated)] [&_pre]:p-3.5 [&_pre]:font-[family-name:var(--font-mono)] [&_pre]:text-xs [&_.md-inline-code]:rounded [&_.md-inline-code]:bg-[var(--bg-elevated)] [&_.md-inline-code]:px-1.5 [&_.md-inline-code]:py-0.5 [&_.md-inline-code]:font-[family-name:var(--font-mono)] [&_.md-inline-code]:text-xs [&_.md-inline-code]:text-[var(--accent)] [&_.md-blocked]:inline-block [&_.md-blocked]:rounded-md [&_.md-blocked]:border [&_.md-blocked]:border-[var(--amber)]/40 [&_.md-blocked]:bg-[var(--amber-soft)] [&_.md-blocked]:px-2 [&_.md-blocked]:py-0.5 [&_.md-blocked]:font-[family-name:var(--font-mono)] [&_.md-blocked]:text-xs [&_.md-blocked]:text-[var(--amber)] [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_th]:border [&_th]:border-[var(--border-subtle)] [&_th]:bg-[var(--bg-elevated)] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_td]:border [&_td]:border-[var(--border-subtle)] [&_td]:px-3 [&_td]:py-2"
-              dangerouslySetInnerHTML={{ __html: rendered.html }}
-            />
-          </div>
-        )}
+        <>
+          {(viewMode === "split" || viewMode === "preview") && (
+            <div className="max-h-[460px] overflow-y-auto p-5 sm:p-6">
+              <div
+                aria-label="Sanitized Markdown preview"
+                className="space-y-3 text-sm leading-relaxed text-[var(--text-secondary)] [&_h1]:font-[family-name:var(--font-display)] [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:text-[var(--text-primary)] [&_h2]:mt-5 [&_h2]:font-[family-name:var(--font-display)] [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-[var(--text-primary)] [&_h3]:font-bold [&_h3]:text-[var(--text-primary)] [&_strong]:font-semibold [&_strong]:text-[var(--text-primary)] [&_a]:text-[var(--accent)] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-[var(--accent)] [&_blockquote]:pl-3.5 [&_blockquote]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1 [&_.md-task]:list-none [&_.md-task]:-ml-5 [&_.md-task]:flex [&_.md-task]:items-center [&_.md-task]:gap-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-[var(--border-subtle)] [&_pre]:bg-[var(--bg-elevated)] [&_pre]:p-3.5 [&_pre]:font-[family-name:var(--font-mono)] [&_pre]:text-xs [&_.md-inline-code]:rounded [&_.md-inline-code]:bg-[var(--bg-elevated)] [&_.md-inline-code]:px-1.5 [&_.md-inline-code]:py-0.5 [&_.md-inline-code]:font-[family-name:var(--font-mono)] [&_.md-inline-code]:text-xs [&_.md-inline-code]:text-[var(--accent)] [&_.md-blocked]:inline-block [&_.md-blocked]:rounded-md [&_.md-blocked]:border [&_.md-blocked]:border-[var(--amber)]/40 [&_.md-blocked]:bg-[var(--amber-soft)] [&_.md-blocked]:px-2 [&_.md-blocked]:py-0.5 [&_.md-blocked]:font-[family-name:var(--font-mono)] [&_.md-blocked]:text-xs [&_.md-blocked]:text-[var(--amber)] [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_th]:border [&_th]:border-[var(--border-subtle)] [&_th]:bg-[var(--bg-elevated)] [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_td]:border [&_td]:border-[var(--border-subtle)] [&_td]:px-3 [&_td]:py-2"
+                dangerouslySetInnerHTML={{ __html: rendered.html }}
+              />
+            </div>
+          )}
 
-        {viewMode === "html" && (
-          <div className="p-5 sm:p-6">
-            <pre className="max-h-[400px] overflow-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4 font-[family-name:var(--font-mono)] text-xs leading-relaxed text-[var(--text-primary)]">
-              {rendered.html}
-            </pre>
-          </div>
-        )}
-      </div>
+          {viewMode === "html" && (
+            <div className="p-5 sm:p-6">
+              <pre className="max-h-[400px] overflow-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 p-4 font-[family-name:var(--font-mono)] text-xs leading-relaxed text-[var(--text-primary)]">
+                {rendered.html}
+              </pre>
+            </div>
+          )}
+        </>
+      </WorkspaceSplit>
 
       {/* Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">

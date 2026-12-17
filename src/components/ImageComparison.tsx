@@ -1,0 +1,97 @@
+"use client";
+
+import { ChevronsLeftRight, Columns2, Image as ImageIcon, SplitSquareHorizontal } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { formatBytes } from "@/data/catalog";
+import type { ImageEncodeResult } from "@/lib/imageTools";
+import { sizeChange } from "@/lib/workspace";
+import { usePanelLayout } from "./WorkspaceSplit";
+import styles from "./ImageComparison.module.css";
+
+const modes = [
+  ["split", "Slider", SplitSquareHorizontal],
+  ["pair", "Side by side", Columns2],
+  ["output", "Output", ImageIcon],
+] as const;
+
+// Allocate only for mounted images, including in React strict mode.
+function Preview({ blob, label }: { blob: Blob; label: string }) {
+  const ref = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    const image = ref.current!;
+    const url = URL.createObjectURL(blob);
+    image.src = url;
+    return () => {
+      image.removeAttribute("src");
+      URL.revokeObjectURL(url);
+    };
+  }, [blob]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img ref={ref} alt={label} draggable={false} />;
+}
+
+type Props = {
+  source: File;
+  result: ImageEncodeResult | null;
+  quality: number;
+  error?: string | null;
+  sticky?: boolean;
+};
+
+export function ImageComparison({ source, result, quality, error, sticky }: Props) {
+  const { layout, save } = usePanelLayout();
+  const [position, setPosition] = useState(50);
+  const mode = layout.comparison ?? "split";
+  const sliding = !!result && mode === "split";
+  const format = result?.actualMime.split("/").pop()?.toUpperCase();
+  const sameAspect = result && Math.abs(result.originalWidth / result.originalHeight - result.width / result.height) < .005;
+  return (
+    <section className={styles.comparison} data-sticky={sticky || undefined} aria-label="Image comparison">
+      <div className={styles.heading}>
+        <strong title={source.name}>{source.name}</strong>
+        <div role="group" aria-label="Preview mode" className={styles.modes}>
+          {modes.map(([id, name, Icon]) => (
+            <button type="button" key={id} aria-pressed={mode === id} onClick={() => save({ comparison: id })}>
+              <Icon size={15} />{name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.stage} data-mode={result || mode === "pair" ? mode : "waiting"}
+        style={{ "--cut": position + "%" } as CSSProperties}>
+        {(!result || mode !== "output") && (
+          <div className={styles.original}><Preview blob={source} label="Original image" /></div>
+        )}
+        {result && <div className={styles.output}><Preview blob={result.blob} label="Output image" /></div>}
+        {sliding && <>
+          <div className={styles.line} aria-hidden="true"><ChevronsLeftRight /></div>
+          <input aria-label="Compare original and output" type="range" min={0} max={100}
+            value={position} aria-valuetext={`${position}% original, ${100 - position}% output`}
+            onChange={(event) => setPosition(event.currentTarget.valueAsNumber)}
+            onDoubleClick={() => setPosition(50)} />
+        </>}
+      </div>
+
+      <div className={styles.metrics}>
+        <div>
+          <span>Original</span>
+          <strong>{formatBytes(source.size)}</strong>
+          {result && <small>{result.originalWidth} × {result.originalHeight} px</small>}
+        </div>
+        <div>
+          <span>Output{format && " · " + format}</span>
+          <strong>{result ? formatBytes(result.blob.size) : "—"}</strong>
+          {result && <small>{result.width} × {result.height} px</small>}
+        </div>
+      </div>
+      <div className={styles.summary} role="status">
+        {result ? <>
+          <strong data-larger={result.blob.size > source.size}>{sizeChange(source.size, result.blob.size)}</strong>
+          <span>{format === "PNG" ? "Lossless encoding" : `Quality setting ${quality}%`}</span>
+        </> : error || "Updating preview…"}
+      </div>
+      {sliding && !sameAspect && <p>The proportions changed. Use Side by side to see both images in full.</p>}
+    </section>
+  );
+}

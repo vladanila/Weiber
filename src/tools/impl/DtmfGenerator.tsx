@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Download, Phone, Play } from "lucide-react";
 import { useState } from "react";
 import { encodePcmWavBlob } from "@/lib/audioTools";
@@ -63,7 +65,7 @@ export default function DtmfGenerator({ notify }: ToolComponentProps) {
   const keys = Object.keys(DTMF_MAP);
 
   return (
-    <div className="studio-card grid gap-6 rounded-3xl p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <WorkspaceSplit initial={280} className="studio-card gap-6 rounded-3xl p-5 sm:p-6">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -120,6 +122,6 @@ export default function DtmfGenerator({ notify }: ToolComponentProps) {
           Tap any key to hear standard ITU-T Q.23 dual-frequency tones live via Web Audio and append to the dial export sequence.
         </p>
       </aside>
-    </div>
+    </WorkspaceSplit>
   );
 }

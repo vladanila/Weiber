@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Columns2, Download, FileUp, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { downloadBlob } from "@/lib/browser";
@@ -91,7 +93,7 @@ export default function ImageStitch({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -132,7 +134,7 @@ export default function ImageStitch({
         </button>
       </div>
 
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <WorkspaceSplit initial={280} className="gap-6 p-5 sm:p-6">
         <div>
           {files.length === 0 ? (
             <div className="flex min-h-[240px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/40 p-8 text-center">
@@ -186,7 +188,7 @@ export default function ImageStitch({
             />
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

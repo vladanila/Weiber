@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { BatchZipControl } from "@/components/BatchZipControl";
 
 import {
@@ -13,7 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import { between, formats, useToolSettings } from "@/components/ToolSettings";
 import { ToolChainBar } from "@/components/ToolChainBar";
-import { useObjectUrl } from "@/lib/useObjectUrl";
+import { ImageComparison } from "@/components/ImageComparison";
 import { downloadBlob } from "@/lib/browser";
 import {
   IMAGE_FORMAT_OPTIONS,
@@ -23,51 +25,6 @@ import {
   type ImageOutputFormat,
 } from "@/lib/imageTools";
 import type { ToolComponentProps } from "@/tools/types";
-
-function BitmapPreviewCanvas({
-  source,
-  label,
-}: {
-  source: Blob | null;
-  label: string;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !source) return;
-    let cancelled = false;
-
-    void createImageBitmap(source)
-      .then((bmp) => {
-        if (cancelled) {
-          bmp.close();
-          return;
-        }
-        canvas.width = bmp.width;
-        canvas.height = bmp.height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.clearRect(0, 0, bmp.width, bmp.height);
-          ctx.drawImage(bmp, 0, 0);
-        }
-        bmp.close();
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-    };
-  }, [source]);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-label={label}
-      className="max-h-[280px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] object-contain"
-    />
-  );
-}
 
 export default function ImageCompressor({
   tool,
@@ -92,11 +49,6 @@ export default function ImageCompressor({
   const encoded = output?.request === request ? output.value : null;
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [compareMode, setCompareMode] = useState<"side-by-side" | "split">("side-by-side");
-  const [splitPct, setSplitPct] = useState(50);
-
-  const originalUrl = useObjectUrl(sourceFile);
-  const compressedUrl = useObjectUrl(encoded?.blob ?? null);
   const [isDragging, setIsDragging] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -166,11 +118,6 @@ export default function ImageCompressor({
     notify(`Exported ${baseName}-compressed.${ext}`, "success");
   };
 
-  const savingsPct =
-    sourceFile && encoded
-      ? Math.round((1 - encoded.blob.size / Math.max(1, sourceFile.size)) * 100)
-      : null;
-
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
       <input
@@ -181,11 +128,12 @@ export default function ImageCompressor({
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) handleSelectFile(f);
+          e.currentTarget.value = "";
         }}
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -211,6 +159,7 @@ export default function ImageCompressor({
               onClick={() => {
                 setSourceFile(null);
                 setEncoded(null);
+                setProcessing(false);
                 setError(null);
                 onClearStagedInput();
               }}
@@ -235,7 +184,7 @@ export default function ImageCompressor({
 
       {controls}
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_320px]">
+      <WorkspaceSplit initial={320}>
         {/* Left: Dropzone or Before/After Canvas Previews */}
         <div
           onDragOver={(e) => {
@@ -289,160 +238,17 @@ export default function ImageCompressor({
               <p className="mt-2 font-semibold">{error}</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-0.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setCompareMode("side-by-side")}
-                    className={`rounded-lg px-2.5 py-1 font-medium transition ${
-                      compareMode === "side-by-side"
-                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    Side-by-Side
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCompareMode("split")}
-                    className={`rounded-lg px-2.5 py-1 font-medium transition ${
-                      compareMode === "split"
-                        ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    Split Slider
-                  </button>
-                </div>
-                {compareMode === "split" && (
-                  <span className="font-[family-name:var(--font-mono)] text-[11px] text-[var(--text-muted)]">
-                    Original {splitPct}% · Compressed {100 - splitPct}%
-                  </span>
-                )}
-              </div>
-
-              {compareMode === "split" && originalUrl && compressedUrl ? (
-                <div className="space-y-2">
-                  <div className="relative flex min-h-[280px] items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={compressedUrl}
-                      alt="Compressed"
-                      className="max-h-[420px] w-full object-contain select-none"
-                    />
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={originalUrl}
-                      alt="Original"
-                      style={{ clipPath: `inset(0 ${100 - splitPct}% 0 0)` }}
-                      className="absolute inset-0 m-auto max-h-[420px] w-full object-contain select-none"
-                    />
-                    <div
-                      style={{ left: `${splitPct}%` }}
-                      className="pointer-events-none absolute inset-y-0 w-0.5 bg-[var(--accent)] shadow-sm"
-                    >
-                      <div className="absolute left-1/2 top-1/2 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] font-[family-name:var(--font-mono)] text-[10px] font-bold text-[var(--text-primary)] shadow">
-                        ↔
-                      </div>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      value={splitPct}
-                      onChange={(e) => setSplitPct(Number(e.target.value))}
-                      aria-label="Before and after split position"
-                      className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--text-secondary)]">
-                    Original
-                  </span>
-                  <span className="font-[family-name:var(--font-mono)] text-[var(--text-muted)]">
-                    {formatBytes(sourceFile.size)}
-                    {encoded
-                      ? ` · ${encoded.originalWidth}×${encoded.originalHeight}`
-                      : ""}
-                  </span>
-                </div>
-                <BitmapPreviewCanvas
-                  source={sourceFile}
-                  label="Original image preview"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[var(--accent)]">
-                    Compressed
-                  </span>
-                  <span className="font-[family-name:var(--font-mono)] text-[var(--text-primary)]">
-                    {encoded
-                      ? `${formatBytes(encoded.blob.size)} · ${encoded.width}×${encoded.height}`
-                      : "Encoding…"}
-                  </span>
-                </div>
-                <BitmapPreviewCanvas
-                  source={encoded?.blob ?? null}
-                  label="Compressed image preview"
-                />
-              </div>
-
-              {encoded && sourceFile && (
-                <div className="sm:col-span-2">
-                  <ToolChainBar
-                    file={
-                      new File(
-                        [encoded.blob],
-                        `${sourceFile.name.replace(/\.[^.]+$/, "") || "image"}-compressed.${
-                          IMAGE_FORMAT_OPTIONS.find((f) => f.mime === encoded.actualMime)?.ext ?? "webp"
-                        }`,
-                        { type: encoded.blob.type }
-                      )
-                    }
-                    currentSlug="image-compress"
-                  />
-                </div>
-              )}
-                </div>
-              )}
-            </div>
+            <ImageComparison source={sourceFile} result={encoded} quality={quality} />
           )}
         </div>
 
         {/* Right: Format, Quality, Resize & Savings */}
         <aside className="space-y-6 bg-[var(--bg-elevated)]/40 p-5">
-          {/* Size Summary */}
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Compression Result
+          {encoded && encoded.actualMime !== format && (
+            <p className="text-xs text-[var(--text-secondary)]" role="status">
+              This browser used {encoded.actualMime} for the output.
             </p>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className="font-[family-name:var(--font-display)] text-2xl font-bold text-[var(--accent)]">
-                {savingsPct !== null
-                  ? savingsPct >= 0
-                    ? `-${savingsPct}%`
-                    : `+${Math.abs(savingsPct)}%`
-                  : "—"}
-              </span>
-              <span className="font-[family-name:var(--font-mono)] text-xs text-[var(--text-secondary)]">
-                {sourceFile && encoded
-                  ? `${formatBytes(sourceFile.size)} → ${formatBytes(encoded.blob.size)}`
-                  : "No image loaded"}
-              </span>
-            </div>
-            {encoded && encoded.actualMime !== format && (
-              <p className="mt-2 text-[11px] text-[var(--amber)]">
-                Browser fallback encoded as {encoded.actualMime}
-              </p>
-            )}
-          </div>
+          )}
 
           {/* Output Format */}
           <div className="space-y-2">
@@ -504,13 +310,18 @@ export default function ImageCompressor({
             />
           </label>
         </aside>
-      </div>
+      </WorkspaceSplit>
+      {encoded && sourceFile && <ToolChainBar currentSlug="image-compress" file={() => {
+        const ext = IMAGE_FORMAT_OPTIONS.find((opt) => opt.mime === encoded.actualMime)?.ext ?? "webp";
+        return new File([encoded.blob], `${sourceFile.name.replace(/\.[^.]+$/, "") || "image"}-compressed.${ext}`,
+          { type: encoded.actualMime });
+      }} />}
 
       {/* Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">
         <span className="font-medium text-[var(--accent)]">
           {processing
-            ? "Encoding on OffscreenCanvas…"
+            ? "Encoding image…"
             : encoded
               ? `Ready · ${encoded.actualMime} · EXIF stripped`
               : "OffscreenCanvas ready"}

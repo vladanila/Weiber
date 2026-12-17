@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import type { QRCodeErrorCorrectionLevel } from "qrcode";
 import {
   AlertCircle,
@@ -213,7 +215,7 @@ export default function QrStudio({
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div
           role="tablist"
           aria-label="Code generator mode"
@@ -284,7 +286,7 @@ export default function QrStudio({
       </div>
 
       {/* Main Layout */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
+      <WorkspaceSplit initial={340}>
         {/* Left: Input + Live Vector Preview */}
         <div className="grid gap-6 border-b border-[var(--border-subtle)] p-4 sm:p-6 md:grid-cols-2 lg:border-b-0 lg:border-r">
           {/* Input Pane */}
@@ -791,7 +793,7 @@ export default function QrStudio({
             </div>
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

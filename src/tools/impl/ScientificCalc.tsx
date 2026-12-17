@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Calculator, Delete, Equal } from "lucide-react";
 import { useState } from "react";
 import type { ToolComponentProps } from "@/tools/types";
@@ -56,7 +58,7 @@ export default function ScientificCalc({ notify }: ToolComponentProps) {
   ];
 
   return (
-    <div className="studio-card grid gap-6 rounded-3xl p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+    <WorkspaceSplit initial={280} className="studio-card gap-6 rounded-3xl p-5 sm:p-6">
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <input
@@ -134,6 +136,6 @@ export default function ScientificCalc({ notify }: ToolComponentProps) {
           </div>
         )}
       </aside>
-    </div>
+    </WorkspaceSplit>
   );
 }

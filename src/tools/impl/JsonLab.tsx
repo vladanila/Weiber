@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { DraftBar } from "@/components/DraftRecovery";
 import { parseSettings } from "@/components/ToolSettings";
 
@@ -367,7 +369,7 @@ export default function JsonLab({
       />
 
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div
           role="tablist"
           aria-label="JSON output views"
@@ -437,7 +439,7 @@ export default function JsonLab({
 
       {current && csvText && <DataHandoff data={() => csvText} kind="csv" />}
       {/* Main 2-Column Workspace */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
+      <WorkspaceSplit initial={300}>
         {/* Editor / View Surface */}
         <div
           onDragOver={(e) => {
@@ -714,7 +716,7 @@ export default function JsonLab({
             Shortcuts: Ctrl+Enter beautify · Ctrl+S export
           </p>
         </aside>
-      </div>
+      </WorkspaceSplit>
 
       {/* Live Status Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">

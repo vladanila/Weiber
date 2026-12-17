@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { between, formats, useToolSettings } from "@/components/ToolSettings";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { BatchZipControl } from "@/components/BatchZipControl";
@@ -13,7 +15,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
+import { ImageComparison } from "@/components/ImageComparison";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
 import {
@@ -53,7 +55,7 @@ export default function ImageResize({
   const print = printDimensions(targetW, targetH, Number(dpi));
   const request = useMemo(() => ({ sourceFile, targetW, targetH, format, quality }),
     [sourceFile, targetW, targetH, format, quality]);
-  const [output, setResult] = useState<{ request: typeof request; value: ImageEncodeResult } | null>(null);
+  const [output, setResult] = useState<{ request: typeof request; value: ImageEncodeResult | null } | null>(null);
   const result = output?.request === request ? output.value : null;
   const [isDragging, setIsDragging] = useState(false);
 
@@ -128,7 +130,11 @@ export default function ImageResize({
         .then((res) => {
           if (active) setResult({ request, value: res });
         })
-        .catch(() => { if (active) notify("Unable to resize this image.", "warn"); });
+        .catch(() => {
+          if (!active) return;
+          setResult({ request, value: null });
+          notify("Unable to resize this image.", "warn");
+        });
     }, 40);
     return () => {
       active = false;
@@ -171,7 +177,7 @@ export default function ImageResize({
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -223,12 +229,8 @@ export default function ImageResize({
       </div>
 
       {controls}
-      {result && sourceFile && <ToolChainBar currentSlug="image-resize" file={() => {
-        const ext = IMAGE_FORMAT_OPTIONS.find((f) => f.mime === result.actualMime)?.ext ?? "png";
-        return new File([result.blob], sourceFile.name.replace(/\.[^.]+$/, "") + "-resized." + ext, { type: result.actualMime });
-      }} />}
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
+      <WorkspaceSplit initial={300}>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -275,15 +277,10 @@ export default function ImageResize({
                 </button>
               </div>
             </div>
-          ) : result ? (
-            <div className="flex justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4">
-              <BitmapPreviewCanvas
-                source={result.blob}
-                label="Resized image preview"
-                className="h-auto max-h-[440px] w-auto max-w-full rounded-lg object-contain shadow-sm"
-              />
-            </div>
-          ) : null}
+          ) : (
+            <ImageComparison source={sourceFile} result={result} quality={quality}
+              error={output?.request === request && !result ? "Unable to resize this image." : null} />
+          )}
         </div>
 
         {/* Dimensions Controls */}
@@ -393,6 +390,7 @@ export default function ImageResize({
               </div>
               <input
                 type="range"
+                aria-label="Output quality"
                 min={20}
                 max={100}
                 value={quality}
@@ -402,7 +400,11 @@ export default function ImageResize({
             </div>
           )}
         </aside>
-      </div>
+      </WorkspaceSplit>
+      {result && sourceFile && <ToolChainBar currentSlug="image-resize" file={() => {
+        const ext = IMAGE_FORMAT_OPTIONS.find((f) => f.mime === result.actualMime)?.ext ?? "png";
+        return new File([result.blob], sourceFile.name.replace(/\.[^.]+$/, "") + "-resized." + ext, { type: result.actualMime });
+      }} />}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">
         <span className="font-medium text-[var(--accent)]">

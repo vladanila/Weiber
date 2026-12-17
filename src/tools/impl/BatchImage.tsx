@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { allocateArchiveNames, packFiles } from "@/lib/zipTools";
 import {
   AlertCircle,
@@ -155,7 +157,7 @@ export default function BatchImage({
       />
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-4 py-3 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -218,7 +220,7 @@ export default function BatchImage({
       </div>
 
       {/* Main Split */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
+      <WorkspaceSplit initial={300}>
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -428,7 +430,7 @@ export default function BatchImage({
             </div>
           )}
         </aside>
-      </div>
+      </WorkspaceSplit>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">
         <span className="font-medium text-[var(--accent)]">

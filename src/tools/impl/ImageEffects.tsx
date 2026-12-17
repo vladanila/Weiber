@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import { Download, FileUp, Sparkles, Wand2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { downloadBlob } from "@/lib/browser";
@@ -131,7 +133,7 @@ export default function ImageEffects({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -162,7 +164,7 @@ export default function ImageEffects({
         </button>
       </div>
 
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <WorkspaceSplit initial={280} className="gap-6 p-5 sm:p-6">
         <div>
           {!sourceFile ? (
             <div className="flex min-h-[240px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/40 p-8 text-center">
@@ -208,7 +210,7 @@ export default function ImageEffects({
             ))}
           </div>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }

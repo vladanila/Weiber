@@ -1,5 +1,7 @@
 "use client";
 
+import { WorkspaceSplit } from "@/components/WorkspaceSplit";
+
 import {
   Download,
   FileUp,
@@ -137,7 +139,7 @@ export default function PdfAnnotator({
         }}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
+      <div data-workspace-bar className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -183,7 +185,7 @@ export default function PdfAnnotator({
         </button>
       </div>
 
-      <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_310px]">
+      <WorkspaceSplit initial={310} className="gap-6 p-5 sm:p-6">
         <div className="space-y-3">
           {sourceFile && pageUrl ? (
             <div className="space-y-2">
@@ -352,7 +354,7 @@ export default function PdfAnnotator({
             <span>Add at ({xPct}%, {yPct}%)</span>
           </button>
         </aside>
-      </div>
+      </WorkspaceSplit>
     </div>
   );
 }
