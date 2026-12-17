@@ -1,16 +1,21 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Search, Star, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Search, Terminal, Star, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { ToolIcon } from "@/components/CategoryIcon";
-import { CATEGORIES, TOOLS } from "@/data/catalog";
-import { searchTools, shortcuts } from "@/lib/toolSearch";
+import { readPrefs, writePrefs } from "@/lib/storage";
+import { CATEGORIES, getToolBySlug, TOOLS } from "@/data/catalog";
+import { commands, frequentTools, searchCommands, searchTools, shortcuts } from "@/lib/toolSearch";
 import styles from "./ToolSearch.module.css";
 
-export function ToolSearch() {
-  const { prefs, setSearchOpen } = useApp();
+export function ToolSearch({ onPick, onDismiss }: {
+  onPick?: (slug: string) => void;
+  onDismiss?: () => void;
+} = {}) {
+  const { prefs, setTheme, toggleTheme, setSearchOpen } = useApp();
+  const dismiss = onDismiss ?? (() => setSearchOpen(false));
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -18,10 +23,15 @@ export function ToolSearch() {
   const [scope, setScope] = useState("all");
   const [index, setIndex] = useState(0);
   const results = useMemo(() => {
-    const pool = scope === "pinned" || scope === "recent" ? shortcuts(prefs)[scope]
+    if (!onPick && (scope === "commands" || query.startsWith(">"))) return searchCommands(query);
+    const pool = scope === "frequent" ? frequentTools(prefs) : scope === "pinned" || scope === "recent" ? shortcuts(prefs)[scope]
       : scope === "all" ? TOOLS : TOOLS.filter((tool) => tool.categoryId === scope);
-    return searchTools(query, pool, scope === "all" ? prefs : undefined);
-  }, [query, scope, prefs]);
+    const tools = searchTools(query, pool, scope === "all" ? prefs : undefined);
+    if (onPick || scope !== "all" || !query.trim()) return tools;
+    const actions = searchCommands(query);
+    return tools.length && !/^(open|toggle|switch|go|browse|settings|theme|dark|light)\b/i.test(query)
+      ? [...tools, ...actions] : [...actions, ...tools];
+  }, [query, scope, prefs, onPick]);
   const current = Math.min(index, results.length - 1);
   const active = results[current];
 
@@ -43,14 +53,26 @@ export function ToolSearch() {
   }, [active, query, scope]);
 
   function open(slug: string, newTab = false) {
+    const action = commands.find(item => item.slug === slug);
+    dismiss();
+    if (action?.slug === ">theme") {
+      if (/\bdark\b/i.test(query)) return setTheme("dark");
+      if (/\blight\b/i.test(query)) return setTheme("light");
+      return toggleTheme();
+    }
+    if (!onPick && !newTab && document.querySelector("[data-workspace-changed]") &&
+        !confirm("Leave this workspace? Changes in open tools may be lost.")) return;
+    const href = action?.href ?? "/tools/" + slug + "/";
+    const saved = readPrefs();
+    if (!action && query.trim() && saved.rememberRecents) {
+      const searchedTools = [...new Set([slug, ...(saved.searchedTools ?? [])])].slice(0, 4);
+      writePrefs({ ...saved, searchedTools });
+    }
     if (newTab) {
       const base = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
-      window.open(`${base}/tools/${slug}/`, "_blank", "noopener,noreferrer");
-      setSearchOpen(false);
-      return;
-    }
-    setSearchOpen(false);
-    router.push(`/tools/${slug}/`);
+      window.open(base + href, "_blank", "noopener,noreferrer");
+    } else if (onPick) onPick(slug);
+    else router.push(href);
   }
   function change(text: string) {
     setIndex(0);
@@ -64,22 +86,25 @@ export function ToolSearch() {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();
           event.stopPropagation();
-          setSearchOpen(false);
+          dismiss();
         }
       }}
-      onCancel={() => setSearchOpen(false)}
-      onClick={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>
+      onCancel={dismiss}
+      onClick={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
       <div className={styles.body}>
         <div className={styles.query}>
           <Search size={22} />
           <input ref={input} role="combobox" aria-label="Find a tool" autoComplete="off"
             aria-controls="tool-options" aria-expanded="true" aria-autocomplete="list"
             aria-activedescendant={active ? "result-" + active.slug : undefined}
-            placeholder="Search by tool, task or file type" maxLength={240}
+            placeholder={onPick ? "Search for a tool to open here" : "Search tools or type > for actions"} maxLength={240}
             value={query} onChange={(event) => change(event.target.value)}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing || !active) return;
-              if (event.key === "Enter") {
+              if (event.key === "PageDown" || event.key === "PageUp") {
+                event.preventDefault();
+                setIndex(Math.max(0, Math.min(results.length - 1, current + (event.key === "PageDown" ? 6 : -6))));
+              } else if (event.key === "Enter") {
                 event.preventDefault();
                 open(active.slug, event.ctrlKey || event.metaKey);
               } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -88,7 +113,7 @@ export function ToolSearch() {
               }
             }} />
           {query && <button onClick={() => change("")}>Clear</button>}
-          <button aria-label="Close search" onClick={() => setSearchOpen(false)}><X size={19} /></button>
+          <button aria-label="Close search" onClick={dismiss}><X size={19} /></button>
         </div>
         <div className={styles.scope}>
           <select value={scope} aria-label="Search within" onChange={(event) => {
@@ -97,24 +122,34 @@ export function ToolSearch() {
             input.current?.focus();
           }}>
             <option value="all">All tools</option>
+            {!onPick && <option value="commands">Actions</option>}
+            {prefs.rememberRecents && <option value="frequent">Frequent</option>}
             <option value="pinned">Pinned</option>
             {prefs.rememberRecents && <option value="recent">Recent</option>}
             <optgroup label="Categories">
               {CATEGORIES.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
             </optgroup>
           </select>
-          <span role="status">{results.length} {results.length === 1 ? "tool" : "tools"}</span>
+          <span role="status">{results.length} {results.length === 1 ? "result" : "results"}</span>
         </div>
         {!query && scope === "all" &&
           <div className={styles.examples} aria-label="Example searches">
-            {["Shrink photos", "Merge PDFs", "CSV to JSON"].map((example) =>
-              <button key={example} onClick={() => change(example)}>{example} <ArrowUpRight size={14} /></button>)}
+            {!onPick && <button onClick={() => change(">")}>Actions ↗</button>}
+            {prefs.rememberRecents && prefs.searchedTools?.length ?
+              prefs.searchedTools.map(slug => {
+                const item = getToolBySlug(slug);
+                return item && <button key={slug} title="Recently searched" onClick={() => open(slug)}>{item.name} ↗</button>;
+              }) : <>
+              <button onClick={() => change("Shrink photos")}>Shrink photos <ArrowUpRight size={14} /></button>
+              <button onClick={() => change("PDF to Word")}>PDF to Word <ArrowUpRight size={14} /></button>
+            </>}
           </div>}
         <ul id="tool-options" role="listbox" aria-label="Matching tools" className={styles.results}>
           {results.map((tool, i) => (
             <li id={"result-" + tool.slug} key={tool.slug} role="option" aria-selected={i === current}
               onMouseDown={(event) => event.preventDefault()} onClick={(event) => open(tool.slug, event.ctrlKey || event.metaKey)}>
-              <ToolIcon slug={tool.slug} categoryId={tool.categoryId} className="size-5" />
+              {"href" in tool ? <Terminal size={20} /> :
+                <ToolIcon slug={tool.slug} categoryId={tool.categoryId} className="size-5" />}
               <div><strong>{tool.name}
                 {prefs.favorites.includes(tool.slug) && <Star aria-label="Pinned" size={13} fill="currentColor" />}
               </strong><p>{tool.tagline}</p></div>
@@ -124,11 +159,11 @@ export function ToolSearch() {
         </ul>
         {!results.length && <div className={styles.empty}>
           <strong>{query ? "No matching tools" : "No tools here yet"}</strong>
-          <button onClick={() => { setScope("all"); change(scope === "all" ? "" : query); }}>
+          <button onClick={() => { setScope("all"); change(scope === "all" || query.startsWith(">") ? "" : query); }}>
             {scope === "all" ? "Clear search" : "Search all tools"}
           </button>
         </div>}
-        <footer>↑ ↓ Navigate <span>Enter to open</span> Ctrl/⌘ + Enter for new tab</footer>
+        <footer>↑ ↓ Navigate <span>Enter to open</span> Ctrl/⌘ + Enter for browser tab</footer>
       </div>
     </dialog>
   );

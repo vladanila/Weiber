@@ -41,6 +41,13 @@ type Props = {
 export function ImageComparison({ source, result, quality, error, sticky }: Props) {
   const { layout, save } = usePanelLayout();
   const [position, setPosition] = useState(50);
+  const [zoom, setZoom] = useState(1);
+  const [offset, setOffset] = useState([0, 0]);
+  const start = useRef<number[]>([]);
+  function magnify(value: number) {
+    setZoom(value);
+    setOffset([0, 0]);
+  }
   const mode = layout.comparison ?? "split";
   const sliding = !!result && mode === "split";
   const format = result?.actualMime.split("/").pop()?.toUpperCase();
@@ -59,7 +66,22 @@ export function ImageComparison({ source, result, quality, error, sticky }: Prop
       </div>
 
       <div className={styles.stage} data-mode={result || mode === "pair" ? mode : "waiting"}
-        style={{ "--cut": position + "%" } as CSSProperties}>
+        data-zoomed={zoom > 1}
+        style={{ "--cut": position + "%", "--zoom": zoom, "--dx": offset[0] + "%", "--dy": offset[1] + "%" } as CSSProperties}
+        onPointerDown={e => {
+          if (zoom === 1 || e.target instanceof HTMLInputElement) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          start.current = [e.clientX, e.clientY, ...offset];
+        }}
+        onPointerMove={e => {
+          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          const [x, y, left, top] = start.current;
+          const max = (zoom - 1) * 50;
+          const limit = (v: number) => Math.max(-max, Math.min(max, v));
+          const el = e.currentTarget;
+          setOffset([limit(left + (e.clientX - x) * (mode === "pair" ? 200 : 100) / el.clientWidth),
+            limit(top + (e.clientY - y) * 100 / el.clientHeight)]);
+        }}>
         {(!result || mode !== "output") && (
           <div className={styles.original}><Preview blob={source} label="Original image" /></div>
         )}
@@ -73,6 +95,12 @@ export function ImageComparison({ source, result, quality, error, sticky }: Prop
         </>}
       </div>
 
+      <div className={styles.zoom} role="group" aria-label="Preview zoom">
+        <button aria-label="Zoom out" disabled={zoom === 1} onClick={() => magnify(zoom - .5)}>−</button>
+        <button aria-label="Fit image" onClick={() => magnify(1)}>{zoom === 1 ? "Fit" : zoom * 100 + "% · Fit"}</button>
+        <button aria-label="Zoom in" disabled={zoom === 4} onClick={() => magnify(zoom + .5)}>+</button>
+        {zoom > 1 && <small>Drag to pan</small>}
+      </div>
       <div className={styles.metrics}>
         <div>
           <span>Original</span>

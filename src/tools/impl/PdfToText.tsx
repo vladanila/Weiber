@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
-import { copyToClipboard, downloadText } from "@/lib/browser";
+import { copyToClipboard, downloadBlob, downloadText } from "@/lib/browser";
 import {
-  extractPdfTextByPage,
+  extractPdfTextByPage, rasterizePdfPages, resolvePageSelection,
   type PdfPageTextResult,
 } from "@/lib/pdfRasterTools";
 import { usePdfSource } from "@/lib/usePdfSource";
@@ -29,7 +29,12 @@ export default function PdfToText({
   notify,
 }: ToolComponentProps) {
   const [pages, setPages] = useState<PdfPageTextResult[]>([]);
-  const [outputFormat, setOutputFormat] = useState<"txt" | "md">("txt");
+  const [outputFormat, setOutputFormat] = useState<"txt" | "md" | "docx">("txt");
+  const [range, setRange] = useState("");
+  const [originals, setOriginals] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const word = outputFormat === "docx";
+  const selection = useMemo(() => resolvePageSelection(range.trim() || null, pages.length), [range, pages.length]);
   const [includeHeaders, setIncludeHeaders] = useState(true);
   const [query, setQuery] = useState("");
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(
@@ -40,10 +45,10 @@ export default function PdfToText({
   const handleLoaded = useCallback(
     async (nextBytes: Uint8Array, nextFile: File) => {
       setPages([]);
+      setRange("");
       const extracted = await extractPdfTextByPage(nextBytes, (done, total) => {
         setProgress({ done, total });
-      });
-      setProgress(null);
+      }).finally(() => setProgress(null));
       setPages(extracted);
       notify(
         `Extracted text from ${extracted.length} ${extracted.length === 1 ? "page" : "pages"}`,
@@ -63,6 +68,7 @@ export default function PdfToText({
     onLoaded: handleLoaded,
     onReset: () => {
       setPages([]);
+      setRange("");
       setQuery("");
       setProgress(null);
     },
@@ -102,8 +108,28 @@ export default function PdfToText({
     );
   };
 
-  const handleDownload = () => {
-    if (!combinedText || !pdf.file) return;
+  const handleDownload = async () => {
+    if (!pdf.file || pdf.busy || writing) return;
+    if (word && pdf.bytes) {
+      setWriting(true);
+      try {
+        const chosen = selection.pages.map(n => pages[n - 1]);
+        const pageNumbers = chosen.filter(p => originals || !p.text.trim()).map(p => p.pageNumber);
+        const { wordDocument } = await import("@/lib/pdfWord");
+        const previews = pageNumbers.length ? await rasterizePdfPages(pdf.bytes, {
+          pageNumbers, dpi: 110, format: "image/jpeg", quality: 85,
+        }) : [];
+        const blob = await wordDocument(chosen, includeHeaders, previews);
+        downloadBlob(blob, (pdf.file.name.replace(/\.pdf$/i, "") || "document") + ".docx");
+        notify("Word document ready", "success");
+      } catch (error) {
+        notify(error instanceof Error ? error.message : "Could not create Word document", "warn");
+      } finally {
+        setWriting(false);
+      }
+      return;
+    }
+    if (!combinedText || word) return;
     const stem = pdf.file.name.replace(/\.pdf$/i, "") || "extracted";
     downloadText(
       combinedText,
@@ -152,11 +178,11 @@ export default function PdfToText({
           {pages.length > 0 && (
             <button
               type="button"
-              onClick={pdf.clear}
+              aria-label="Clear" title="Clear PDF" onClick={pdf.clear}
               className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--rose)]"
             >
               <Trash2 className="size-3.5" />
-              <span>Clear</span>
+              <span className="hidden sm:inline">Clear</span>
             </button>
           )}
         </div>
@@ -164,7 +190,7 @@ export default function PdfToText({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            disabled={!combinedText}
+            disabled={!combinedText || pdf.busy}
             onClick={() => void handleCopyAll()}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-45"
           >
@@ -173,12 +199,12 @@ export default function PdfToText({
           </button>
           <button
             type="button"
-            disabled={!combinedText}
+            disabled={writing || pdf.busy || (word ? !selection.pages.length : !combinedText)}
             onClick={handleDownload}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-45"
           >
             <Download className="size-3.5" />
-            <span>Download .{outputFormat}</span>
+            <span>{writing ? "Creating Word file…" : "Download ." + outputFormat}</span>
           </button>
         </div>
       </div>
@@ -203,10 +229,10 @@ export default function PdfToText({
               <p className="text-base font-bold text-[var(--text-primary)]">
                 {progress
                   ? `Reading page ${progress.done} of ${progress.total}…`
-                  : "Drop a PDF to extract its text layer"}
+                  : "Drop a PDF to convert it"}
               </p>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
-                Extract clean selectable text page-by-page locally via PDF.js without uploading sensitive documents.
+                Convert a PDF to editable Word, plain text or Markdown in your browser.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button
@@ -318,24 +344,41 @@ export default function PdfToText({
             <p className="font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Export Format
             </p>
-            <div className="grid grid-cols-2 gap-2">
-              {(["txt", "md"] as const).map((fmt) => (
+            <div role="group" aria-label="Export format" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--bg-muted)] p-1">
+              {(["txt", "md", "docx"] as const).map((fmt) => (
                 <button
                   key={fmt}
+                  aria-pressed={outputFormat === fmt}
                   type="button"
                   onClick={() => setOutputFormat(fmt)}
-                  className={`rounded-xl border py-2 font-[family-name:var(--font-mono)] text-xs font-semibold uppercase transition ${
+                  className={`rounded-lg py-2 text-xs font-semibold transition ${
                     outputFormat === fmt
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                      ? "bg-[var(--bg-surface)] shadow-sm text-[var(--accent)]"
+                      : "text-[var(--text-secondary)]"
                   }`}
                 >
-                  .{fmt}
+                  {fmt === "docx" ? "Word" : fmt.toUpperCase()}
                 </button>
               ))}
             </div>
           </div>
 
+          {word && <div className="space-y-3 text-xs">
+            <label className="block font-semibold">Word pages
+              <input placeholder="All pages or 1, 3-5" value={range} onChange={e => setRange(e.target.value)}
+                disabled={!pages.length} aria-invalid={!!pages.length && !!selection.error}
+                className="mt-2 block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2"/>
+            </label>
+            {!!pages.length && selection.error && <p role="alert" className="text-[var(--rose)]">{selection.error}</p>}
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={originals} onChange={e => setOriginals(e.target.checked)}/>
+              Include original page images
+            </label>
+            <p className="leading-relaxed text-[var(--text-secondary)]">
+              Selectable text becomes editable. Scans stay as images. Complex layouts may change.
+              Include page images to keep illustrations alongside the text.
+            </p>
+          </div>}
           <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs">
             <span className="font-medium text-[var(--text-primary)]">
               Include page headers

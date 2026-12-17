@@ -221,7 +221,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     const filtered = current.recentTools.filter((item) => item.slug !== slug);
-    const nextRecents = [{ slug, visitedAt: Date.now() }, ...filtered].slice(
+    const previous = current.recentTools.find(item => item.slug === slug);
+    const visits = previous && Number.isSafeInteger(previous.visits) ? previous.visits! + 1 : previous ? 2 : 1;
+    const nextRecents = [{ slug, visits, visitedAt: Date.now() }, ...filtered].slice(
       0,
       20
     );
@@ -235,6 +237,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...current,
         rememberRecents,
         recovery: rememberRecents ? current.recovery : undefined,
+        searchedTools: rememberRecents ? current.searchedTools : [],
         recentTools: rememberRecents ? current.recentTools : [],
       })) {
         notify("Could not update history settings", "warn");
@@ -268,7 +271,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const clearRecents = useCallback(() => {
     const current = readPrefs();
-    if (!writePrefs({ ...current, recentTools: [], recovery: current.recovery ? crypto.randomUUID() : undefined })) {
+    if (!writePrefs({ ...current, searchedTools: [], recentTools: [], recovery: current.recovery ? crypto.randomUUID() : undefined })) {
       notify("Could not clear local history", "warn");
       return;
     }

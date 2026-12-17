@@ -8,10 +8,10 @@
 .identity nav a:hover, .status a:hover { color: var(--accent); }
 .identity h1 { margin-top: 4px; font-size: clamp(28px, 2.5vw, 44px); font-weight: 800; line-height: 1.09; letter-spacing: -.055em; overflow-wrap: anywhere; }
 .glyph { background: var(--accent-soft); color: var(--accent); border-radius: 17px; width: 62px; height: 62px; display: grid; place-items: center; flex: none; }
-.actions { justify-content: flex-end; gap: 8px; flex-shrink: 0; }
+.actions { justify-content: flex-end; gap: 3px; flex-shrink: 0; }
 .actions button, .info button {
-  justify-content: center; gap: 7px; min-height: 41px; padding-inline: 13px;
-  font-size: 13px; font-weight: 650; letter-spacing: -.01em; border: 1px solid var(--rule); border-radius: 12px;
+  justify-content: center; gap: 7px; min-height: 41px; padding-inline: 11px;
+  font-size: 13px; font-weight: 600; letter-spacing: -.01em; border: none; border-radius: 10px; color: var(--text-secondary);
 }
 .actions button svg { width: 17px; height: 17px; }
 .actions button:hover, .actions button[aria-pressed=true], .info button:hover { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
@@ -133,4 +133,65 @@
 :global(html[data-theme=dark]) .surface :global(.studio-card) :is(button, input, textarea, select):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+.tabs, .tabs > div, .tabs button, .add { display: flex; align-items: center; }
+.tabs { gap: 6px; overflow-x: auto; margin-bottom: 20px; padding: 4px 3px 10px; scrollbar-width: thin; }
+.tabs > div { background: var(--bg-elevated); border-radius: 11px; }
+.tabs button, .add { gap: 6px; min-height: 38px; padding-inline: 10px; font-weight: 600; font-size: 13px;
+  white-space: nowrap; border-radius: 10px; color: var(--text-secondary); }
+.tabs button:hover, .add:hover, .tabs button[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); }
+.tabs span { color: var(--accent); font-size: 9px; }
+.add { position: relative; color: var(--accent); }
+
+.add:focus-within { outline: 2px solid var(--accent); }
+.pair { display: grid; gap: 18px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.pair .header { flex-wrap: wrap; gap: 10px; }
+.pair .actions { flex-wrap: wrap; justify-content: flex-start; flex-shrink: 1; }
+.pair .space { min-width: 0; }
+.pair .surface { container: tool-pane / inline-size; overflow: auto; --workspace-top: 0px; }
+.pair .surface > :global(.studio-card) > [data-workspace-bar] { position: static; }
+.pair .surface [data-workspace-bar] { gap: 8px; padding-inline: 14px; }
+.pair .surface [data-workspace-bar] button { padding-inline: 10px; }
+.pair .header { min-height: 106px; align-content: start; flex-direction: column; align-items: start; }
+.pair .identity h1 { font-size: 25px; }
+.pair .identity .glyph { width: 48px; height: 48px; }
+.pair .actions { width: 100%; }
+.pair .actions button:last-child { margin-left: auto; }
+.pair .surface :is(aside, textarea) { max-width: 100%; }
+.pair .surface > :global(.studio-card) { overflow: auto; }
+@media(max-width: 1050px) {
+  .pair { grid-template-columns: minmax(0,1fr); }
+  .pair .dock { display: none; }
+  .tabs button, .add { min-height: 44px; }
+}
+
+.actions button:has(span) { width: 40px; padding: 0; }
+.actions button span { display: none; }
+.actions button.add, .tabs button.add { color: var(--accent); }
+.actions button[aria-expanded=true]:not(.toggle), .actions button:last-child { background: var(--bg-elevated); }
+.actions button:last-child:is(:hover,[aria-pressed=true]) { background: var(--accent-soft); }
+.surface [data-workspace-bar] button:where([class~="border"]:not([class*="--rose"],[aria-pressed=true],[class*="border-[var(--accent)"])) {
+  border-color: transparent; background: var(--bg-elevated); color: var(--text-secondary);
+}
+.surface [data-workspace-bar] button:where([class~="border"]):enabled:hover {
+  background: var(--accent-soft); color: var(--accent);
+}
+.surface [data-workspace-bar] button:where([class*="px-"]) {
+  border-radius: 10px; min-height: 38px; font-size: 13px; font-weight: 600; gap: 7px;
+}
+.surface [data-workspace-bar] button:disabled { cursor: not-allowed; opacity: .54; }
+.surface [data-workspace-bar] button:where([class~="bg-[var(--accent)]"]):enabled {
+  box-shadow: 0 2px 5px color-mix(in srgb,var(--accent) 18%, transparent);
+}
+@media (prefers-reduced-motion:no-preference) {
+  :global(html:not([data-reduce-motion])) .actions button,
+  :global(html:not([data-reduce-motion])) .surface [data-workspace-bar] button {
+    transition: background-color .15s, color .15s, scale .12s;
+    &:active:enabled { scale: .97; }
+  }
+}
+@media(max-width:767px) {
+  .actions button:has(span) { width: 44px; }
+  .surface [data-workspace-bar] button:where([class*="px-"]) { min-height: 44px; }
 }

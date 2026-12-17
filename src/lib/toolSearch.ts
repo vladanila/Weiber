@@ -32,12 +32,13 @@ const phrases: Record<string, string[]> = {
   "remove-solid-bg": ["remove background", "background remover", "transparent background"],
   "image-watermark": ["watermark image", "add logo"],
   "exif-stripper": ["remove exif", "remove metadata", "remove location", "strip gps"],
+  "pdf-to-text": ["pdf to word", "pdf to docx", "editable word document", "extract text from pdf"],
   "pdf-compress": ["shrink pdf", "compress pdf", "reduce pdf size", "make pdf smaller"],
   "merge-pdf": ["merge pdf", "combine pdf", "join pdf"],
   "pdf-split": ["split pdf", "separate pdf"],
   "pdf-to-images": ["pdf to jpeg", "pdf to png", "pdf to image"],
   "images-to-pdf": ["jpeg to pdf", "png to pdf", "image to pdf"],
-  "pdf-extract-delete": ["delete pages", "remove pdf pages", "extract pages"],
+  "pdf-extract-delete": ["remove page from pdf", "delete pdf page", "remove pdf page", "delete pages", "remove pdf pages", "extract pages"],
   "pdf-organize": ["reorder pages", "rearrange pdf"],
   "pdf-strip-metadata": ["remove pdf metadata"],
   "pdf-page-numbers": ["number pages", "page numbers"],
@@ -153,4 +154,26 @@ export function searchTools(query: string, pool: ToolEntry[] = TOOLS, prefs?: Pe
   }).filter((entry) => entry.score >= 0)
     .sort((a, b) => b.score - a.score || priority(a.tool.slug) - priority(b.tool.slug))
     .map(({ tool }) => tool);
+}
+
+export function frequentTools(prefs: Personal) {
+  if (!prefs.rememberRecents) return [];
+  return prefs.recentTools.filter(item => (item.visits ?? 1) > 1)
+    .sort((a, b) => b.visits! - a.visits!)
+    .map(item => getToolBySlug(item.slug)).filter((tool): tool is ToolEntry => !!tool);
+}
+
+export const commands = [
+  { slug: ">theme", name: "Switch theme", tagline: "Toggle light and dark mode", href: "" },
+  { slug: ">settings", name: "Open settings", tagline: "Appearance, privacy and offline tools", href: "/settings/" },
+  { slug: ">recent", name: "Open recent & pinned", tagline: "Resume drafts and find favourites", href: "/recent/" },
+  { slug: ">workflows", name: "Browse workflows", tagline: "Multi-step tasks", href: "/workflows/" },
+  { slug: ">home", name: "Go home", tagline: "Open a file or paste text", href: "/" },
+  { slug: ">tools", name: "Browse all tools", tagline: "Explore categories", href: "/tools/" },
+];
+
+export function searchCommands(query: string) {
+  const words = normalize(query).split(" ").filter(w => w && !ignore.has(w));
+  return commands.filter(c => words.every(w => normalize(c.name + " " + c.tagline).split(" ")
+    .some(token => token.startsWith(w) || (w.length >= 4 && close(w, token)))));
 }

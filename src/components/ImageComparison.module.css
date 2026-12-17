@@ -61,3 +61,16 @@
 @media (min-width: 64rem) and (min-height: 760px) {
   .comparison[data-sticky] { position: sticky; top: calc(var(--workspace-top, 76px) + 84px); }
 }
+
+.stage[data-zoomed=true] { cursor: grab; touch-action: none; }
+.stage[data-zoomed=true] :is(.original,.output) { overflow: hidden; }
+.stage[data-zoomed=true] img { transform: translate(var(--dx),var(--dy)) scale(var(--zoom)); }
+/* The handle stays draggable at every zoom level. Elsewhere, drag the image. */
+.stage[data-zoomed=true] input[type=range] {
+  clip-path: inset(0 max(0%, calc(100% - var(--cut) - 22px)) 0 max(0%, calc(var(--cut) - 22px)));
+  touch-action: none;
+}
+.zoom { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.zoom button { min-width: 38px; min-height: 36px; padding-inline: 9px; border-radius: 9px; background: var(--bg-elevated); font-size: 13px; font-weight: 600; }
+.zoom button:disabled { opacity: .5; }
+.zoom small { color: var(--text-muted); margin-left: 6px; }

@@ -610,16 +610,16 @@ export const TOOLS: ToolEntry[] = [
   },
   {
     slug: "pdf-to-text",
-    name: "PDF to Text",
+    name: "PDF to Text & Word",
     categoryId: "pdf",
-    tagline: "Extract text layer per page",
+    tagline: "Convert PDF to Word, TXT or Markdown",
     description:
-      "Pull selectable text cleanly from every page with search filtering, clipboard copy, and .txt/.md export.",
+      "Pull selectable text cleanly from every page with search filtering, clipboard copy, and editable Word (.docx), TXT or Markdown export.",
     engineTarget: "Browser Native",
     accepts: ["pdf"],
-    tags: ["pdf", "text", "extract", "ocr", "markdown"],
-    formatBadge: "TXT / MD",
-    capabilities: ["Page Separation", "Word Count", "Search Filter", "Export .txt/.md"],
+    tags: ["pdf", "text", "extract", "docx", "word", "markdown"],
+    formatBadge: "TXT / MD / DOCX",
+    capabilities: ["Page Separation", "Word Count", "Search Filter", "Export .txt/.md/.docx"],
   },
   {
     slug: "pdf-organize",

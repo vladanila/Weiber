@@ -6,6 +6,7 @@ export type ThemePreference = "dark" | "light" | "system";
 export interface RecentToolRecord {
   slug: string;
   visitedAt: number;
+  visits?: number;
 }
 
 export type Shelf = "personal" | "pinned" | "recent" | "popular";
@@ -24,6 +25,7 @@ export interface WeiberPrefs {
   preferredNext?: Record<string, string>;
   presets?: { scope: string; name: string; value: string }[];
   recentTools: RecentToolRecord[];
+  searchedTools?: string[];
   rememberRecents: boolean;
   keepLocalCopies: boolean;
 }
@@ -82,6 +84,8 @@ export function readPrefs(): WeiberPrefs {
       presets: Array.isArray(parsed.presets) ? parsed.presets.filter((p) =>
         p && typeof p.scope === "string" && typeof p.name === "string" && typeof p.value === "string"
       ) : [],
+      searchedTools: parsed.rememberRecents !== false && Array.isArray(parsed.searchedTools)
+        ? parsed.searchedTools.filter((slug): slug is string => typeof slug === "string").slice(0, 4) : [],
       recentTools: Array.isArray(parsed.recentTools)
         ? parsed.recentTools.filter(
             (r): r is RecentToolRecord =>

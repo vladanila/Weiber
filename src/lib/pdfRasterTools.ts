@@ -1,3 +1,4 @@
+import { wordLines, type WordLine } from "./pdfLines";
 import { PDFDocument } from "pdf-lib";
 
 export interface PdfInspectionSummary {
@@ -304,6 +305,7 @@ export async function compressPdfViaRaster(
 }
 
 export interface PdfPageTextResult {
+  lines?: WordLine[];
   pageNumber: number;
   text: string;
   wordCount: number;
@@ -365,6 +367,7 @@ export async function extractPdfTextByPage(
         results.push({
           pageNumber: i,
           text: cleanText,
+          lines: wordLines(items),
           wordCount: words,
           charCount: cleanText.length,
         });

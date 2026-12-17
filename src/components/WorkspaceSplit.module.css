@@ -48,3 +48,10 @@
     background-color: var(--bg-muted);
   }
 }
+
+/* Two open editors can each be much narrower than the viewport. */
+@container tool-pane (max-width: 740px) {
+  .panes[data-left], .panes[data-left][data-collapsed] { grid-template-columns: minmax(0,1fr); }
+  .panes .divider { display: none; }
+  .panes[data-collapsed] > aside { display: block; border-top: 1px solid var(--border-subtle); }
+}
