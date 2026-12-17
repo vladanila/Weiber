@@ -319,10 +319,11 @@ export default function ImageWatermark({
 
           <div className="space-y-1.5">
             <span className="block font-semibold text-[var(--text-primary)]">Output Format</span>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div role="group" aria-label="Output format" className="wb-formats" data-choices="3">
               {IMAGE_FORMAT_OPTIONS.slice(0, 3).map((opt) => (
                 <button
                   key={opt.mime}
+                  aria-pressed={config.format === opt.mime}
                   type="button"
                   onClick={() =>
                     setConfig((c) => ({
@@ -330,11 +331,6 @@ export default function ImageWatermark({
                       format: opt.mime as ImageWatermarkConfig["format"],
                     }))
                   }
-                  className={`rounded-xl border py-2 font-semibold ${
-                    config.format === opt.mime
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                  }`}
                 >
                   {opt.label}
                 </button>

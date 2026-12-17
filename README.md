@@ -49,6 +49,12 @@ In Photo Studio, Crop & Rotate, Image Compressor, Resize Image and Image Convert
 
 On phones, tap **Controls** to adjust the image with a live preview. Changes apply immediately. Tap **Done** to close the sheet, **Editor** to jump to the comparison, or **Export** to name the output. On desktop, use the arrow beside the download button for export options. The extension follows the actual encoded format. The file stays local until you choose to download it or use **Share** on a browser that supports sharing that file. The export name is used for this action only.
 
+## Workspace appearance
+
+Collapse tools switches the desktop sidebar to an icon rail. Hover over an icon to see its name. On phones, use Switch in the bottom bar. In Focus mode on desktop, move the pointer over the top action bar or tab through it to reveal secondary controls. Resize Image has width and height steppers. The PDF and image format selectors show the active output format. Supported browsers show a styled picker for single-choice menus, with the system picker as a fallback.
+
+The homepage shows recently opened tools when history is enabled. Minimal home hides this row. Illustrations use the current accent colour. Reduce motion in Settings disables decorative transitions.
+
 ## Artwork and motion
 
 Each category has its own square print on the home page, in All tools and beside the category title. Focus a featured print on the home page to highlight its category in the introduction. Drag a file onto the home page to see the drop indicator and get matching tools.

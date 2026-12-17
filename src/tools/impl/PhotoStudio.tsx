@@ -1,5 +1,7 @@
 "use client";
 
+import { Level } from "@/components/StudioFields";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { BatchZipControl } from "@/components/BatchZipControl";
@@ -237,7 +239,7 @@ export default function PhotoStudio({
                 Drop any photo to crop, rotate, grade, and caption locally
               </p>
               <p className="mt-1 max-w-md text-xs text-[var(--text-muted)]">
-                Non-destructive Canvas pipeline supporting aspect-ratio framing, color presets, blur, watermark captioning, and WebP/JPEG/PNG export.
+                Keep the original and export your edit as WebP, JPEG or PNG.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <button
@@ -337,7 +339,7 @@ export default function PhotoStudio({
               >
                 <span>Zoom Crop ({edits.insetPct}%)</span>
               </label>
-              <input
+              <Level
                 id="photo-inset"
                 type="range"
                 min={0}
@@ -373,7 +375,7 @@ export default function PhotoStudio({
               <label htmlFor="photo-bright" className="text-xs font-semibold text-[var(--text-primary)]">
                 Brightness ({edits.brightness}%)
               </label>
-              <input
+              <Level
                 id="photo-bright"
                 type="range"
                 min={50}
@@ -390,7 +392,7 @@ export default function PhotoStudio({
               <label htmlFor="photo-contrast" className="text-xs font-semibold text-[var(--text-primary)]">
                 Contrast ({edits.contrast}%)
               </label>
-              <input
+              <Level
                 id="photo-contrast"
                 type="range"
                 min={50}
@@ -407,7 +409,7 @@ export default function PhotoStudio({
               <label htmlFor="photo-saturate" className="text-xs font-semibold text-[var(--text-primary)]">
                 Saturation ({edits.saturate}%)
               </label>
-              <input
+              <Level
                 id="photo-saturate"
                 type="range"
                 min={0}
@@ -424,7 +426,7 @@ export default function PhotoStudio({
               <label htmlFor="photo-blur" className="text-xs font-semibold text-[var(--text-primary)]">
                 Blur ({edits.blur}px)
               </label>
-              <input
+              <Level
                 id="photo-blur"
                 type="range"
                 min={0}
@@ -481,7 +483,7 @@ export default function PhotoStudio({
             {edits.format !== "image/png" && (
               <label className="block text-xs font-semibold">
                 Quality ({edits.quality}%)
-                <input type="range" min={10} max={100} value={edits.quality} className="mt-2 w-full accent-[var(--accent)]"
+                <Level type="range" min={10} max={100} value={edits.quality} className="mt-2 w-full accent-[var(--accent)]"
                   onChange={(event) => {
                     const quality = event.target.valueAsNumber;
                     setEdits((prev) => ({ ...prev, quality }), "quality");

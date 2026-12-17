@@ -1,5 +1,7 @@
 "use client";
 
+import { Metric } from "@/components/StudioFields";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import {
@@ -195,7 +197,7 @@ export default function PdfToText({
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-45"
           >
             <Copy className="size-3.5" />
-            <span>Copy All</span>
+            <span>Copy all</span>
           </button>
           <button
             type="button"
@@ -232,8 +234,9 @@ export default function PdfToText({
                   : "Drop a PDF to convert it"}
               </p>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
-                Convert a PDF to editable Word, plain text or Markdown in your browser.
+                Export editable Word pages, plain text or Markdown.
               </p>
+              {progress && <progress className="wb-progress" aria-label="Reading PDF" max={progress.total} value={progress.done}/>}
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button
                   type="button"
@@ -308,13 +311,13 @@ export default function PdfToText({
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
               <p className="text-[11px] text-[var(--text-muted)]">Pages</p>
               <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
-                {pages.length}
+                <Metric value={pages.length} />
               </p>
             </div>
             <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
-              <p className="text-[11px] text-[var(--text-muted)]">Total Words</p>
+              <p className="text-[11px] text-[var(--text-muted)]">Total words</p>
               <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
-                {totalWords}
+                <Metric value={totalWords} />
               </p>
             </div>
           </div>
@@ -324,7 +327,7 @@ export default function PdfToText({
               htmlFor="pdf-text-filter"
               className="block font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]"
             >
-              Filter Pages
+              Filter pages
             </label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -342,20 +345,15 @@ export default function PdfToText({
 
           <div className="space-y-2">
             <p className="font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Export Format
+              Export format
             </p>
-            <div role="group" aria-label="Export format" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--bg-muted)] p-1">
+            <div role="group" aria-label="Export format" className="wb-formats" data-choices="3">
               {(["txt", "md", "docx"] as const).map((fmt) => (
                 <button
                   key={fmt}
                   aria-pressed={outputFormat === fmt}
                   type="button"
                   onClick={() => setOutputFormat(fmt)}
-                  className={`rounded-lg py-2 text-xs font-semibold transition ${
-                    outputFormat === fmt
-                      ? "bg-[var(--bg-surface)] shadow-sm text-[var(--accent)]"
-                      : "text-[var(--text-secondary)]"
-                  }`}
                 >
                   {fmt === "docx" ? "Word" : fmt.toUpperCase()}
                 </button>

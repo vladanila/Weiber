@@ -163,7 +163,12 @@ export function ToolSearch({ onPick, onDismiss }: {
             {scope === "all" ? "Clear search" : "Search all tools"}
           </button>
         </div>}
-        <footer>↑ ↓ Navigate <span>Enter to open</span> Ctrl/⌘ + Enter for browser tab</footer>
+        <footer>
+          <span><kbd>↑</kbd> <kbd>↓</kbd> Move</span>
+          <span><kbd>Enter</kbd> Open</span>
+          {active?.slug !== ">theme" && <span><kbd>Ctrl / ⌘</kbd> <kbd>Enter</kbd> Browser tab</span>}
+          <span><kbd>Esc</kbd> Close</span>
+        </footer>
       </div>
     </dialog>
   );

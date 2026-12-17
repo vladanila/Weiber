@@ -48,3 +48,16 @@
   .results li { padding: 12px 8px; gap: 10px; }
 }
 @media (max-height: 400px) { .examples { display: none; } }
+
+.dialog::backdrop { background: rgb(12 17 32 / 36%); backdrop-filter: blur(11px) saturate(.9); }
+.dialog { border: 1px solid var(--border-subtle); }
+.body footer kbd {
+  background: var(--bg-elevated); border-radius: 5px; border-bottom: 1px solid var(--border-strong);
+  color: var(--text-secondary); padding: 2px 5px; font: 600 11px var(--font-jakarta), sans-serif;
+}
+.body footer { flex-wrap: wrap; padding-block: 14px; }
+.examples button { background: var(--bg-elevated); border: none; min-height: 36px; }
+@media (prefers-reduced-motion:no-preference) {
+  :global(html:not([data-reduce-motion])) .dialog[open] { animation: reveal .18s ease-out; }
+}
+@keyframes reveal { from { opacity: 0; translate: 0 -6px; scale: .99; } }

@@ -460,17 +460,13 @@ export default function FormatConverter({
             <p className="font-[family-name:var(--font-mono)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Output Codec
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div role="group" aria-label="Output format" className="wb-formats" data-choices="4">
               {IMAGE_FORMAT_OPTIONS.map((opt) => (
                 <button
                   key={opt.mime}
+                  aria-pressed={format === opt.mime}
                   type="button"
                   onClick={() => setFormat(opt.mime)}
-                  className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                    format === opt.mime
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                  }`}
                 >
                   {opt.label}
                 </button>

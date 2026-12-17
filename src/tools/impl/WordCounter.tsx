@@ -1,5 +1,7 @@
 "use client";
 
+import { Metric } from "@/components/StudioFields";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { DraftBar } from "@/components/DraftRecovery";
@@ -116,7 +118,7 @@ export default function WordCounter({
               >
                 <p className="text-[11px] text-[var(--text-muted)]">{item.label}</p>
                 <p className="mt-0.5 font-[family-name:var(--font-mono)] text-base font-bold text-[var(--text-primary)]">
-                  {item.val.toLocaleString()}
+                  <Metric value={item.val} />
                 </p>
               </div>
             ))}

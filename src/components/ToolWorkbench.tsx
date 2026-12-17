@@ -1,11 +1,12 @@
 "use client";
 
 import {
-  Plus, Columns2, ArrowUpRight, ChevronRight, CircleHelp, Clock, Copy, LayoutGrid, Link2, Maximize2,
+  Check, Plus, Columns2, ArrowUpRight, ChevronRight, CircleHelp, Clock, Copy, LayoutGrid, Link2, Maximize2,
   Minimize2, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Star, Workflow, X,
 } from "lucide-react";
 import { Activity, Suspense, useEffectEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppContext";
+import { emptyArtwork } from "@/lib/emptyArtwork";
 import { ToolIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
 import { ToolSearch } from "./ToolSearch";
@@ -29,9 +30,9 @@ function ToolList({ title, tools }: { title: string; tools: ToolEntry[] }) {
     <section>
       <h2>{title}</h2>
       {tools.map((item) =>
-        <StudioLink href={`/tools/${item.slug}/`} key={item.slug}>
+        <StudioLink title={item.name} aria-label={item.name} href={`/tools/${item.slug}/`} key={item.slug}>
           <ToolIcon slug={item.slug} categoryId={item.categoryId} className="size-4" />
-          {item.name}
+          <span>{item.name}</span>
         </StudioLink>
       )}
     </section>
@@ -46,9 +47,9 @@ function Switcher({ tool, category, relatedTools }: ToolWorkbenchProps) {
   const shown = new Set([...pins, ...history].map((item) => item.slug));
   return (
     <nav className={styles.rail} aria-label="Switch tools">
-      <StudioLink href="/tools/"><LayoutGrid /> All tools <ArrowUpRight /></StudioLink>
-      <StudioLink href="/workflows/"><Workflow /> Workflows <ArrowUpRight /></StudioLink>
-      <StudioLink href="/recent/"><Clock /> Recent &amp; pinned <ArrowUpRight /></StudioLink>
+      <StudioLink href="/tools/" title="All tools" aria-label="All tools"><LayoutGrid /> <span>All tools</span> <ArrowUpRight /></StudioLink>
+      <StudioLink href="/workflows/" title="Workflows" aria-label="Workflows"><Workflow /> <span>Workflows</span> <ArrowUpRight /></StudioLink>
+      <StudioLink href="/recent/" title="Recent & pinned" aria-label="Recent & pinned"><Clock /> <span>Recent &amp; pinned</span> <ArrowUpRight /></StudioLink>
       <ToolList title="Pinned" tools={pins} />
       <ToolList title="Recently opened" tools={history} />
       <ToolList title={category.name} tools={relatedTools.filter((item) => !shown.has(item.slug))} />
@@ -193,6 +194,7 @@ function ToolPane({
   );
   const markIncoming = useEffectEvent(mark);
   const clearIncoming = useCallback(() => setIncoming(null), []);
+  const [dragging, setDragging] = useState(false);
   const [readFailed, setReadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const textFile = incoming?.mode === "file" && [
@@ -261,8 +263,16 @@ function ToolPane({
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "start" });
   }
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = window.setTimeout(() => setCopied(false), 1700);
+    return () => window.clearTimeout(timeout);
+  }, [copied]);
+
   async function copy(slug = false) {
     const ok = await copyToClipboard(slug ? tool.slug : window.location.origin + (process.env.NEXT_PUBLIC_BASE_PATH || "") + "/tools/" + tool.slug + "/");
+    if (ok && !slug) setCopied(true);
     notify(ok ? (slug ? "Tool ID copied" : "Tool link copied") : "Clipboard unavailable", ok ? "success" : "warn");
   }
 
@@ -289,7 +299,7 @@ function ToolPane({
   );
 
   return (
-    <div className={styles.space} data-focus={primary && !split && focusMode} data-collapsed={split || !!prefs.hideToolRail}>
+    <div className={styles.space} data-split={split} data-focus={primary && !split && focusMode} data-collapsed={split || !!prefs.hideToolRail}>
       <div className={styles.header}>
         <div className={styles.identity}>
           <div className={styles.glyph}><ToolIcon categoryId={category.id} slug={tool.slug} className="size-7" /></div>
@@ -310,7 +320,7 @@ function ToolPane({
               }
             }}>
             {prefs.hideToolRail ? <PanelLeftOpen /> : <PanelLeftClose />}
-            {prefs.hideToolRail ? "Show tools" : "Hide tools"}
+            {prefs.hideToolRail ? "Expand tools" : "Collapse tools"}
           </button>}
           <button className={styles.switch} aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
             <LayoutGrid /> Switch
@@ -318,7 +328,9 @@ function ToolPane({
           <button aria-label={isFav ? "Pinned" : "Pin tool"} title={isFav ? "Unpin tool" : "Pin tool"} className="wb-pin" aria-pressed={isFav} onClick={() => toggleFavorite(tool.slug)}>
             <Star fill={isFav ? "currentColor" : "none"} /> <span>{isFav ? "Pinned" : "Pin tool"}</span>
           </button>
-          <button title="Copy link" aria-label="Copy link" onClick={() => void copy()}><Link2 /><span>Copy link</span></button>
+          <button title={copied ? "Link copied" : "Copy link"} aria-label="Copy link" onClick={() => void copy()}>
+            {copied ? <Check className="wb-copied" /> : <Link2 />}<span>Copy link</span>
+          </button>
           <button title="Tool information" aria-label="Info" aria-expanded={details} aria-controls={"tool-info-" + tool.slug} onClick={() => setDetails(!details)}>
             <CircleHelp /><span>Info</span>
           </button>
@@ -336,7 +348,19 @@ function ToolPane({
       <div className={styles.layout}>
         <div className={styles.sidebar}>{rail}</div>
         <div className={styles.work}>
-          <div ref={surface} className={styles.surface} onChangeCapture={mark} onDropCapture={mark}
+          <div ref={surface} className={styles.surface} data-editor={tool.slug}
+            style={{ "--drop-art": emptyArtwork(category.id) } as React.CSSProperties}
+            data-file-drag={dragging || undefined}
+            onDragEnterCapture={event => {
+              if (event.dataTransfer.types.includes("Files")) setDragging(true);
+            }}
+            onDragLeaveCapture={event => {
+              if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragging(false);
+            }}
+            onClickCapture={event => {
+              if (event.target instanceof Element && event.target.closest(".wb-stepper button,.wb-formats button")) mark();
+            }}
+            onChangeCapture={mark} onDropCapture={() => { setDragging(false); mark(); }}
             onPasteCapture={mark} onInputCapture={mark}>
             {textFile ? (
               <div className="studio-card rounded-2xl p-6 text-sm" role="status">

@@ -5,6 +5,7 @@ import { StudioShell } from "@/components/StudioShell";
 import "./globals.css";
 import "./poster.css";
 import "./personalisation.css";
+import "./studio.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],

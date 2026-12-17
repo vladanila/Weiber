@@ -345,17 +345,13 @@ export default function ImageRedact({
 
           <div className="space-y-1.5">
             <span className="block font-semibold text-[var(--text-primary)]">Export Format</span>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div role="group" aria-label="Output format" className="wb-formats" data-choices="3">
               {IMAGE_FORMAT_OPTIONS.slice(0, 3).map((opt) => (
                 <button
                   key={opt.mime}
+                  aria-pressed={format === opt.mime}
                   type="button"
                   onClick={() => setFormat(opt.mime as "image/png" | "image/webp" | "image/jpeg")}
-                  className={`rounded-xl border py-2 font-semibold ${
-                    format === opt.mime
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                  }`}
                 >
                   {opt.label}
                 </button>

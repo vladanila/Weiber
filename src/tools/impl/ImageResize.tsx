@@ -1,5 +1,7 @@
 "use client";
 
+import { DimensionField, Level } from "@/components/StudioFields";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { between, formats, useToolSettings } from "@/components/ToolSettings";
@@ -238,10 +240,10 @@ export default function ImageResize({
           {!sourceFile ? (
             <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/50 p-8 text-center">
               <p className="text-base font-bold text-[var(--text-primary)]">
-                Drop an image to resize to exact pixels or scale %
+                Drop an image to resize it
               </p>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
-                Set exact target width and height with aspect ratio locking cleanly inside OffscreenCanvas.
+                Enter a size in pixels or choose a percentage. Lock the ratio to keep the original proportions.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button
@@ -271,18 +273,18 @@ export default function ImageResize({
         {/* Dimensions Controls */}
         <ImageControls source={sourceFile} result={result} error={output?.request === request && !result ? "Unable to resize this image." : null}
           className="space-y-5 bg-[var(--bg-elevated)]/40 p-5 text-xs">
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="wb-dimensions">
             <div className="space-y-1">
               <label htmlFor="resize-w" className="block font-semibold text-[var(--text-primary)]">
                 Width (px)
               </label>
-              <input
+              <DimensionField
                 id="resize-w"
-                type="number"
+                label="width"
                 min={1}
                 max={6144}
                 value={targetW}
-                onChange={(e) => handleWidthChange(Number(e.target.value) || 1)}
+                update={handleWidthChange}
                 className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-[var(--text-primary)]"
               />
             </div>
@@ -290,13 +292,13 @@ export default function ImageResize({
               <label htmlFor="resize-h" className="block font-semibold text-[var(--text-primary)]">
                 Height (px)
               </label>
-              <input
+              <DimensionField
                 id="resize-h"
-                type="number"
+                label="height"
                 min={1}
                 max={6144}
                 value={targetH}
-                onChange={(e) => handleHeightChange(Number(e.target.value) || 1)}
+                update={handleHeightChange}
                 className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-[var(--text-primary)]"
               />
             </div>
@@ -348,17 +350,13 @@ export default function ImageResize({
 
           <div className="space-y-1.5">
             <span className="block font-semibold text-[var(--text-primary)]">Output Format</span>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div role="group" aria-label="Output format" className="wb-formats" data-choices="3">
               {IMAGE_FORMAT_OPTIONS.slice(0, 3).map((opt) => (
                 <button
                   key={opt.mime}
+                  aria-pressed={format === opt.mime}
                   type="button"
                   onClick={() => update({ format: opt.mime })}
-                  className={`rounded-xl border py-2 font-semibold ${
-                    format === opt.mime
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                  }`}
                 >
                   {opt.label}
                 </button>
@@ -374,7 +372,7 @@ export default function ImageResize({
                   {quality}%
                 </span>
               </div>
-              <input
+              <Level
                 type="range"
                 aria-label="Output quality"
                 min={20}

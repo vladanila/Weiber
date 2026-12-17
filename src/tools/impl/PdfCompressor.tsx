@@ -1,5 +1,7 @@
 "use client";
 
+import { Level } from "@/components/StudioFields";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { BatchZipControl } from "@/components/BatchZipControl";
@@ -400,7 +402,7 @@ export default function PdfCompressor({
             >
               <span>Target DPI ({dpi})</span>
             </label>
-            <input
+            <Level
               id="pdf-compress-dpi"
               type="range"
               min={60}
@@ -419,7 +421,7 @@ export default function PdfCompressor({
             >
               <span>JPEG Quality ({quality}%)</span>
             </label>
-            <input
+            <Level
               id="pdf-compress-quality"
               type="range"
               min={30}

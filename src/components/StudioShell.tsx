@@ -180,7 +180,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
       >
         {toasts.map((toast) => (
           <div
-            key={toast.id}
+            key={toast.id} data-tone={toast.tone}
             className="glass-floating anim-spotlight pointer-events-auto flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
           >
             {toast.tone === "success" ? (
@@ -336,6 +336,8 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <div className="space-y-2 text-xs">
               {[
                 { keys: "Ctrl/⌘ + K or /", desc: "Search for tools" },
+                { keys: ">", desc: "Show actions in search" },
+                { keys: "Alt + ← / →", desc: "Reorder a focused tool tab" },
                 { keys: "Ctrl/⌘ + Enter", desc: "Open a search result in another tab" },
                 { keys: "Ctrl/⌘ + S", desc: "Save a draft when recovery is enabled" },
                 { keys: "F", desc: "Toggle tool focus" },

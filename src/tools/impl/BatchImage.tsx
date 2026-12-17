@@ -341,20 +341,16 @@ export default function BatchImage({
             <p className="font-[family-name:var(--font-mono)] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Output Format
             </p>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div role="group" aria-label="Output format" className="wb-formats" data-choices="3">
               {IMAGE_FORMAT_OPTIONS.slice(0, 3).map((opt) => (
                 <button
                   key={opt.mime}
+                  aria-pressed={format === opt.mime}
                   type="button"
                   onClick={() => {
                     setFormat(opt.mime);
                     clearResults();
                   }}
-                  className={`rounded-xl border py-2 font-semibold transition ${
-                    format === opt.mime
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
-                  }`}
                 >
                   {opt.label}
                 </button>

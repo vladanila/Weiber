@@ -3,7 +3,8 @@
 import { ArrowRight, ArrowUpRight, Clock, Star } from "lucide-react";
 import { useState } from "react";
 import { preload } from "react-dom";
-import { homeShelf } from "@/lib/toolSearch";
+import { ToolIcon } from "./CategoryIcon";
+import { homeShelf, shortcuts } from "@/lib/toolSearch";
 import { readPrefs, writePrefs } from "@/lib/storage";
 import { ContinueDrafts } from "./DraftRecovery";
 import { CategoryPrint } from "./CategoryPrint";
@@ -114,6 +115,23 @@ function Categories() {
   );
 }
 
+function ReturnLinks() {
+  const { prefs } = useApp();
+  const recent = shortcuts(prefs).recent.slice(0, 3);
+  if (!recent.length || prefs.minimalHome) return null;
+  return (
+    <nav aria-label="Recently opened tools" className="wb-return">
+      <span>Welcome back</span>
+      {recent.map(tool => (
+        <StudioLink key={tool.slug} href={"/tools/" + tool.slug + "/"} title={"Reopen " + tool.name}>
+          <ToolIcon slug={tool.slug} categoryId={tool.categoryId} />
+          <span>{tool.name}</span>
+        </StudioLink>
+      ))}
+    </nav>
+  );
+}
+
 export function HomeCover() {
   preload(heroPrint, { as: "image", fetchPriority: "high" });
   return (
@@ -130,6 +148,7 @@ export function HomeCover() {
               <StudioLink href="/tools/" className="wb-button wb-primary">Browse tools <ArrowRight /></StudioLink>
               <UniversalSpotlightDrop />
             </div>
+            <ReturnLinks />
           </div>
           <nav className="wb-wall" aria-label="Featured categories">
             {covers.map(({ id, position }) => (

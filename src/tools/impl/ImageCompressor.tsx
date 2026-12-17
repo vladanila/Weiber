@@ -1,5 +1,7 @@
 "use client";
 
+import { Level } from "@/components/StudioFields";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { BatchZipControl } from "@/components/BatchZipControl";
@@ -191,7 +193,7 @@ export default function ImageCompressor({
                 Drop an image to compress locally
               </p>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
-                Supports PNG, JPEG, WebP, AVIF, and GIF. Re-encoding on OffscreenCanvas automatically strips EXIF metadata with zero uploads.
+                PNG, JPEG, WebP, AVIF or GIF. Compression removes EXIF metadata.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                 <button
@@ -236,17 +238,13 @@ export default function ImageCompressor({
             <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Target Format
             </h2>
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-xs">
+            <div role="group" aria-label="Output format" className="wb-formats" data-choices="4">
               {IMAGE_FORMAT_OPTIONS.map((opt) => (
                 <button
                   key={opt.mime}
+                  aria-pressed={format === opt.mime}
                   type="button"
                   onClick={() => update({ format: opt.mime })}
-                  className={`rounded-lg py-1.5 font-semibold transition ${
-                    format === opt.mime
-                      ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
                 >
                   {opt.label}
                 </button>
@@ -264,7 +262,7 @@ export default function ImageCompressor({
                 {format === "image/png" ? "Lossless" : `${quality}%`}
               </span>
             </div>
-            <input
+            <Level
               type="range"
               min={10}
               max={100}
