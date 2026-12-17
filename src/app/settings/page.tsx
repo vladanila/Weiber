@@ -3,6 +3,7 @@
 import { Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/components/AppContext";
+import { Appearance } from "@/components/Appearance";
 import { DesktopSettings } from "@/components/Desktop";
 import { RecoverySettings } from "@/components/DraftRecovery";
 import { OfflineSettings } from "@/components/OfflineSettings";
@@ -26,13 +27,13 @@ const THEME_OPTIONS: Array<{
   {
     id: "light",
     label: "Light",
-    desc: "A white background with blue accents",
+    desc: "A bright white background",
     icon: Sun,
   },
   {
     id: "dark",
     label: "Dark",
-    desc: "A dark background with soft blue accents",
+    desc: "A dark charcoal background",
     icon: Moon,
   },
   {
@@ -135,6 +136,7 @@ export default function SettingsPage() {
             );
           })}
         </div>
+        <Appearance />
         <label className="wb-motion-setting">
           <span>
             <strong id="motion-title">Reduce motion</strong>

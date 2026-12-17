@@ -4,6 +4,7 @@ import { AppProvider } from "@/components/AppContext";
 import { StudioShell } from "@/components/StudioShell";
 import "./globals.css";
 import "./poster.css";
+import "./personalisation.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -50,6 +51,8 @@ const THEME_INIT_SCRIPT = `
     var theme = 'light';
     if (raw) {
       var parsed = JSON.parse(raw);
+      document.documentElement.toggleAttribute('data-minimal-home', parsed && parsed.minimalHome === true);
+      document.documentElement.toggleAttribute('data-compact', parsed && parsed.compact === true);
       document.documentElement.toggleAttribute('data-reduce-motion', parsed && parsed.reduceMotion === true);
       if (parsed && (parsed.theme === 'light' || parsed.theme === 'dark')) {
         theme = parsed.theme;

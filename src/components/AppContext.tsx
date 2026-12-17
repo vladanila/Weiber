@@ -6,11 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { accentPalette } from "@/lib/personalisation";
 import { getToolBySlug } from "@/data/catalog";
 import {
   DEFAULT_PREFS,
@@ -94,9 +96,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
         : "dark"
       : prefs.theme;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = resolvedTheme;
   }, [resolvedTheme]);
+
+  useLayoutEffect(() => {
+    const current = readPrefs();
+    const root = document.documentElement;
+    root.toggleAttribute("data-compact", !!current.compact);
+    root.toggleAttribute("data-minimal-home", !!current.minimalHome);
+    const accent = accentPalette(current.accent, resolvedTheme === "dark");
+    if (accent) root.style.setProperty("--custom-accent", accent);
+    else root.style.removeProperty("--custom-accent");
+    root.toggleAttribute("data-custom-accent", !!accent);
+  }, [prefs.accent, prefs.compact, prefs.minimalHome, resolvedTheme]);
 
   useEffect(() => {
     // Keep the pre-paint preference until the client snapshot is ready.

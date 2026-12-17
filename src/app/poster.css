@@ -437,13 +437,13 @@ html:has([data-focus="true"]) { scroll-padding-top: 0; }
   display: flex; align-items: center; gap: 12px; color: var(--accent); border-radius: 12px;
   font-size: 15px; font-weight: 650; padding: 16px; margin-bottom: 16px; background: var(--accent-soft);
 }
-.wb-motion-setting {
+:is(.wb-motion-setting, .wb-home-setting) {
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
   padding-top: 18px; border-top: 1px solid var(--border-subtle); cursor: pointer;
 }
-.wb-motion-setting strong { display: block; font-size: 15px; }
-.wb-motion-setting span span { display: block; color: var(--text-secondary); font-size: 13px; margin-top: 4px; }
-.wb-motion-setting input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
+:is(.wb-motion-setting, .wb-home-setting) strong { display: block; font-size: 15px; }
+:is(.wb-motion-setting, .wb-home-setting) span span { display: block; color: var(--text-secondary); font-size: 13px; margin-top: 4px; }
+:is(.wb-motion-setting, .wb-home-setting) input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
 @media (max-width: 900px) {
   .wb-list-head:has(.wb-category-heading) .wb-filter { width: 100%; }
   .wb-category-heading .wb-print { width: min(26vw, 140px); }

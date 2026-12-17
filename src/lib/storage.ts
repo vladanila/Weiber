@@ -1,3 +1,4 @@
+import { parseAccent } from "./personalisation";
 import { parseLayouts, type PanelLayout } from "./workspace";
 
 export type ThemePreference = "dark" | "light" | "system";
@@ -12,6 +13,9 @@ export type Shelf = "personal" | "pinned" | "recent" | "popular";
 export interface WeiberPrefs {
   recovery?: string;
   homeShelf?: Shelf;
+  minimalHome?: boolean;
+  compact?: boolean;
+  accent?: string;
   hideToolRail?: boolean;
   reduceMotion?: boolean;
   layouts?: Record<string, PanelLayout>;
@@ -63,6 +67,9 @@ export function readPrefs(): WeiberPrefs {
       recovery: typeof parsed.recovery === "string" && parsed.rememberRecents === true ? parsed.recovery : undefined,
       homeShelf: parsed.homeShelf === "pinned" || parsed.homeShelf === "recent" || parsed.homeShelf === "popular"
         ? parsed.homeShelf : "personal",
+      minimalHome: parsed.minimalHome === true,
+      compact: parsed.compact === true,
+      accent: parseAccent(parsed.accent),
       hideToolRail: parsed.hideToolRail === true,
       reduceMotion: parsed.reduceMotion === true,
       layouts: parseLayouts(parsed.layouts),

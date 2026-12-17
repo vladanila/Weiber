@@ -186,16 +186,52 @@ export function RecoverySettings() {
   );
 }
 
-export function DraftList() {
-  const { prefs, notify } = useApp();
+function useDrafts() {
+  const { prefs } = useApp();
   const [items, setItems] = useState<ReturnType<typeof listDrafts>>([]);
-  const [remove, setRemove] = useState("");
   useEffect(() => {
+    if (!prefs.recovery || !prefs.rememberRecents) return;
     const refresh = () => setItems(listDrafts());
     const unsubscribe = subscribeDrafts(refresh);
     refresh();
     return unsubscribe;
-  }, [prefs.recovery]);
+  }, [prefs.recovery, prefs.rememberRecents]);
+  return prefs.recovery && prefs.rememberRecents ? items : [];
+}
+
+function draftPath(scope: string) {
+  return scope === "workflows" ? "/workflows/" : "/tools/" + scope + "/";
+}
+
+export function ContinueDrafts() {
+  const items = useDrafts();
+  if (!items.length) return null;
+  return (
+    <section className="wb-wrap wb-resume" aria-labelledby="resume-title">
+      <div>
+        <h2 id="resume-title">Continue where you left off</h2>
+        <StudioLink href="/recent/#drafts" className="wb-textlink">All drafts ({items.length})</StudioLink>
+      </div>
+      <ul>
+        {items.slice(0, 3).map(({ scope, savedAt }) => (
+          <li key={scope}>
+            <StudioLink href={draftPath(scope)}>
+              <ArchiveRestore size={19} />
+              <span>{draftTitle(scope)}
+                <small>Saved {new Date(savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</small>
+              </span>
+            </StudioLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function DraftList() {
+  const { prefs, notify } = useApp();
+  const [remove, setRemove] = useState("");
+  const items = useDrafts();
   return (
     <section className={styles.panel} id="drafts">
       <h2>Saved drafts</h2>
@@ -206,7 +242,7 @@ export function DraftList() {
           <p>Open the editor and choose Restore draft. Clearing history removes all drafts.</p>
           {items.map(({ scope, savedAt }) => (
             <div className={styles.row} key={scope}>
-              <StudioLink href={scope === "workflows" ? "/workflows/" : `/tools/${scope}/`}>
+              <StudioLink href={draftPath(scope)}>
                 {draftTitle(scope)}<small>{new Date(savedAt).toLocaleString()}</small>
               </StudioLink>
               {remove === scope ? <>

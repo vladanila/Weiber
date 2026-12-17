@@ -2,8 +2,8 @@
 
 import { DraftList } from "@/components/DraftRecovery";
 import { useRouter } from "next/navigation";
-import { readPrefs, writePrefs } from "@/lib/storage";
-import { ArrowUp, ArrowRight, Clock, FileText, Star, Trash2 } from "lucide-react";
+import { PinnedTools } from "@/components/PinnedTools";
+import { ArrowRight, Clock, FileText, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { CategoryIcon } from "@/components/CategoryIcon";
@@ -18,7 +18,7 @@ import {
 
 export default function RecentPage() {
   const router = useRouter();
-  const { prefs, clearRecents, toggleFavorite, stageFileInput, notify } =
+  const { prefs, clearRecents, stageFileInput, notify } =
     useApp();
   const [recentFiles, setRecentFiles] = useState<RecentFileMeta[]>([]);
 
@@ -43,10 +43,6 @@ export default function RecentPage() {
       return tool ? { tool, visitedAt: item.visitedAt } : null;
     })
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
-
-  const favoriteEntries = prefs.favorites
-    .map((slug) => getToolBySlug(slug))
-    .filter((t): t is NonNullable<typeof t> => Boolean(t));
 
   const handleReopenFile = async (record: RecentFileMeta) => {
     const file = await loadRecentFileCopy(record.id);
@@ -88,77 +84,7 @@ export default function RecentPage() {
 
       <DraftList />
 
-      {/* Pinned Favorites */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Star className="size-4 fill-[var(--amber)] text-[var(--amber)]" />
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--text-primary)]">
-            Pinned Tools ({favoriteEntries.length})
-          </h2>
-        </div>
-
-        {favoriteEntries.length === 0 ? (
-          <div className="studio-card rounded-2xl p-6 text-sm text-[var(--text-muted)]">
-            No tools pinned yet. Tap the star icon on any tool workbench to pin it here.
-          </div>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {favoriteEntries.map((tool, index) => {
-              const cat = getCategoryById(tool.categoryId);
-              return (
-                <div
-                  key={tool.slug}
-                  className="studio-card flex items-center justify-between gap-3 rounded-2xl p-4"
-                >
-                  <StudioLink
-                    href={`/tools/${tool.slug}/`}
-                    className="flex min-w-0 flex-1 items-center gap-3"
-                  >
-                    <div
-                      className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
-                      style={{ color: cat?.accentVar ?? "var(--accent)" }}
-                    >
-                      <CategoryIcon categoryId={tool.categoryId} className="size-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                        {tool.name}
-                      </p>
-                      <p className="truncate text-xs text-[var(--text-muted)]">
-                        {cat?.name}
-                      </p>
-                    </div>
-                  </StudioLink>
-                  {index > 0 && (
-                    <button type="button"
-                      className="wb-pin-action rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
-                      title="Move up" aria-label={`Move ${tool.name} up`}
-                      onClick={() => {
-                        const current = readPrefs();
-                        const favorites = [...current.favorites];
-                        const from = favorites.indexOf(tool.slug);
-                        if (from < 1) return;
-                        [favorites[from - 1], favorites[from]] = [favorites[from], favorites[from - 1]];
-                        writePrefs({ ...current, favorites });
-                      }}
-                    >
-                      <ArrowUp className="size-4" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => toggleFavorite(tool.slug)}
-                    aria-label={`Unpin ${tool.name}`}
-                    className="wb-pin-action rounded-lg p-1.5 text-[var(--amber)] hover:bg-[var(--bg-elevated)]"
-                  >
-                    <Star className="size-4 fill-[var(--amber)]" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <PinnedTools />
 
       {/* Recent Local Files (IndexedDB) */}
       <section className="space-y-4">
@@ -184,7 +110,7 @@ export default function RecentPage() {
             Open a file on the homepage or in a tool to see it here.
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {recentFiles.map((file) => (
               <div
                 key={file.id}
@@ -194,7 +120,7 @@ export default function RecentPage() {
                   <p className="truncate font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--text-primary)]">
                     {file.name}
                   </p>
-                  <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  <p className="mt-1 text-xs wrap-anywhere text-[var(--text-muted)]">
                     {formatBytes(file.size)} · {file.type} ·{" "}
                     {new Date(file.openedAt).toLocaleTimeString()}
                   </p>
@@ -232,7 +158,7 @@ export default function RecentPage() {
             <p className="text-sm font-medium text-[var(--text-primary)]">
               Nothing opened yet
             </p>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
+            <p className="mt-1 text-xs wrap-anywhere text-[var(--text-muted)]">
               Visit any tool workbench and it will appear here automatically.
             </p>
             <StudioLink
@@ -244,7 +170,7 @@ export default function RecentPage() {
             </StudioLink>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {recentEntries.map(({ tool, visitedAt }) => {
               const cat = getCategoryById(tool.categoryId);
               return (

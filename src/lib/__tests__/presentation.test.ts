@@ -24,7 +24,7 @@ it("assigns each category a different decorative print without embedded captions
 });
 
 it("includes all print sheets even with just one offline pin", () => {
-  const assets = ["collection", "objects", "triptych", "privacy"]
+  const assets = ["collection", "objects", "triptych", "privacy", "shortcuts"]
     .map((name) => ({ path: "./prints/" + name + ".webp", size: 1 }));
   expect(offlineSelection(assets, ["word-counter"])).toEqual(assets);
 });

@@ -23,6 +23,12 @@ On the homepage, **For you** shows up to six shortcuts, starting with your last 
 
 Use the sidebar on wide screens or **Switch** on smaller screens to change tools. **Focus** hides the surrounding navigation while keeping your edits in place. **Info** shows what the tool can do. On phones, use **Editor** to return to the top and **Controls** to jump to a tool’s settings panel when available. Opening another tool starts a new editor. Save your output first or use a supported file handoff.
 
+## Personalising Weiber
+
+Use **Settings → Appearance** to choose an accent, select compact or comfortable browsing and switch to a minimal homepage. Custom colours adjust for legibility in light and dark themes. Density is shared by the homepage shortcuts, All tools and category pages. Resetting these three preferences leaves your pins, theme, drafts and history intact.
+
+Under **Recent → Pinned tools**, drag a grip or use the up and down buttons. Focus a grip to move it with the arrow keys, Home or End. The homepage's Pinned view shows the first six. With recovery enabled, the homepage shows up to three recent drafts by tool and time. Open one and choose **Restore draft** in its editor.
+
 ## Workspace panels and previews
 
 On desktop, drag the dotted divider to change panel width. With the divider focused, use the arrow keys, Home or End. Double-click the divider, press Enter or use the reset button to restore its width. Hide controls with the panel icon and reopen them without losing edits. Narrow screens stack the panels. The five image editors below open settings in a sheet on phones. The browser remembers each tool’s layout. Export toolbars stay in view on larger screens.

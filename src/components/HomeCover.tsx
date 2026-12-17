@@ -5,6 +5,7 @@ import { useState } from "react";
 import { preload } from "react-dom";
 import { homeShelf } from "@/lib/toolSearch";
 import { readPrefs, writePrefs } from "@/lib/storage";
+import { ContinueDrafts } from "./DraftRecovery";
 import { CategoryPrint } from "./CategoryPrint";
 import { useApp } from "@/components/AppContext";
 import { StudioLink } from "@/components/StudioLink";
@@ -51,7 +52,7 @@ function QuickAccess() {
             return (
               <div className="wb-pick" key={slug}>
                 <StudioLink href={`/tools/${slug}/`} aria-label={`Open ${tool.name}`}>
-                  <CategoryPrint id={tool.categoryId} />
+                  <CategoryPrint id={tool.categoryId} slug={slug} />
                   <span className="wb-caption">
                     <small>{label}</small>
                     <strong>{tool.name}</strong>
@@ -82,7 +83,8 @@ function QuickAccess() {
         <StudioLink href="/tools/" className="wb-textlink">
           View all {TOOLS.length} tools <ArrowRight size={18} />
         </StudioLink>
-        <StudioLink href="/recent/" className="wb-textlink">Manage shortcuts <ArrowUpRight size={17} /></StudioLink>
+        <StudioLink href="/recent/#pinned" className="wb-textlink">Manage pins <ArrowUpRight size={17} /></StudioLink>
+        <StudioLink href="/settings/#personalise" className="wb-textlink">Personalise <ArrowUpRight size={17} /></StudioLink>
       </div>
     </section>
   );
@@ -137,12 +139,14 @@ export function HomeCover() {
                   backgroundImage: `url("${heroPrint}")`,
                   backgroundPosition: position,
                 }} />
+                <span className="wb-art-link">{getCategoryById(id)?.name}<ArrowUpRight size={16} /></span>
               </StudioLink>
             ))}
           </nav>
         </div>
       </section>
 
+      <ContinueDrafts />
       <QuickAccess />
       <Categories />
 
