@@ -38,10 +38,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#101014" },
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-  ],
 };
 
 const THEME_INIT_SCRIPT = `
@@ -61,6 +57,8 @@ const THEME_INIT_SCRIPT = `
       }
     }
     document.documentElement.dataset.theme = theme;
+    var chrome = document.querySelector('meta[name="theme-color"]');
+    if (chrome) chrome.content = theme === 'dark' ? '#0b0d10' : '#ffffff';
   } catch (e) {
     document.documentElement.dataset.theme = 'light';
   }
@@ -80,6 +78,7 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <head>
+        <meta name="theme-color" content="#ffffff" suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="antialiased">

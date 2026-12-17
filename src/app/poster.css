@@ -487,7 +487,7 @@ html:has([data-focus="true"]) { scroll-padding-top: 0; }
     & :is(.wb-art, .wb-category-list svg, .wb-caption svg, .wb-group h2 svg,
         .wb-tool-grid a > svg:last-of-type, .wb-textlink svg, .wb-button svg, .wb-explore button svg,
         .wb-tool-grid summary svg, .wb-bottom svg, .wb-pin svg, .wb-icon svg) {
-      transition: transform .22s var(--settle);
+      transition: transform .22s var(--settle), filter .2s ease;
     }
     & :is(.wb-links > a, .wb-explore > button, .wb-bottom a)::after { transition: opacity .16s; }
     & :is(.wb-filters button, .wb-button, .wb-pin, .wb-icon):active:not(:disabled) { scale: .97; }
@@ -514,3 +514,32 @@ html[data-reduce-motion] .wb-site * { animation: none !important; transition: no
 @media (prefers-reduced-motion: reduce) {
   .wb-site * { animation: none !important; transition: none !important; }
 }
+
+/* Treat only the decorative prints. File previews keep their original colours. */
+html[data-theme=dark]:not([data-minimal-home]) .wb-hero {
+  background: radial-gradient(ellipse 46% 78% at 78% 52%, #172747 0%, transparent 91%), var(--bg-canvas);
+  border-bottom: 1px solid var(--border-subtle);
+}
+html[data-theme=dark] .wb-lead p { color: var(--text-secondary); }
+html[data-theme=dark] .wb-art {
+  filter: brightness(.88) saturate(.92);
+}
+html[data-theme=dark] .wb-wall .wb-art {
+  filter: brightness(.94) saturate(.93);
+  box-shadow: 0 12px 28px -16px #000b;
+}
+html[data-theme=dark] .wb-wall [data-cover=media] .wb-art { filter: brightness(.86) saturate(.93); }
+html[data-theme=dark] .wb-site a:focus-visible .wb-art { filter: none; }
+@media (hover: hover) and (pointer: fine) {
+  html[data-theme=dark] .wb-site a:hover .wb-art { filter: none; }
+}
+html[data-theme=dark] :is(.wb-header, .wb-bottom) { box-shadow: 0 0 0 1px var(--border-subtle); }
+html[data-theme=dark] .wb-site:has([data-focus]) .wb-header { border-bottom: none; }
+html[data-theme=dark] .wb-bottom { border-top: none; }
+html[data-theme=dark] .wb-search kbd { color: var(--text-secondary); background-color: var(--bg-field); }
+html[data-theme=dark] .wb-site :where(input, textarea, select) { accent-color: var(--accent); }
+html[data-theme=dark] .wb-site :where(select option) { color: var(--text-primary); background: var(--bg-elevated); }
+html[data-theme=dark] .wb-site dialog { box-shadow: var(--shadow-float); }
+html[data-theme=dark] .wb-site dialog::backdrop { background-color: rgb(2 4 9 / .68); }
+html[data-theme=dark] .wb-site .wb-edit-controls :is(button, input, select) { background: var(--bg-elevated); }
+html[data-theme=dark] .wb-privacy :is(.wb-label, .wb-textlink) { color: var(--accent); }

@@ -17,7 +17,7 @@ export function accentPalette(value: unknown, dark: boolean) {
   const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const mix = (amount: number) => rgb.map((v) => Math.round(v + ((dark ? 255 : 0) - v) * amount));
   let color = rgb;
-  for (let i = 1; i <= 100 && (dark ? luminance(color) < .37 : luminance(color) > .145); i++) {
+  for (let i = 1; i <= 100 && (dark ? luminance(color) < .43 : luminance(color) > .145); i++) {
     color = mix(i / 100);
   }
   return "rgb(" + color.join(" ") + ")";

@@ -37,3 +37,14 @@
     outline: 2px solid var(--accent); outline-offset: -2px;
   }
 }
+
+@media (min-width: 64rem) {
+  :global(html[data-theme=dark]) .divider,
+  :global(html[data-theme=dark]) .divider button[aria-expanded] {
+    background-color: var(--bg-toolbar);
+  }
+  :global(html[data-theme=dark]) .divider button:enabled:hover {
+    color: var(--accent);
+    background-color: var(--bg-muted);
+  }
+}

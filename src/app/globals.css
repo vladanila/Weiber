@@ -13,7 +13,8 @@ html[data-theme="light"] {
   --text-primary: #1c1c1e;
   --text-secondary: #4a4a52;
   --text-muted: #68686f;
-  --accent: #103cff;
+  --default-blue: #103cff;
+  --accent: var(--default-blue);
   --accent-hover: #082ac6;
   --accent-soft: rgba(16, 60, 255, 0.075);
   --accent-contrast: #ffffff;
@@ -22,7 +23,8 @@ html[data-theme="light"] {
   --local-dot: #22c55e;
   --amber: #d97706;
   --amber-soft: rgba(217, 119, 6, 0.12);
-  --rose: #e11d48;
+  --rose: #cc1640;
+  --rose-contrast: #ffffff;
   --indigo: #4f46e5;
   --sky: #0284c7;
   --emerald: #059669;
@@ -33,32 +35,47 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg-canvas: #101014;
-  --bg-surface: #17171b;
-  --bg-elevated: #202025;
-  --bg-muted: #2b2b32;
-  --bg-glass: rgba(16, 16, 20, 0.88);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #f3f5f9;
-  --text-secondary: #c5ccd8;
-  --text-muted: #8a94a6;
-  --accent: #88a4ff;
-  --accent-hover: #adc0ff;
-  --accent-soft: rgba(136, 164, 255, 0.14);
-  --accent-contrast: #0a1230;
-  --ink-pill-bg: #f3f5f9;
-  --ink-pill-fg: #101014;
-  --local-dot: #34d399;
-  --amber: #f59e0b;
-  --amber-soft: rgba(245, 158, 11, 0.14);
-  --rose: #fb7185;
-  --indigo: #818cf8;
-  --sky: #38bdf8;
-  --emerald: #34d399;
-  --grid-dot: rgba(255, 255, 255, 0.05);
-  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
-  --shadow-float: 0 24px 64px -16px rgba(0, 0, 0, 0.72);
+  --bg-canvas: #0b0d10;
+  --bg-surface: #15181e;
+  --bg-elevated: #20252d;
+  --bg-muted: #2a3039;
+  --bg-glass: rgba(11, 13, 16, 0.91);
+  --bg-toolbar: #1c2129;
+  --bg-field: #101318;
+  --border-field: #717e91;
+  --border-subtle: rgba(214, 226, 246, 0.13);
+  --border-strong: rgba(214, 226, 246, 0.24);
+  --text-primary: #f3f5f8;
+  --text-secondary: #cbd2dd;
+  --text-muted: #a5afbf;
+  --default-blue: #9ebdff;
+  --accent: var(--default-blue);
+  --accent-hover: #bfd3ff;
+  --accent-soft: rgba(158, 189, 255, 0.13);
+  --accent-contrast: #0a1530;
+  --ink-pill-bg: var(--accent);
+  --ink-pill-fg: var(--accent-contrast);
+  --local-dot: #58d8b0;
+  --amber: #ffc06b;
+  --amber-soft: rgba(255, 192, 107, 0.13);
+  --rose: #ff98aa;
+  --rose-contrast: #300b16;
+  --indigo: #adb5ff;
+  --sky: #76ceff;
+  --emerald: #58d8b0;
+  --grid-dot: rgba(214, 226, 246, 0.06);
+  --shadow-card: 0 2px 5px #0003, 0 16px 36px -24px #000a;
+  --shadow-float: 0 22px 72px -16px #000c, 0 0 0 1px var(--border-subtle);
+}
+
+html[data-theme="dark"] ::selection {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+html[data-theme="dark"] :where(input, textarea)::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 /* Per-category pastel system (Editorial Light + Obsidian Dark) */

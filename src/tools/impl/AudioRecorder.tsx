@@ -253,7 +253,7 @@ export default function AudioRecorder({ notify }: ToolComponentProps) {
               <button
                 type="button"
                 onClick={stopRecording}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--rose)] px-5 py-2.5 text-sm font-semibold text-white"
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--rose)] px-5 py-2.5 text-sm font-semibold text-[var(--rose-contrast)]"
               >
                 <Square className="size-4" />
                 <span>Stop</span>

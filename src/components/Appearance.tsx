@@ -1,17 +1,18 @@
 "use client";
 
 import { Check, LayoutGrid, List, Palette } from "lucide-react";
+import { accentPalette } from "@/lib/personalisation";
 import { useApp } from "./AppContext";
 import { readPrefs, writePrefs, type WeiberPrefs } from "@/lib/storage";
 
 function useAppearance() {
-  const { prefs, notify } = useApp();
+  const { prefs, notify, resolvedTheme } = useApp();
   function save(changes: Partial<Pick<WeiberPrefs, "compact" | "minimalHome" | "accent">>) {
     if (!writePrefs({ ...readPrefs(), ...changes })) {
       notify("Could not save this preference in your browser", "warn");
     }
   }
-  return { prefs, save };
+  return { prefs, save, resolvedTheme };
 }
 
 export function DensitySwitch() {
@@ -34,7 +35,7 @@ const swatches = [
 ] as const;
 
 export function Appearance() {
-  const { prefs, save } = useAppearance();
+  const { prefs, save, resolvedTheme } = useAppearance();
   const color = prefs.accent ?? swatches[0][1];
   return (
     <div className="wb-appearance" id="personalise">
@@ -44,7 +45,10 @@ export function Appearance() {
           {swatches.map(([name, hex]) => (
             <button key={hex} type="button" aria-label={name} title={name} aria-pressed={color === hex}
               onClick={() => save({ accent: name === "Blue" ? undefined : hex })}>
-              <span style={{ backgroundColor: hex }}>{color === hex && <Check size={16} />}</span>
+              <span style={{ backgroundColor: name === "Blue"
+                ? "var(--default-blue)" : accentPalette(hex, resolvedTheme === "dark") ?? hex }}>
+                {color === hex && <Check size={16} />}
+              </span>
             </button>
           ))}
           <label title="Custom colour" data-selected={!swatches.some(([, hex]) => hex === color)}>

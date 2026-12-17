@@ -1,6 +1,6 @@
 "use client";
 
-import { Monitor, Moon, Sun, Trash2 } from "lucide-react";
+import { Check, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/components/AppContext";
 import { Appearance } from "@/components/Appearance";
@@ -103,7 +103,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Theme">
-          {THEME_OPTIONS.map((opt) => {
+          {THEME_OPTIONS.map((opt, index) => {
             const Icon = opt.icon;
             const selected = prefs.theme === opt.id;
             return (
@@ -112,8 +112,23 @@ export default function SettingsPage() {
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                tabIndex={selected ? 0 : -1}
                 onClick={() => setTheme(opt.id)}
-                className={`flex flex-col items-start rounded-2xl border p-4 text-left transition ${
+                onKeyDown={(event) => {
+                  const count = THEME_OPTIONS.length;
+                  const keys: Record<string, number> = {
+                    ArrowLeft: (index + count - 1) % count, ArrowUp: (index + count - 1) % count,
+                    ArrowRight: (index + 1) % count, ArrowDown: (index + 1) % count,
+                    Home: 0, End: count - 1,
+                  };
+                  const next = keys[event.key];
+                  if (typeof next !== "number") return;
+                  event.preventDefault();
+                  const choices = event.currentTarget.parentElement?.querySelectorAll("button");
+                  choices?.[next]?.focus();
+                  setTheme(THEME_OPTIONS[next].id);
+                }}
+                className={`wb-theme-choice flex flex-col items-start rounded-2xl border p-4 text-left transition ${
                   selected
                     ? "border-[var(--accent)] bg-[var(--accent-soft)]"
                     : "border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)]"
@@ -132,6 +147,7 @@ export default function SettingsPage() {
                 <span className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
                   {opt.desc}
                 </span>
+                {selected && <span aria-hidden="true" className="wb-theme-check"><Check size={14} strokeWidth={3} /></span>}
               </button>
             );
           })}

@@ -102,3 +102,35 @@
   }
   .surface :is(button, select, input, textarea, [tabindex]) { scroll-margin-top: 104px; }
 }
+
+/* Recess editing fields and raise the settings pane and action bar. */
+:global(html[data-theme=dark]) .surface > :global(.studio-card) {
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  border-color: var(--border-strong);
+}
+:global(html[data-theme=dark]) .surface > :global(.studio-card) > [data-workspace-bar] {
+  background-color: var(--bg-toolbar);
+  border-bottom-color: var(--border-strong);
+}
+:global(html[data-theme=dark]) .surface :where(aside) {
+  background-color: var(--bg-elevated);
+}
+:global(html[data-theme=dark]) .surface :where(
+  textarea, input:not([type]), input[type=text], input[type=number], input[type=search], input[type=url],
+  input[type=password], input[type=date], select
+):where([class~="border"]):not([aria-invalid=true], [class*="--rose"]) {
+  background-color: var(--bg-field);
+  border-color: var(--border-field);
+}
+:global(html[data-theme=dark]) .surface :is(input, select, textarea):where([class~="border"]):focus {
+  border-color: var(--accent);
+}
+:global(html[data-theme=dark]) .surface :where([class~="border-dashed"][class*="border-[var(--border-"]) {
+  border-color: var(--border-field);
+}
+:global(html[data-theme=dark]) .surface [role=tablist] { background: var(--bg-field); }
+:global(html[data-theme=dark]) .surface :global(.studio-card) :is(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

@@ -27,6 +27,8 @@ Use the sidebar on wide screens or **Switch** on smaller screens to change tools
 
 Use **Settings → Appearance** to choose an accent, select compact or comfortable browsing and switch to a minimal homepage. Custom colours adjust for legibility in light and dark themes. Density is shared by the homepage shortcuts, All tools and category pages. Resetting these three preferences leaves your pins, theme, drafts and history intact.
 
+Choose **Light**, **Dark** or **System Sync** in Appearance. Use the arrow keys to cycle between options. The header button switches directly between light and dark. Dark mode softens decorative prints while keeping editing previews and exported files unchanged. When saving is blocked, your theme applies until you reload the tab.
+
 Under **Recent → Pinned tools**, drag a grip or use the up and down buttons. Focus a grip to move it with the arrow keys, Home or End. The homepage's Pinned view shows the first six. With recovery enabled, the homepage shows up to three recent drafts by tool and time. Open one and choose **Restore draft** in its editor.
 
 ## Workspace panels and previews

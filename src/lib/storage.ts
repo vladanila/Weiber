@@ -140,9 +140,9 @@ export function getServerPrefsSnapshot(): WeiberPrefs {
 export function resolveTheme(pref: ThemePreference): "dark" | "light" {
   if (pref === "light" || pref === "dark") return pref;
   if (typeof window !== "undefined" && window.matchMedia) {
-    return window.matchMedia("(prefers-color-scheme: light)").matches
-      ? "light"
-      : "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
   }
   return "light";
 }

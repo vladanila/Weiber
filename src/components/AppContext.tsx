@@ -19,6 +19,7 @@ import {
   STORAGE_KEY,
   getServerPrefsSnapshot,
   readPrefs,
+  resolveTheme,
   subscribePrefs,
   writePrefs,
   type ThemePreference,
@@ -59,57 +60,47 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 function subscribeSystemTheme(callback: () => void): () => void {
   if (typeof window === "undefined" || !window.matchMedia) return () => {};
-  const mql = window.matchMedia("(prefers-color-scheme: light)");
+  const mql = window.matchMedia("(prefers-color-scheme: dark)");
   mql.addEventListener("change", callback);
   return () => mql.removeEventListener("change", callback);
 }
 
-function getSystemLightSnapshot(): boolean {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  return window.matchMedia("(prefers-color-scheme: light)").matches;
+function getSystemTheme() {
+  return resolveTheme("system");
 }
 
-function getSystemLightServer(): boolean {
-  return false;
+function getServerTheme() {
+  return "light" as const;
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const prefs = useSyncExternalStore(
-    subscribePrefs,
-    readPrefs,
-    getServerPrefsSnapshot
-  );
-  const systemPrefersLight = useSyncExternalStore(
-    subscribeSystemTheme,
-    getSystemLightSnapshot,
-    getSystemLightServer
-  );
+  const savedPrefs = useSyncExternalStore(subscribePrefs, readPrefs, getServerPrefsSnapshot);
+  const [sessionTheme, setSessionTheme] = useState<ThemePreference>();
+  const prefs = useMemo(() => sessionTheme ? { ...savedPrefs, theme: sessionTheme } : savedPrefs,
+    [savedPrefs, sessionTheme]);
+  const systemTheme = useSyncExternalStore(subscribeSystemTheme, getSystemTheme, getServerTheme);
   const [searchOpen, setSearchOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [stagedInput, setStagedInput] = useState<StagedInputPayload | null>(null);
   const toastTimersRef = useRef<Map<string, number>>(new Map());
 
-  const resolvedTheme: "dark" | "light" =
-    prefs.theme === "system"
-      ? systemPrefersLight
-        ? "light"
-        : "dark"
-      : prefs.theme;
+  const resolvedTheme = prefs.theme === "system" ? systemTheme : prefs.theme;
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = resolvedTheme;
-  }, [resolvedTheme]);
-
-  useLayoutEffect(() => {
+    // During hydration the server snapshot is light. Keep the saved theme until React catches up.
     const current = readPrefs();
+    const theme = resolveTheme(sessionTheme ?? current.theme);
     const root = document.documentElement;
+    root.dataset.theme = theme;
+    const chrome = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (chrome) chrome.content = theme === "dark" ? "#0b0d10" : "#ffffff";
     root.toggleAttribute("data-compact", !!current.compact);
     root.toggleAttribute("data-minimal-home", !!current.minimalHome);
-    const accent = accentPalette(current.accent, resolvedTheme === "dark");
+    const accent = accentPalette(current.accent, theme === "dark");
     if (accent) root.style.setProperty("--custom-accent", accent);
     else root.style.removeProperty("--custom-accent");
     root.toggleAttribute("data-custom-accent", !!accent);
-  }, [prefs.accent, prefs.compact, prefs.minimalHome, resolvedTheme]);
+  }, [prefs.accent, prefs.compact, prefs.minimalHome, resolvedTheme, sessionTheme]);
 
   useEffect(() => {
     // Keep the pre-paint preference until the client snapshot is ready.
@@ -182,7 +173,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback(
     (theme: ThemePreference) => {
-      writePrefs({ ...readPrefs(), theme });
+      if (!writePrefs({ ...readPrefs(), theme })) {
+        setSessionTheme(theme);
+        notify("Theme changed for this tab. Browser storage is unavailable.", "warn");
+        return;
+      }
+      setSessionTheme(undefined);
       notify(
         theme === "system"
           ? "Theme synced to OS preference"
@@ -194,17 +190,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const toggleTheme = useCallback(() => {
-    const current = readPrefs();
-    const currentlyLight =
-      current.theme === "light" ||
-      (current.theme === "system" && getSystemLightSnapshot());
-    const nextTheme = currentlyLight ? "dark" : "light";
-    writePrefs({ ...current, theme: nextTheme });
-    notify(
-      `Switched to ${nextTheme === "light" ? "Light" : "Dark"}`,
-      "info"
-    );
-  }, [notify]);
+    setTheme(resolvedTheme === "light" ? "dark" : "light");
+  }, [resolvedTheme, setTheme]);
 
   const toggleFavorite = useCallback(
     (slug: string) => {
@@ -298,6 +285,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Ignore locked storage
       }
     }
+    setSessionTheme(undefined);
     writePrefs(DEFAULT_PREFS);
     if (!clearDrafts()) notify("Could not clear local drafts", "warn");
     void clearVaultFiles();
