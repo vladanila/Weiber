@@ -7,7 +7,6 @@ import { ToolChainBar } from "@/components/ToolChainBar";
 import { BatchZipControl } from "@/components/BatchZipControl";
 
 import {
-  Download,
   FileUp,
   Lock,
   Sparkles,
@@ -15,9 +14,9 @@ import {
   Unlock,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ImageActions, ImageControls } from "@/components/ImageActions";
 import { ImageComparison } from "@/components/ImageComparison";
 import { formatBytes } from "@/data/catalog";
-import { downloadBlob } from "@/lib/browser";
 import {
   IMAGE_FORMAT_OPTIONS,
   decodeImageAsset,
@@ -211,21 +210,7 @@ export default function ImageResize({
           )}
         </div>
 
-        <button
-          type="button"
-          disabled={!result || !sourceFile}
-          onClick={() => {
-            if (!result || !sourceFile) return;
-            const ext = IMAGE_FORMAT_OPTIONS.find((f) => f.mime === result.actualMime)?.ext ?? "png";
-            const stem = sourceFile.name.replace(/\.[^.]+$/, "") || "resized";
-            downloadBlob(result.blob, `${stem}-${result.width}x${result.height}.${ext}`);
-            notify("Downloaded resized image", "success");
-          }}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-45"
-        >
-          <Download className="size-3.5" />
-          <span>Download Resized</span>
-        </button>
+        <ImageActions source={sourceFile} result={result} suffix={result ? `-${result.width}x${result.height}` : ""} label="Download Resized" />
       </div>
 
       {controls}
@@ -284,7 +269,8 @@ export default function ImageResize({
         </div>
 
         {/* Dimensions Controls */}
-        <aside className="space-y-5 bg-[var(--bg-elevated)]/40 p-5 text-xs">
+        <ImageControls source={sourceFile} result={result} error={output?.request === request && !result ? "Unable to resize this image." : null}
+          className="space-y-5 bg-[var(--bg-elevated)]/40 p-5 text-xs">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
               <label htmlFor="resize-w" className="block font-semibold text-[var(--text-primary)]">
@@ -399,7 +385,7 @@ export default function ImageResize({
               />
             </div>
           )}
-        </aside>
+        </ImageControls>
       </WorkspaceSplit>
       {result && sourceFile && <ToolChainBar currentSlug="image-resize" file={() => {
         const ext = IMAGE_FORMAT_OPTIONS.find((f) => f.mime === result.actualMime)?.ext ?? "png";

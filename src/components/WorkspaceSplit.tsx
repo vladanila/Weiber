@@ -7,6 +7,7 @@ import { readPrefs, writePrefs } from "@/lib/storage";
 import { dragWidth, keyWidth, panelBounds, panelWidth, type PanelLayout } from "@/lib/workspace";
 import styles from "./WorkspaceSplit.module.css";
 
+export const ImageDock = createContext<HTMLDivElement | null>(null);
 export const WorkspaceScope = createContext("");
 
 export function usePanelLayout() {

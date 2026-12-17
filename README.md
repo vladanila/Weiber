@@ -25,9 +25,11 @@ Use the sidebar on wide screens or **Switch** on smaller screens to change tools
 
 ## Workspace panels and previews
 
-On desktop, drag the dotted divider to change panel width. With the divider focused, use the arrow keys, Home or End. Double-click the divider, press Enter or use the reset button to restore its width. Hide controls with the panel icon and reopen them without losing edits. Narrow screens stack the panels and always show the controls. The browser remembers each tool’s layout. Export toolbars stay in view on larger screens.
+On desktop, drag the dotted divider to change panel width. With the divider focused, use the arrow keys, Home or End. Double-click the divider, press Enter or use the reset button to restore its width. Hide controls with the panel icon and reopen them without losing edits. Narrow screens stack the panels. The five image editors below open settings in a sheet on phones. The browser remembers each tool’s layout. Export toolbars stay in view on larger screens.
 
 In Photo Studio, Crop & Rotate, Image Compressor, Resize Image and Image Converter, use **Slider** to compare the original on the left with the output on the right. Drag across the preview or use the arrow keys. Double-click to center the divider. Choose **Side by side** to compare different crops or **Output** to see only the result. The size change uses the encoded file’s actual bytes. The quality value is the encoder setting. Weiber saves the comparison mode locally without storing images in layout preferences.
+
+On phones, tap **Controls** to adjust the image with a live preview. Changes apply immediately. Tap **Done** to close the sheet, **Editor** to jump to the comparison, or **Export** to name the output. On desktop, use the arrow beside the download button for export options. The extension follows the actual encoded format. The file stays local until you choose to download it or use **Share** on a browser that supports sharing that file. The export name is used for this action only.
 
 ## Artwork and motion
 

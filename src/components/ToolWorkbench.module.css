@@ -62,6 +62,9 @@
   .header { flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
 }
 @media (max-width: 767px) {
+  .surface [data-image-preview] { scroll-margin-top: 12px; }
+  .surface :global(.studio-card) [data-workspace-bar] { gap: 8px; }
+  .surface :global(.studio-card) [data-workspace-bar] button { min-height: 44px; }
   .actions .switch, .actions button:last-child { display: none; }
   .actions { justify-content: flex-start; flex-wrap: wrap; gap: 6px; max-width: 100%; }
   .actions button { min-height: 44px; padding-inline: 11px; gap: 6px; }

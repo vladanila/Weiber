@@ -6,7 +6,6 @@ import { BatchZipControl } from "@/components/BatchZipControl";
 
 import {
   AlertCircle,
-  Download,
   FileUp,
   Sparkles,
   Trash2,
@@ -15,8 +14,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatBytes } from "@/data/catalog";
 import { between, formats, useToolSettings } from "@/components/ToolSettings";
 import { ToolChainBar } from "@/components/ToolChainBar";
+import { ImageActions, ImageControls } from "@/components/ImageActions";
 import { ImageComparison } from "@/components/ImageComparison";
-import { downloadBlob } from "@/lib/browser";
 import {
   IMAGE_FORMAT_OPTIONS,
   compressImageFile,
@@ -107,17 +106,6 @@ export default function ImageCompressor({
     }
   };
 
-  const handleDownload = () => {
-    if (!encoded || !sourceFile) return;
-    const ext =
-      IMAGE_FORMAT_OPTIONS.find((f) => f.mime === encoded.actualMime)?.ext ??
-      IMAGE_FORMAT_OPTIONS.find((f) => f.mime === format)?.ext ??
-      "webp";
-    const baseName = sourceFile.name.replace(/\.[^.]+$/, "");
-    downloadBlob(encoded.blob, `${baseName}-compressed.${ext}`);
-    notify(`Exported ${baseName}-compressed.${ext}`, "success");
-  };
-
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
       <input
@@ -171,15 +159,7 @@ export default function ImageCompressor({
           )}
         </div>
 
-        <button
-          type="button"
-          disabled={!encoded}
-          onClick={handleDownload}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
-        >
-          <Download className="size-3.5" />
-          <span>Download Compressed</span>
-        </button>
+        <ImageActions source={sourceFile} result={encoded} suffix="-compressed" label="Download Compressed" />
       </div>
 
       {controls}
@@ -243,7 +223,8 @@ export default function ImageCompressor({
         </div>
 
         {/* Right: Format, Quality, Resize & Savings */}
-        <aside className="space-y-6 bg-[var(--bg-elevated)]/40 p-5">
+        <ImageControls source={sourceFile} result={encoded} error={error}
+          className="space-y-6 bg-[var(--bg-elevated)]/40 p-5">
           {encoded && encoded.actualMime !== format && (
             <p className="text-xs text-[var(--text-secondary)]" role="status">
               This browser used {encoded.actualMime} for the output.
@@ -309,7 +290,7 @@ export default function ImageCompressor({
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
             />
           </label>
-        </aside>
+        </ImageControls>
       </WorkspaceSplit>
       {encoded && sourceFile && <ToolChainBar currentSlug="image-compress" file={() => {
         const ext = IMAGE_FORMAT_OPTIONS.find((opt) => opt.mime === encoded.actualMime)?.ext ?? "webp";

@@ -57,7 +57,7 @@ export function UniversalSpotlightDrop() {
 
   useEffect(() => {
     const onGlobalPaste = (e: ClipboardEvent) => {
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], dialog[open]:not(.wb-open)')) return;
       const active = document.activeElement;
       if (
         active &&
@@ -148,7 +148,7 @@ export function UniversalSpotlightDrop() {
     function fileDrag(event: DragEvent) {
       if (!event.dataTransfer?.types.includes("Files")) return;
       event.preventDefault();
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], dialog[open]:not(.wb-open)')) return;
       if (!dialog.current?.open) dialog.current?.showModal();
       setDragging(true);
     }
@@ -160,7 +160,7 @@ export function UniversalSpotlightDrop() {
       stopDrag();
       if (!event.dataTransfer?.files.length) return;
       event.preventDefault();
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], dialog[open]:not(.wb-open)')) return;
       handleFiles(event.dataTransfer.files);
     }
     window.addEventListener("dragover", fileDrag);

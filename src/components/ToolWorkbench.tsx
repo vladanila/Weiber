@@ -13,7 +13,7 @@ import { copyToClipboard } from "@/lib/browser";
 import { readPrefs, writePrefs } from "@/lib/storage";
 import { shortcuts } from "@/lib/toolSearch";
 import { TOOL_REGISTRY } from "@/tools/registry";
-import { WorkspaceScope } from "./WorkspaceSplit";
+import { ImageDock, WorkspaceScope } from "./WorkspaceSplit";
 import styles from "./ToolWorkbench.module.css";
 
 interface ToolWorkbenchProps {
@@ -100,6 +100,7 @@ export function ToolWorkbench({
   const [focusMode, setFocusMode] = useState(false);
   const [details, setDetails] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
+  const [imageDock, setImageDock] = useState<HTMLDivElement | null>(null);
   const surface = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -126,7 +127,15 @@ export function ToolWorkbench({
   const rail = <Switcher tool={tool} category={category} relatedTools={relatedTools} />;
 
   function jump(settings = false) {
-    const target = settings ? surface.current?.querySelector("aside") : surface.current;
+    const root = surface.current;
+    const opener = root?.querySelector<HTMLButtonElement>("[data-open-controls]");
+    if (settings && opener) {
+      opener.click();
+      return;
+    }
+    const target = settings
+      ? root?.querySelector("aside")
+      : root?.querySelector<HTMLElement>("[data-image-preview]") ?? root;
     if (!target) return;
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
@@ -212,14 +221,16 @@ export function ToolWorkbench({
                 }
               >
                 <WorkspaceScope.Provider value={tool.slug}>
-                  <RegisteredTool
-                    tool={tool}
-                    category={category}
-                    stagedInput={incoming}
-                    onClearStagedInput={clearIncoming}
-                    onRecordFile={recordRecentFile}
-                    notify={notify}
-                  />
+                  <ImageDock.Provider value={imageDock}>
+                    <RegisteredTool
+                      tool={tool}
+                      category={category}
+                      stagedInput={incoming}
+                      onClearStagedInput={clearIncoming}
+                      onRecordFile={recordRecentFile}
+                      notify={notify}
+                    />
+                  </ImageDock.Provider>
                 </WorkspaceScope.Provider>
               </Suspense>
             ) : (
@@ -252,6 +263,7 @@ export function ToolWorkbench({
         <button aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><LayoutGrid />Switch</button>
         <button aria-haspopup="dialog" onClick={() => setSearchOpen(true)}><Search />Search</button>
         {focusButton}
+        <div ref={setImageDock} style={{ display: "contents" }} />
       </nav>
     </div>
   );

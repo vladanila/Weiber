@@ -5,7 +5,6 @@ import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 import { BatchZipControl } from "@/components/BatchZipControl";
 
 import {
-  Download,
   FileUp,
   FlipHorizontal2,
   FlipVertical2,
@@ -20,8 +19,8 @@ import { HistoryButtons, PresetControls, useEditHistory } from "@/components/Edi
 import { DraftBar } from "@/components/DraftRecovery";
 import { between, parseSettings } from "@/components/ToolSettings";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ImageActions, ImageControls } from "@/components/ImageActions";
 import { ImageComparison } from "@/components/ImageComparison";
-import { downloadBlob } from "@/lib/browser";
 import {
   DEFAULT_PHOTO_EDITS,
   PHOTO_FILTER_PRESETS,
@@ -141,18 +140,6 @@ export default function PhotoStudio({
     saturate: between(0, 200), sepia: between(0, 100), blur: between(0, 8), captionText: (text) => text.length <= 2000,
   }, raw);
 
-  const handleDownload = () => {
-    if (!rendered || !sourceFile) return;
-    const ext =
-      EXPORT_FORMATS.find((f) => f.mime === rendered.actualMime)?.ext ??
-      EXPORT_FORMATS.find((f) => f.mime === edits.format)?.ext ??
-      "png";
-    const stem = sourceFile.name.replace(/\.[^.]+$/, "") || "photo";
-    const filename = `${stem}-edited.${ext}`;
-    downloadBlob(rendered.blob, filename);
-    notify(`Exported ${filename}`, "success");
-  };
-
   return (
     <div className="studio-card overflow-hidden rounded-3xl">
       <input
@@ -215,15 +202,7 @@ export default function PhotoStudio({
           )}
         </div>
 
-        <button
-          type="button"
-          disabled={!rendered}
-          onClick={handleDownload}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
-        >
-          <Download className="size-3.5" />
-          <span>Export Photo</span>
-        </button>
+        <ImageActions source={sourceFile} result={rendered} suffix="-edited" label="Export Photo" />
       </div>
 
       <DraftBar scope={tool.slug} settingsOnly value={{ ...edits }} parse={parseEdits} apply={setEdits} />
@@ -283,7 +262,8 @@ export default function PhotoStudio({
         </div>
 
         {/* Right Controls */}
-        <aside className="space-y-5 bg-[var(--bg-elevated)]/40 p-5">
+        <ImageControls source={sourceFile} result={rendered} error={error}
+          className="space-y-5 bg-[var(--bg-elevated)]/40 p-5">
           {/* Transform + Aspect Crop */}
           <div>
             <p className="font-[family-name:var(--font-mono)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -509,7 +489,7 @@ export default function PhotoStudio({
               </label>
             )}
           </div>
-        </aside>
+        </ImageControls>
       </WorkspaceSplit>
       {rendered && sourceFile && <ToolChainBar currentSlug="photo-editor" file={() => {
         const ext = EXPORT_FORMATS.find((f) => f.mime === rendered.actualMime)?.ext ?? "png";

@@ -7,12 +7,12 @@ import {
   AlertCircle,
   Archive,
   CheckCircle2,
-  Download,
   FileUp,
   Sparkles,
   Trash2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ImageActions, ImageControls } from "@/components/ImageActions";
 import { ImageComparison } from "@/components/ImageComparison";
 import { formatBytes } from "@/data/catalog";
 import { ToolChainBar } from "@/components/ToolChainBar";
@@ -323,15 +323,7 @@ export default function FormatConverter({
             </button>
           )}
 
-          <button
-            type="button"
-            disabled={!activeEntry?.result}
-            onClick={() => activeEntry && handleDownloadSingle(activeEntry)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
-          >
-            <Download className="size-3.5" />
-            <span>Download Selected</span>
-          </button>
+          <ImageActions source={previewItem?.file ?? null} result={activeEntry?.result ?? null} label="Download Selected" />
         </div>
       </div>
 
@@ -462,7 +454,8 @@ export default function FormatConverter({
         </div>
 
         {/* Right Controls */}
-        <aside className="space-y-6 bg-[var(--bg-elevated)]/40 p-5">
+        <ImageControls source={previewItem?.file ?? null} result={activeEntry?.result ?? null} error={activeEntry?.error}
+          className="space-y-6 bg-[var(--bg-elevated)]/40 p-5">
           <div>
             <p className="font-[family-name:var(--font-mono)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Output Codec
@@ -577,7 +570,7 @@ export default function FormatConverter({
               ? "Transcoding in browser Canvas…"
               : "SVG and raster inputs decode and convert locally. Multi-file batches pack directly into ZIP."}
           </div>
-        </aside>
+        </ImageControls>
       </WorkspaceSplit>
       {activeEntry?.result && (
         <ToolChainBar currentSlug="image-convert" file={() => {

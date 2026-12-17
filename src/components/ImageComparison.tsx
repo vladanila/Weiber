@@ -15,7 +15,7 @@ const modes = [
 ] as const;
 
 // Allocate only for mounted images, including in React strict mode.
-function Preview({ blob, label }: { blob: Blob; label: string }) {
+export function Preview({ blob, label }: { blob: Blob; label: string }) {
   const ref = useRef<HTMLImageElement>(null);
   useLayoutEffect(() => {
     const image = ref.current!;
@@ -46,7 +46,7 @@ export function ImageComparison({ source, result, quality, error, sticky }: Prop
   const format = result?.actualMime.split("/").pop()?.toUpperCase();
   const sameAspect = result && Math.abs(result.originalWidth / result.originalHeight - result.width / result.height) < .005;
   return (
-    <section className={styles.comparison} data-sticky={sticky || undefined} aria-label="Image comparison">
+    <section data-image-preview className={styles.comparison} data-sticky={sticky || undefined} aria-label="Image comparison">
       <div className={styles.heading}>
         <strong title={source.name}>{source.name}</strong>
         <div role="group" aria-label="Preview mode" className={styles.modes}>
