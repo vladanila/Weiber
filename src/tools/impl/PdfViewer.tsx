@@ -42,6 +42,7 @@ export default function PdfViewer({
   const [currentPage, setCurrentPage] = useState(1);
   const [zoom, setZoom] = useState<number>(125);
   const [renderedPage, setRenderedPage] = useState<RenderedPdfPage | null>(null);
+  const [miniatures, setMiniatures] = useState<{ source: Uint8Array; pages: RenderedPdfPage[] }>();
   const [searchQuery, setSearchQuery] = useState("");
   const [showTextLayer, setShowTextLayer] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -68,6 +69,7 @@ export default function PdfViewer({
     notify,
     onLoaded: handleLoaded,
     onReset: () => {
+      setMiniatures(undefined);
       setSummary(null);
       setPagesText([]);
       setRenderedPage(null);
@@ -75,6 +77,21 @@ export default function PdfViewer({
       setSearchQuery("");
     },
   });
+
+  // Each navigation group has its own small set of thumbnails.
+  const firstPage = Math.floor((currentPage - 1) / 6) * 6 + 1;
+  useEffect(() => {
+    const source = pdf.bytes;
+    if (!source || !summary) return;
+    let live = true;
+    const pageNumbers = summary.pages.slice(firstPage - 1, firstPage + 5).map(page => page.pageNumber);
+    const timer = window.setTimeout(() => {
+      void rasterizePdfPages(source, { pageNumbers, dpi: 16, format: "image/jpeg", quality: 75 })
+        .then(pages => { if (live) setMiniatures({ source, pages }); })
+        .catch(() => { /* Numbered links remain available. */ });
+    }, 180);
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [pdf.bytes, summary, firstPage]);
 
   useEffect(() => {
     if (!pdf.bytes || !summary) return;
@@ -299,6 +316,7 @@ export default function PdfViewer({
                 {summary.pages.map((p) => (
                   <button
                     key={p.pageNumber}
+                    aria-current={p.pageNumber === currentPage ? "page" : undefined}
                     type="button"
                     onClick={() => setCurrentPage(p.pageNumber)}
                     className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition ${
@@ -307,6 +325,9 @@ export default function PdfViewer({
                         : "border-transparent bg-[var(--bg-surface)]/70 text-[var(--text-secondary)] hover:border-[var(--border-subtle)]"
                     }`}
                   >
+                    {miniatures && miniatures.source === pdf.bytes && p.pageNumber >= firstPage && p.pageNumber < firstPage + 6 &&
+                      <BitmapPreviewCanvas source={miniatures.pages.find(img => img.pageNumber === p.pageNumber)?.blob ?? null}
+                        label={"Preview page " + p.pageNumber} className="mr-2 h-12 w-9 shrink-0 rounded-sm bg-white object-contain shadow-sm" />}
                     <span>Page {p.pageNumber}</span>
                     <span className="font-[family-name:var(--font-mono)] text-[10px] text-[var(--text-muted)]">
                       {p.widthPt}×{p.heightPt}

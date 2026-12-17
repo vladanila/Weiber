@@ -325,13 +325,13 @@ function ToolPane({
           <button className={styles.switch} aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
             <LayoutGrid /> Switch
           </button>
-          <button aria-label={isFav ? "Pinned" : "Pin tool"} title={isFav ? "Unpin tool" : "Pin tool"} className="wb-pin" aria-pressed={isFav} onClick={() => toggleFavorite(tool.slug)}>
+          <button aria-label={isFav ? "Pinned" : "Pin tool"} data-hint={isFav ? "Unpin tool" : "Pin tool"} className="wb-pin" aria-pressed={isFav} onClick={() => toggleFavorite(tool.slug)}>
             <Star fill={isFav ? "currentColor" : "none"} /> <span>{isFav ? "Pinned" : "Pin tool"}</span>
           </button>
-          <button title={copied ? "Link copied" : "Copy link"} aria-label="Copy link" onClick={() => void copy()}>
+          <button data-hint={copied ? "Link copied" : "Copy link"} aria-label="Copy link" onClick={() => void copy()}>
             {copied ? <Check className="wb-copied" /> : <Link2 />}<span>Copy link</span>
           </button>
-          <button title="Tool information" aria-label="Info" aria-expanded={details} aria-controls={"tool-info-" + tool.slug} onClick={() => setDetails(!details)}>
+          <button data-hint="Tool information" aria-label="Info" aria-expanded={details} aria-controls={"tool-info-" + tool.slug} onClick={() => setDetails(!details)}>
             <CircleHelp /><span>Info</span>
           </button>
           {focusButton}

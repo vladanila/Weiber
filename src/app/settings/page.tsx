@@ -78,7 +78,18 @@ export default function SettingsPage() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="wb-preferences">
+      <nav aria-label="Settings sections">
+        <strong>Settings</strong>
+        <a href="#appearance">Appearance</a>
+        <a href="#personalise">Colours &amp; layout</a>
+        <a href="#history">History &amp; files</a>
+        <a href="#recovery-options">Recovery</a>
+        <a href="#offline-options">Offline</a>
+        <a href="#desktop-options">Desktop</a>
+        <a href="#storage">Storage</a>
+      </nav>
+      <div className="min-w-0 space-y-7">
       <div className="border-b border-[var(--border-subtle)] pb-6">
         <p className="font-[family-name:var(--font-mono)] text-xs uppercase tracking-wider text-[var(--accent)]">
           Browser Preferences
@@ -91,8 +102,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      {/* Theme Selection */}
-      <section className="studio-card space-y-4 rounded-3xl p-6">
+      <section id="appearance" className="studio-card space-y-4 rounded-3xl p-6">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--text-primary)]">
             Appearance
@@ -167,8 +177,7 @@ export default function SettingsPage() {
         </label>
       </section>
 
-      {/* Local Behavior Toggles */}
-      <section className="studio-card divide-y divide-[var(--border-subtle)] rounded-3xl">
+      <section id="history" className="studio-card divide-y divide-[var(--border-subtle)] rounded-3xl">
         <div className="flex items-center justify-between gap-4 p-6">
           <div>
             <h2 className="text-sm font-bold text-[var(--text-primary)]">
@@ -235,12 +244,11 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <RecoverySettings />
-      <OfflineSettings pins={prefs.favorites} />
-      <DesktopSettings />
+      <div id="recovery-options"><RecoverySettings /></div>
+      <div id="offline-options"><OfflineSettings pins={prefs.favorites} /></div>
+      <div id="desktop-options"><DesktopSettings /></div>
 
-      {/* Local Data Control */}
-      <section className="studio-card space-y-4 rounded-3xl p-6">
+      <section id="storage" className="studio-card space-y-4 rounded-3xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-[family-name:var(--font-display)] text-lg font-bold text-[var(--text-primary)]">
@@ -254,6 +262,11 @@ export default function SettingsPage() {
               ({formatBytes(storedPrefsBytes)} preferences and drafts · {formatBytes(vaultBytes)} IndexedDB vault).
             </p>
           </div>
+          <div className="wb-storage" aria-hidden="true">
+            <div style={{ width: 100 * storedPrefsBytes / Math.max(1, storedPrefsBytes + vaultBytes) + "%" }}/>
+            <div style={{ width: 100 * vaultBytes / Math.max(1, storedPrefsBytes + vaultBytes) + "%" }}/>
+          </div>
+          <p className="wb-legend">Preferences &amp; drafts <span>File vault</span></p>
           <StudioLink
             href="/privacy/"
             className="text-xs font-semibold text-[var(--accent)] hover:underline"
@@ -280,6 +293,7 @@ export default function SettingsPage() {
           </button>
         </div>
       </section>
+      </div>
     </div>
   );
 }

@@ -74,3 +74,31 @@
 .zoom button { min-width: 38px; min-height: 36px; padding-inline: 9px; border-radius: 9px; background: var(--bg-elevated); font-size: 13px; font-weight: 600; }
 .zoom button:disabled { opacity: .5; }
 .zoom small { color: var(--text-muted); margin-left: 6px; }
+
+.stage[data-grid=dots] { background: radial-gradient(var(--border-strong) .9px, transparent 1px) 0 0/14px 14px var(--bg-elevated); }
+.stage[data-grid=white] { background: white; }
+.stage[data-grid=black] { background: #101010; }
+.stage[data-grid=grey] { background: #888; }
+.comparison .zoom { flex-wrap: wrap; width: fit-content; max-width: 100%; padding: 4px; border-radius: 14px; box-shadow: var(--shadow-card); background: var(--bg-glass); border: 1px solid var(--border-subtle); }
+.zoom select { background: var(--bg-elevated); color: var(--text-primary); padding-inline: 8px; min-height: 36px; border-radius: 9px; font-size: 13px; }
+.zoom button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
+.theatre .comparison { background: var(--bg-canvas); padding: 12px; display: flex; flex-direction: column; }
+.theatre .comparison .stage { flex: 1; }
+.theatre .comparison :is(.metrics,.heading,.summary,p) { display: none; }
+.theatre .comparison .zoom { position: absolute; bottom: 26px; left: 50%; translate: -50%; z-index: 8; width: max-content; max-width: 94%; backdrop-filter: blur(18px); }
+.comparison[data-idle] .zoom:not(:hover,:focus-within) { opacity: 0; pointer-events: none; }
+
+.theatre[open] {
+  inset:0; margin:0; padding:0; width:100vw; height:100dvh; max-width:none; max-height:none;
+  background:var(--bg-canvas); color:var(--text-primary); border:0; overflow:hidden;
+}
+.theatre .comparison { height:100%; width:100%; max-height:none; position:relative; top:auto; }
+.theatre .comparison .stage { min-height:0; max-height:none; }
+.theatre .zoom { justify-content:center; }
+/* A wrapped toolbar can occupy the entire lower edge on phones. */
+.theatre :global(.wb-guides) button:last-of-type { top: 34px; bottom: auto; }
+.stage:has(:global(.wb-guides)) .line svg { top: 72%; }
+.theatre .comparison[data-idle] .zoom:has(:focus:not(:focus-visible)):not(:hover) { opacity:0; pointer-events:none; }
+@media(prefers-reduced-motion:no-preference) {
+  :global(html:not([data-reduce-motion])) .theatre .zoom { transition:opacity .2s ease; }
+}

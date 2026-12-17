@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import { paletteFor } from "@/lib/palettes";
 import { accentPalette } from "@/lib/personalisation";
 import { getToolBySlug } from "@/data/catalog";
 import {
@@ -92,15 +93,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const theme = resolveTheme(sessionTheme ?? current.theme);
     const root = document.documentElement;
     root.dataset.theme = theme;
+    const preset = paletteFor(current.palette);
+    const match = preset?.mode === theme && preset.name !== "Classic" ? preset : undefined;
+    if (match) {
+      root.dataset.palette = match.name;
+      root.style.setProperty("--paper", match.canvas);
+      root.style.setProperty("--tone", match.surface);
+    } else {
+      delete root.dataset.palette;
+      root.style.removeProperty("--paper");
+      root.style.removeProperty("--tone");
+    }
     const chrome = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (chrome) chrome.content = theme === "dark" ? "#0b0d10" : "#ffffff";
+    if (chrome) chrome.content = match?.canvas ?? (theme === "dark" ? "#0b0d10" : "#ffffff");
     root.toggleAttribute("data-compact", !!current.compact);
     root.toggleAttribute("data-minimal-home", !!current.minimalHome);
     const accent = accentPalette(current.accent, theme === "dark");
     if (accent) root.style.setProperty("--custom-accent", accent);
     else root.style.removeProperty("--custom-accent");
     root.toggleAttribute("data-custom-accent", !!accent);
-  }, [prefs.accent, prefs.compact, prefs.minimalHome, resolvedTheme, sessionTheme]);
+  }, [prefs.palette, prefs.accent, prefs.compact, prefs.minimalHome, resolvedTheme, sessionTheme]);
 
   useEffect(() => {
     // Keep the pre-paint preference until the client snapshot is ready.

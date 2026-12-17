@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { StudioLink } from "@/components/StudioLink";
 import { CategoryPrint } from "./CategoryPrint";
-import { DensitySwitch } from "./Appearance";
+import { DensitySwitch, ViewSwitch } from "./Appearance";
 import { ToolFilter, ToolGrid } from "@/components/StudioCards";
 import { CATEGORIES, TOOLS, getToolsByCategory } from "@/data/catalog";
 import { searchTools } from "@/lib/toolSearch";
@@ -30,7 +30,7 @@ export function AllToolsDirectory() {
           if (!text.trim()) setCategory("");
         }} />
       </header>
-      <div className="wb-density-row"><DensitySwitch /></div>
+      <div className="wb-density-row"><ViewSwitch /><DensitySwitch /></div>
       {searching ? (
         <section className="wb-group">
           <div className="wb-sort">

@@ -18,13 +18,13 @@ export function AudioWaveform({ blob, height = 56, onSeek }: AudioWaveformProps)
     let cancelled = false;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const draw = async () => {
       try {
         const buffer = await blob.arrayBuffer();
         const audioCtx = new AudioContext();
-        const decoded = await audioCtx.decodeAudioData(buffer);
-        await audioCtx.close();
+        const decoded = await audioCtx.decodeAudioData(buffer).finally(() => audioCtx.close());
         if (cancelled) return;
 
         const data = decoded.getChannelData(0);

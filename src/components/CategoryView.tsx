@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useApp } from "@/components/AppContext";
 import { searchTools } from "@/lib/toolSearch";
 import { CategoryPrint } from "./CategoryPrint";
-import { DensitySwitch } from "./Appearance";
+import { DensitySwitch, ViewSwitch } from "./Appearance";
 import { ToolFilter, ToolGrid } from "@/components/StudioCards";
 import { StudioLink } from "@/components/StudioLink";
 import { CATEGORIES, type CategoryMeta, type ToolEntry } from "@/data/catalog";
@@ -44,7 +44,7 @@ export function CategoryView({ category, tools }: CategoryViewProps) {
       </header>
       <div className="wb-sort">
         <span role="status">{results.length} {results.length === 1 ? "tool" : "tools"}</span>
-        <DensitySwitch />
+        <ViewSwitch /><DensitySwitch />
         {inputs.length > 1 && (
           <select aria-label="Input type" value={input} onChange={(e) => setInput(e.target.value)}>
             <option value="all">All inputs</option>

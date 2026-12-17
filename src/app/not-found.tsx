@@ -4,14 +4,18 @@ import { StudioLink } from "@/components/StudioLink";
 export default function NotFound() {
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center justify-center py-20 text-center">
-      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 font-[family-name:var(--font-mono)] text-xs text-[var(--text-muted)]">
-        404 · Route not registered
-      </span>
+      <svg className="wb-missing" viewBox="0 0 340 160" fill="none" aria-label="404" role="img">
+        <g stroke="currentColor" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M65 36L20 99h76M76 76v52M285 36l-45 63h76M296 76v52"/>
+          <circle cx="169" cy="81" r="45" strokeDasharray="232 51" transform="rotate(-36 169 81)"/>
+        </g>
+        <path fill="var(--accent)" d="M164 76l93-69-44 94-10-34-39 9Zm38-17 28-29-46 33z" fillRule="evenodd"/>
+      </svg>
       <h1 className="wb-title wb-tool-heading">
-        Workbench not found
+        Page not found
       </h1>
       <p className="mt-2 text-sm text-[var(--text-secondary)]">
-        This route isn&apos;t in the Weiber catalog yet.
+        Check the address or search for a tool from the homepage.
       </p>
       <StudioLink
         href="/"

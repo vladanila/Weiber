@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, ArrowUpRight, Clock, Star } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { preload } from "react-dom";
 import { ToolIcon } from "./CategoryIcon";
 import { homeShelf, shortcuts } from "@/lib/toolSearch";
@@ -115,13 +115,19 @@ function Categories() {
   );
 }
 
+function watchClock(refresh: () => void) {
+  const timer = window.setInterval(refresh, 60000);
+  return () => window.clearInterval(timer);
+}
+
 function ReturnLinks() {
+  const hour = useSyncExternalStore(watchClock, () => new Date().getHours(), () => -1);
   const { prefs } = useApp();
   const recent = shortcuts(prefs).recent.slice(0, 3);
   if (!recent.length || prefs.minimalHome) return null;
   return (
     <nav aria-label="Recently opened tools" className="wb-return">
-      <span>Welcome back</span>
+      <span>{hour < 0 ? "Welcome back" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"} · Recently opened</span>
       {recent.map(tool => (
         <StudioLink key={tool.slug} href={"/tools/" + tool.slug + "/"} title={"Reopen " + tool.name}>
           <ToolIcon slug={tool.slug} categoryId={tool.categoryId} />
@@ -133,6 +139,20 @@ function ReturnLinks() {
 }
 
 export function HomeCover() {
+  const { prefs } = useApp();
+  const [first, setFirst] = useState(0);
+  const wall = useRef<HTMLElement>(null);
+  const rotate = prefs.rotateArt && !prefs.reduceMotion && !prefs.minimalHome;
+  useEffect(() => {
+    if (!rotate) return;
+    const timer = window.setInterval(() => {
+      if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          wall.current?.matches(":hover,:focus-within") || document.querySelector("dialog[open]")) return;
+      setFirst(i => (i + 1) % covers.length);
+    }, 12000);
+    return () => window.clearInterval(timer);
+  }, [rotate]);
+  const featured = rotate ? [...covers.slice(first), ...covers.slice(0, first)] : covers;
   preload(heroPrint, { as: "image", fetchPriority: "high" });
   return (
     <>
@@ -150,10 +170,16 @@ export function HomeCover() {
             </div>
             <ReturnLinks />
           </div>
-          <nav className="wb-wall" aria-label="Featured categories">
-            {covers.map(({ id, position }) => (
+          <nav ref={wall} className="wb-wall" aria-label="Featured categories">
+            {featured.map(({ id, position }) => (
               <StudioLink key={id} data-cover={id} href={`/categories/${id}/`} aria-label={getCategoryById(id)?.name}
-                title={getCategoryById(id)?.name}>
+                title={getCategoryById(id)?.name}
+                onPointerMove={event => {
+                  if (event.pointerType !== "mouse" || prefs.reduceMotion) return;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  event.currentTarget.style.setProperty("--turn", (event.clientX - rect.left) / rect.width * 8 - 4 + "deg");
+                  event.currentTarget.style.setProperty("--tilt", 4 - (event.clientY - rect.top) / rect.height * 8 + "deg");
+                }}>
                 <span className="wb-art" style={{
                   backgroundImage: `url("${heroPrint}")`,
                   backgroundPosition: position,

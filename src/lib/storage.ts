@@ -1,3 +1,4 @@
+import { paletteFor } from "./palettes";
 import { parseAccent } from "./personalisation";
 import { parseLayouts, type PanelLayout } from "./workspace";
 
@@ -16,6 +17,9 @@ export interface WeiberPrefs {
   homeShelf?: Shelf;
   minimalHome?: boolean;
   compact?: boolean;
+  listView?: boolean;
+  rotateArt?: boolean;
+  palette?: string;
   accent?: string;
   hideToolRail?: boolean;
   reduceMotion?: boolean;
@@ -71,6 +75,9 @@ export function readPrefs(): WeiberPrefs {
         ? parsed.homeShelf : "personal",
       minimalHome: parsed.minimalHome === true,
       compact: parsed.compact === true,
+      listView: parsed.listView === true,
+      rotateArt: parsed.rotateArt === true,
+      palette: paletteFor(parsed.palette)?.name,
       accent: parseAccent(parsed.accent),
       hideToolRail: parsed.hideToolRail === true,
       reduceMotion: parsed.reduceMotion === true,

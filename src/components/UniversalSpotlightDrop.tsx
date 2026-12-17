@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppContext";
+import { FileSample } from "./FileSample";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
 import {
@@ -202,6 +203,7 @@ export function UniversalSpotlightDrop() {
             <>
               <strong>{result.label}</strong>
               <p>{result.summary}</p>
+              {pendingFile && <FileSample file={pendingFile} />}
               <pre>{result.preview}</pre>
               {result.matchedTools.map((tool) => (
                 <StudioLink key={tool.slug} href={`/tools/${tool.slug}/`} onClick={() => {

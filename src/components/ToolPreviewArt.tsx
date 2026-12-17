@@ -1,3 +1,5 @@
+import { ToolIcon } from "./CategoryIcon";
+import { getToolBySlug, type ToolEntry } from "@/data/catalog";
 import { ArrowRight, RotateCw } from "lucide-react";
 
 interface ToolPreviewArtProps {
@@ -334,11 +336,18 @@ export function ToolPreviewArt({ slug }: ToolPreviewArtProps) {
         </div>
       );
 
-    default:
-      return (
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[var(--text-secondary)] shadow-xs select-none">
-          In-Browser Workbench →
-        </div>
-      );
+    default: {
+      const tool = getToolBySlug(slug);
+      return tool && <div className="wb-mini-tool">
+        <ToolIcon slug={slug} categoryId={tool.categoryId} className="size-7" />
+        <span>{tool.formatBadge || tool.tagline}</span>
+      </div>;
+    }
   }
+}
+
+export function ToolIllustration({ tool }: { tool: ToolEntry }) {
+  return <div aria-hidden="true" className="wb-mini" data-kind={tool.categoryId}>
+    <ToolPreviewArt slug={tool.slug}/>
+  </div>;
 }

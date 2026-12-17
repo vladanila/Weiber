@@ -22,6 +22,22 @@ function Brand() {
   );
 }
 
+function ShortcutDisplay() {
+  const [combo, setCombo] = useState("");
+  useEffect(() => {
+    const show = (e: KeyboardEvent) => {
+      if (e.isComposing || e.repeat || e.key === "Escape") return;
+      const keys = [e.ctrlKey && "Ctrl", e.metaKey && "⌘", e.altKey && "Alt", e.shiftKey && "Shift"];
+      if (!["Meta", "Control", "Alt", "Shift"].includes(e.key))
+        keys.push(e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key);
+      setCombo(keys.filter(Boolean).join(" + "));
+    };
+    window.addEventListener("keydown", show);
+    return () => window.removeEventListener("keydown", show);
+  }, []);
+  return <div className="wb-key-display" aria-live="polite">{combo || "Press a key to see it here"}</div>;
+}
+
 export function StudioShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
@@ -180,7 +196,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
       >
         {toasts.map((toast) => (
           <div
-            key={toast.id} data-tone={toast.tone}
+            key={toast.id} data-tone={toast.tone} data-download={/download|exported/i.test(toast.message) && toast.tone === "success" || undefined}
             className="glass-floating anim-spotlight pointer-events-auto flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
           >
             {toast.tone === "success" ? (
@@ -333,9 +349,11 @@ export function StudioShell({ children }: { children: ReactNode }) {
                 <X className="size-3.5" />
               </button>
             </div>
+            <ShortcutDisplay />
             <div className="space-y-2 text-xs">
               {[
                 { keys: "Ctrl/⌘ + K or /", desc: "Search for tools" },
+                { keys: "Alt + P", desc: "Pin the selected search result" },
                 { keys: ">", desc: "Show actions in search" },
                 { keys: "Alt + ← / →", desc: "Reorder a focused tool tab" },
                 { keys: "Ctrl/⌘ + Enter", desc: "Open a search result in another tab" },

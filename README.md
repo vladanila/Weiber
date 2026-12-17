@@ -49,6 +49,14 @@ In Photo Studio, Crop & Rotate, Image Compressor, Resize Image and Image Convert
 
 On phones, tap **Controls** to adjust the image with a live preview. Changes apply immediately. Tap **Done** to close the sheet, **Editor** to jump to the comparison, or **Export** to name the output. On desktop, use the arrow beside the download button for export options. The extension follows the actual encoded format. The file stays local until you choose to download it or use **Share** on a browser that supports sharing that file. The export name is used for this action only.
 
+## Browsing and previews
+
+Choose a colour preset, Grid or List, and card density in Settings. Artwork rotation is opt-in and pauses while the cover is in use or motion is reduced. In desktop search, use the arrow keys to preview a tool and Alt+P to pin or unpin it. Quick info offers editable examples for Word Counter, Case & Line Formatter and Text Find & Replace.
+
+The home file picker can preview supported raster images up to 25 MiB and audio up to 8 MiB locally. Larger files can still be sent to an appropriate tool. PDF Viewer displays six page thumbnails at a time.
+
+In image comparison, choose a background or enable Guides. Drag the cross to snap to edges, thirds or centre. Arrow keys move it by one percentage point, Shift+Arrow by ten, and Home resets it. Measurements refer to the preview area and never alter the exported file. Fullscreen fills the browser window. Use Escape or Exit preview to return.
+
 ## Workspace appearance
 
 Collapse tools switches the desktop sidebar to an icon rail. Hover over an icon to see its name. On phones, use Switch in the bottom bar. In Focus mode on desktop, move the pointer over the top action bar or tab through it to reveal secondary controls. Resize Image has width and height steppers. The PDF and image format selectors show the active output format. Supported browsers show a styled picker for single-choice menus, with the system picker as a fallback.
