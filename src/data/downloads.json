@@ -1,0 +1,82 @@
+[
+  {
+    "file": "OMR.pdf",
+    "title": "OMR answer sheet",
+    "description": "Practise Papers I and II with a candidate copy and instructions.",
+    "bytes": 1366552,
+    "pages": [
+      {
+        "label": "Answer sheet",
+        "image": "omr-1.png"
+      },
+      {
+        "label": "Candidate copy",
+        "image": "omr-2.png"
+      },
+      {
+        "label": "Instructions",
+        "image": "omr-3.png"
+      }
+    ]
+  },
+  {
+    "file": "ruled.pdf",
+    "title": "Ruled paper",
+    "description": "Blue writing lines and a pink margin for notes and assignments.",
+    "bytes": 20020,
+    "pages": [
+      {
+        "label": "Ruled paper",
+        "image": "ruled.png"
+      }
+    ]
+  },
+  {
+    "file": "graph.pdf",
+    "title": "Graph paper",
+    "description": "Fine green grid with heavier lines for plotting graphs.",
+    "bytes": 5649,
+    "pages": [
+      {
+        "label": "Graph paper",
+        "image": "graph.png"
+      }
+    ]
+  },
+  {
+    "file": "dot-grid.pdf",
+    "title": "Dot grid paper",
+    "description": "An evenly spaced dot grid for sketches, layouts and journals.",
+    "bytes": 19334,
+    "pages": [
+      {
+        "label": "Dot grid paper",
+        "image": "dot-grid.png"
+      }
+    ]
+  },
+  {
+    "file": "squared.pdf",
+    "title": "Squared paper",
+    "description": "Large blue squares for calculations and diagrams.",
+    "bytes": 561232,
+    "pages": [
+      {
+        "label": "Squared paper",
+        "image": "squared.png"
+      }
+    ]
+  },
+  {
+    "file": "seyes.pdf",
+    "title": "Seyès paper",
+    "description": "French ruling with a red margin for handwriting practice.",
+    "bytes": 5499,
+    "pages": [
+      {
+        "label": "Seyès paper",
+        "image": "seyes.png"
+      }
+    ]
+  }
+]

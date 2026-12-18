@@ -4,28 +4,34 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import styles from "./downloads.module.css";
 
-const pages = ["Answer sheet", "Candidate copy", "Instructions"];
+type Props = {
+  path: string;
+  title: string;
+  pages: { label: string; image: string }[];
+};
 
-export function SheetPreview({ path }: { path: string }) {
+export function SheetPreview({ path, title, pages }: Props) {
   const [index, setIndex] = useState(0);
+  const page = pages[index];
   return (
     <figure className={styles.preview}>
-      {/* Already rendered from the source PDF at build-independent static paths. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={path + "/omr-" + (index + 1) + ".png"} width="849" height="1200"
-        alt={"OMR preview · " + pages[index]} />
-      <figcaption>
-        <button type="button" disabled={!index} onClick={() => setIndex(index - 1)} aria-label="Previous page">
-          <ChevronLeft size={19}/>
-        </button>
-        <span aria-live="polite" aria-atomic="true">
-          {pages[index]} <small>{index + 1} / {pages.length}</small>
-        </span>
-        <button type="button" disabled={index === pages.length - 1}
-          onClick={() => setIndex(index + 1)} aria-label="Next page">
-          <ChevronRight size={19}/>
-        </button>
-      </figcaption>
+      <img src={path + "/" + page.image} width="849" height="1200"
+        alt={pages.length > 1 ? title + " · " + page.label : title + " preview"} />
+      {pages.length > 1 && (
+        <figcaption>
+          <button type="button" disabled={!index} onClick={() => setIndex(index - 1)} aria-label="Previous page">
+            <ChevronLeft size={19}/>
+          </button>
+          <span aria-live="polite" aria-atomic="true">
+            <span className="sr-only">{page.label}, page </span>{index + 1} / {pages.length}
+          </span>
+          <button type="button" disabled={index === pages.length - 1}
+            onClick={() => setIndex(index + 1)} aria-label="Next page">
+            <ChevronRight size={19}/>
+          </button>
+        </figcaption>
+      )}
     </figure>
   );
 }

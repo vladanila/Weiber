@@ -37,9 +37,16 @@ for (const icon of manifest.icons.filter((icon) => icon.type === "image/png")) {
 }
 const downloadPage = read("downloads/index.html");
 assert(urls.has(site + "/downloads/"));
-assert(downloadPage.includes('href="' + prefix + '/downloads/OMR.pdf"'));
-assert(downloadPage.includes('download="OMR.pdf"'));
-for (const i of [1, 2, 3]) assert(existsSync(join("out/downloads", "omr-" + i + ".png")));
+const papers = JSON.parse(readFileSync("src/data/downloads.json", "utf8"));
+for (const { file, pages, bytes } of papers) {
+  const href = prefix + "/downloads/" + file;
+  assert.equal(downloadPage.split('href="' + href + '"').length - 1, 2, "Missing open/download pair for " + file);
+  assert(downloadPage.includes('download="' + file + '"'), file + " has no download link");
+  const data = readFileSync(join("out/downloads", file));
+  assert.equal(data.length, bytes, "Update the listed size of " + file);
+  assert(data.equals(readFileSync(join("public/downloads", file))), file + " changed during export");
+  for (const { image } of pages) assert(existsSync(join("out/downloads", image)), image);
+}
 assert.equal(createHash("sha256").update(readFileSync("out/downloads/OMR.pdf")).digest("hex"),
   "d4f068bc2e0f902c31e7578a53578e1df4553c3d8a5ed5f46c6177d806e8ec4d", "Unexpected OMR sheet");
 const assets = [];

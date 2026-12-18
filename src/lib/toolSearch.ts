@@ -173,7 +173,7 @@ export const commands = [
   { slug: ">theme", name: "Switch theme", tagline: "Toggle light and dark mode", href: "" },
   { slug: ">settings", name: "Open settings", tagline: "Appearance, privacy and offline tools", href: "/settings/" },
   { slug: ">recent", name: "Open recent & pinned", tagline: "Resume drafts and find favourites", href: "/recent/" },
-  { slug: ">downloads", name: "Open downloads", tagline: "Printable OMR answer sheet PDF", href: "/downloads/" },
+  { slug: ">downloads", name: "Open downloads", tagline: "A4 papers and OMR answer sheets", keywords: "printable pdf ruled lined graph squared dot grid seyes Seyès French handwriting paper", href: "/downloads/" },
   { slug: ">workflows", name: "Browse workflows", tagline: "Multi-step tasks", href: "/workflows/" },
   { slug: ">home", name: "Go home", tagline: "Open a file or paste text", href: "/" },
   { slug: ">tools", name: "Browse all tools", tagline: "Explore categories", href: "/tools/" },
@@ -181,6 +181,6 @@ export const commands = [
 
 export function searchCommands(query: string) {
   const words = normalize(query).split(" ").filter(w => w && !ignore.has(w));
-  return commands.filter(c => words.every(w => normalize(c.name + " " + c.tagline).split(" ")
+  return commands.filter(c => words.every(w => normalize(c.name + " " + c.tagline + " " + (c.keywords ?? "")).split(" ")
     .some(token => token.startsWith(w) || (w.length >= 4 && close(w, token)))));
 }
