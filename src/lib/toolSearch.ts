@@ -173,6 +173,7 @@ export const commands = [
   { slug: ">theme", name: "Switch theme", tagline: "Toggle light and dark mode", href: "" },
   { slug: ">settings", name: "Open settings", tagline: "Appearance, privacy and offline tools", href: "/settings/" },
   { slug: ">recent", name: "Open recent & pinned", tagline: "Resume drafts and find favourites", href: "/recent/" },
+  { slug: ">downloads", name: "Open downloads", tagline: "Printable OMR answer sheet PDF", href: "/downloads/" },
   { slug: ">workflows", name: "Browse workflows", tagline: "Multi-step tasks", href: "/workflows/" },
   { slug: ">home", name: "Go home", tagline: "Open a file or paste text", href: "/" },
   { slug: ">tools", name: "Browse all tools", tagline: "Explore categories", href: "/tools/" },

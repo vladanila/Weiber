@@ -292,7 +292,12 @@ html { scroll-padding-top: 100px; }
 .wb-edit-controls svg { width: 16px; height: 16px; }
 .wb-edit-controls button:enabled:hover { color: var(--accent); border-color: currentColor; }
 .wb-edit-controls :disabled { opacity: .5; cursor: default; }
-@media (min-width: 768px) and (max-width: 1100px) {
+@media (min-width: 768px) and (max-width: 960px) {
+  .wb-nav .wb-search { width: 42px; justify-content: center; padding: 0; }
+  .wb-nav .wb-search span { display: none; }
+  .wb-nav .wb-links { gap: 12px; font-size: 13px; white-space: nowrap; }
+}
+@media (min-width: 768px) and (max-width: 1160px) {
   .wb-nav { gap: 18px; }
   .wb-links { gap: 16px; }
   .wb-search kbd { display: none; }

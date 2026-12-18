@@ -76,7 +76,7 @@ Verified from `package.json`:
 - `Desktop.tsx` handles install availability and offline status. Keep the manifest scope, shortcuts and 192/512 PNG icons in sync with both static deployments.
 
 ### App Router Routes (`src/app/`)
-Static export generates `153` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 131):
+Static export generates `154` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 131):
 - `src/app/page.tsx` — Home page (`HomeCover`)
 - `src/app/categories/[category]/page.tsx` — Category landing pages (`CategoryView`)
 - `src/app/workflows/page.tsx` — Workflow editor with compatible steps, local presets and batch export (`WorkflowStudio`)

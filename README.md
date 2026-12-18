@@ -15,6 +15,10 @@ Weiber is a privacy-focused, static Next.js studio where **131 client-side tools
 - **Archives & Files (9)**: Archive Studio (`zip-studio`), Batch Rename (`batch-rename`), ZIP Extractor (`zip-extractor`), ZIP Creator (`zip-creator`), Duplicate File Finder (`duplicate-finder`), Folder Size Analyzer (`folder-analyzer`), File Compare (`file-compare`), MIME Type Lookup (`mime-lookup`), QR & Barcode Studio (`qr-studio`)
 - **Calculators & Units (10)**: Unit Matrix (`unit-converter`), Percentage & Ratio Calc (`percentage-calc`), Date & Timezone Calc (`date-time-calc`), Stopwatch & Focus Timer (`focus-timer`), Number Base & ETA Calc (`number-base`), Random Picker & Dice (`random-picker`), Compound & Loan Calc (`finance-calc`), QR Code Scanner (`qr-scanner`), Scientific Calculator (`scientific-calc`), Number & Roman Converter (`number-words`)
 
+## Downloads
+
+Open **Downloads** from the navigation menu or search for **OMR**. Preview the three pages, open the PDF in a new tab or download the original A4 answer sheet. The offline library includes the file and its previews.
+
 ## Finding tools and using the workspace
 
 Press **Ctrl/⌘ + K** or **/** to open search. Type a name, extension or task such as “shrink photos” or “JPG to PDF”. Use **↑** and **↓** to select a tool, **Enter** to open it and **Esc** to close search. Narrow the results to a category, your pins or your recent tools. Search runs locally and does not save queries.

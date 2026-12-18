@@ -35,6 +35,13 @@ for (const icon of manifest.icons.filter((icon) => icon.type === "image/png")) {
   const image = readFileSync(join("out", icon.src.slice(prefix.length + 1)));
   assert.equal(image.readUInt32BE(16) + "x" + image.readUInt32BE(20), icon.sizes);
 }
+const downloadPage = read("downloads/index.html");
+assert(urls.has(site + "/downloads/"));
+assert(downloadPage.includes('href="' + prefix + '/downloads/OMR.pdf"'));
+assert(downloadPage.includes('download="OMR.pdf"'));
+for (const i of [1, 2, 3]) assert(existsSync(join("out/downloads", "omr-" + i + ".png")));
+assert.equal(createHash("sha256").update(readFileSync("out/downloads/OMR.pdf")).digest("hex"),
+  "d4f068bc2e0f902c31e7578a53578e1df4553c3d8a5ed5f46c6177d806e8ec4d", "Unexpected OMR sheet");
 const assets = [];
 const hash = createHash("sha256").update(readFileSync("public/sw.js"));
 const files = readdirSync("out", { recursive: true, withFileTypes: true })

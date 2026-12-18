@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${baseUrl}/tools/`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${baseUrl}/workflows/`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${baseUrl}/downloads/`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${baseUrl}/privacy/`, changeFrequency: "monthly", priority: 0.4 },
     ...CATEGORIES.map((cat) => ({
       url: `${baseUrl}/categories/${cat.id}/`,

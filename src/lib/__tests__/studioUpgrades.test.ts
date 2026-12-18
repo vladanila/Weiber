@@ -15,7 +15,8 @@ describe("Command palette", () => {
   ])("understands %s", (query, slug) => expect(searchTools(query)[0]?.slug).toBe(slug));
 
   it("separates commands and tolerates transposition", () => {
-    expect(searchCommands(">")).toHaveLength(6);
+    expect(searchCommands(">")).toHaveLength(7);
+    expect(searchCommands("OMR")[0].href).toBe("/downloads/");
     expect(searchCommands(">open settigns")[0].href).toBe("/settings/");
     expect(searchCommands("dark mode")[0].slug).toBe(">theme");
     expect(searchCommands("compress image")).toHaveLength(0);

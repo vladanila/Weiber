@@ -151,6 +151,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
               )}
             </div>
             <StudioLink href="/workflows/" aria-current={pathname === "/workflows/" ? "page" : undefined}>Workflows</StudioLink>
+            <StudioLink href="/downloads/" aria-current={pathname === "/downloads/" ? "page" : undefined}>Downloads</StudioLink>
             <StudioLink href="/recent/" aria-current={pathname === "/recent/" ? "page" : undefined}>Recent</StudioLink>
           </nav>
           <div className="wb-controls">
@@ -180,6 +181,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
           <nav aria-label="Footer">
             <StudioLink href="/tools/">All tools</StudioLink>
             <StudioLink href="/workflows/">Workflows</StudioLink>
+            <StudioLink href="/downloads/">Downloads</StudioLink>
             <StudioLink href="/recent/">Recent &amp; pinned</StudioLink>
             <StudioLink href="/privacy/">Privacy</StudioLink>
             <StudioLink href="/settings/">Settings</StudioLink>
@@ -261,6 +263,9 @@ export function StudioShell({ children }: { children: ReactNode }) {
               </StudioLink>
               <StudioLink className="wb-drawer-all" href="/workflows/" onClick={() => setMobileDrawerOpen(false)}>
                 Workflows <ArrowRight size={16} />
+              </StudioLink>
+              <StudioLink className="wb-drawer-all" href="/downloads/" onClick={() => setMobileDrawerOpen(false)}>
+                Downloads <ArrowRight size={16} />
               </StudioLink>
               <div className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 {CATEGORIES.length} Categories · {TOOLS.length} Tools

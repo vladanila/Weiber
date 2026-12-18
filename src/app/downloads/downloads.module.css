@@ -1,0 +1,49 @@
+.library {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 46%);
+  align-items: center;
+  gap: clamp(32px, 7vw, 116px);
+  padding-top: clamp(8px, 2vw, 32px);
+}
+.copy h1 { line-height: 1.05; letter-spacing: -.065em; font-weight: 800; }
+.copy h1 span, .label { color: var(--accent); }
+.entry {
+  margin-top: clamp(36px, 5vw, 80px);
+  border-top: 1px solid var(--border-strong);
+  padding-top: clamp(22px, 2.4vw, 44px);
+}
+.label { font-size: 12px; letter-spacing: .12em; font-weight: 700; text-transform: uppercase; }
+.entry h2 { font-size: clamp(29px, 3vw, 52px); letter-spacing: -.055em; font-weight: 750; line-height: 1.12; margin: 14px 0; }
+.entry h2 + p { font-size: clamp(16px, 1.3vw, 21px); color: var(--text-secondary); line-height: 1.55; max-width: 43ch; }
+.facts, .actions, .preview figcaption, .preview figcaption span { display: flex; align-items: center; flex-wrap: wrap; }
+.facts { margin-block: 22px 30px; gap: 8px 0; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
+.facts li + li { border-left: 1px solid var(--border-strong); padding-left: 14px; margin-left: 14px; }
+.actions { gap: 12px 24px; }
+.actions a { min-height: 46px; }
+.preview {
+  display: grid;
+  justify-items: center;
+  padding: clamp(22px, 3vw, 54px) 18px 16px;
+  background: var(--bg-elevated);
+  border-radius: 24px;
+  gap: 24px;
+}
+.preview img {
+  width: min(88%, clamp(280px, 37vh, 476px));
+  height: auto;
+  box-shadow: 0 18px 34px -14px #1112, 0 4px 12px #1111;
+}
+.preview figcaption { width: min(100%, 342px); justify-content: space-between; gap: 4px; font-size: 13px; font-weight: 650; }
+.preview figcaption span { gap: 9px; justify-content: center; }
+.preview small { color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.preview button { display: grid; place-items: center; background: var(--bg-surface); width: 44px; height: 44px; border-radius: 50%; }
+.preview button:disabled { opacity: .4; }
+.preview button:enabled:hover { background: var(--accent); color: var(--accent-contrast); }
+@media (max-width: 760px) {
+  .library { grid-template-columns: minmax(0,1fr); gap: 24px; }
+  .entry { margin-top: 24px; }
+  .facts { margin-block: 16px 20px; }
+  .actions { gap: 8px 18px; }
+  .preview { border-radius: 18px; padding-inline: 12px; }
+  .preview figcaption span { flex-direction: column; gap: 2px; }
+}
