@@ -1,11 +1,11 @@
 # Weiber: Local-First Browser Utility Studio
 
-Weiber is a privacy-focused, static Next.js studio where **125 client-side tools** execute strictly inside your browser tab via `OffscreenCanvas`, `Web Workers`, `Web Crypto`, `Web Audio`, `pdf-lib`, `pdfjs-dist`, and `fflate`. Zero server uploads, zero backend APIs.
+Weiber is a privacy-focused, static Next.js studio where **131 client-side tools** execute strictly inside your browser tab via `OffscreenCanvas`, `Web Workers`, `Web Crypto`, `Web Audio`, `pdf-lib`, `pdfjs-dist`, and `fflate`. Zero server uploads, zero backend APIs.
 
-## Implemented Tool Suite (10 Categories · 125 Tools)
+## Implemented Tool Suite (10 Categories · 131 Tools)
 
 - **Images (23)**: Photo Studio (`photo-editor`), Image Compressor (`image-compress`), Format Converter (`image-convert`), Frame Studio (`screenshot-studio`), Contact Sheet (`contact-sheet`), Batch Image Processor (`batch-image`), Resize Image (`image-resize`), Crop & Rotate Image (`image-crop`), Pixelate & Blur (`image-redact`), Image Watermark (`image-watermark`), Image Color Picker (`image-color-picker`), Image Grid Splitter (`image-splitter`), EXIF & Metadata Viewer (`exif-viewer`), Image Pixel Diff (`image-diff`), Rounded Corners & Border (`image-border`), Signature Extractor (`signature-extractor`), Remove Solid Background (`remove-solid-bg`), Image Effects & Filters (`image-effects`), Stitch Images (`image-stitch`), Image to Base64 (`image-base64`), Image to ASCII Art (`image-ascii`), Circle Crop (`circle-crop`), Sprite Sheet Generator (`sprite-sheet`)
-- **PDF & Docs (21)**: PDF Workbench (`pdf-studio`), Sign PDF (`pdf-sign`), PDF Compressor (`pdf-compress`), PDF Viewer (`pdf-viewer`), Split PDF (`pdf-split`), Merge PDF (`merge-pdf`), Images to PDF (`images-to-pdf`), PDF to Images (`pdf-to-images`), PDF to Text & Word (`pdf-to-text`), Page Organizer (`pdf-organize`), Extract & Delete Pages (`pdf-extract-delete`), Reverse Pages (`pdf-reverse`), PDF Metadata Editor (`pdf-metadata`), PDF Redactor (`pdf-redact`), PDF Annotator (`pdf-annotator`), PDF Watermark (`pdf-watermark`), PDF Page Numbers (`pdf-page-numbers`), Flatten PDF (`pdf-flatten`), Remove PDF Metadata (`pdf-strip-metadata`), Rotate Pages (`pdf-rotate`), Duplicate Pages (`pdf-duplicate`)
+- **PDF & Docs (27)**: PDF Workbench (`pdf-studio`), Sign PDF (`pdf-sign`), PDF Compressor (`pdf-compress`), PDF Viewer (`pdf-viewer`), Split PDF (`pdf-split`), Merge PDF (`merge-pdf`), Images to PDF (`images-to-pdf`), PDF to Images (`pdf-to-images`), Scan to Text (`pdf-ocr`), Word to PDF (`word-to-pdf`), PDF to Excel (`pdf-to-excel`), Extract PDF Images (`pdf-extract-images`), PDF Password (`pdf-password`), Compare PDFs (`pdf-compare`), PDF to Text & Word (`pdf-to-text`), Page Organizer (`pdf-organize`), Extract & Delete Pages (`pdf-extract-delete`), Reverse Pages (`pdf-reverse`), PDF Metadata Editor (`pdf-metadata`), PDF Redactor (`pdf-redact`), PDF Annotator (`pdf-annotator`), PDF Watermark (`pdf-watermark`), PDF Page Numbers (`pdf-page-numbers`), Flatten PDF (`pdf-flatten`), Remove PDF Metadata (`pdf-strip-metadata`), Rotate Pages (`pdf-rotate`), Duplicate Pages (`pdf-duplicate`)
 - **Data & Tables (7)**: JSON Lab (`json-formatter`), CSV Studio (`csv-studio`), YAML ⇄ JSON Converter (`yaml-json`), JSON to TypeScript (`json-to-ts`), JSON Flatten & Unflatten (`json-flatten`), Mock Data Generator (`mock-data`), JSONPath Tester (`jsonpath-tester`)
 - **Developer (13)**: Regex Playground (`regex-tester`), Diff Inspector (`diff-checker`), URL Parser & Encoder (`url-parser`), SQL Formatter & Minifier (`sql-formatter`), Base64 Encoder & Decoder (`base64-tool`), HTML Entity Escaper (`html-entities`), Cron Expression Helper (`cron-helper`), chmod Permission Calc (`chmod-calc`), Subnet & CIDR Calculator (`cidr-calc`), cURL Converter (`curl-converter`), XML Formatter & Validator (`xml-formatter`), Keyboard Event Inspector (`keyboard-inspector`), SemVer Calculator (`semver-calc`)
 - **Text & Writing (7)**: Markdown Studio (`markdown-studio`), Word Counter (`word-counter`), Case & Line Formatter (`text-transform`), Text Find & Replace (`text-replace`), Dummy Text Generator (`lorem-generator`), Text Compare (`text-compare`), Text Entity Extractor (`extract-entities`)
@@ -37,9 +37,20 @@ Press Ctrl/⌘ + K to search. Type `>` for actions. With recent history enabled,
 
 Use **New tab** in an editor to keep up to six tools open on the current page. Drag the tabs or press Alt + Left/Right on a tab to reorder them. Split view pairs the active tool with the first other tab. The URL belongs to the original tool, which stays open. Use Copy link to share an individual tool. A dot indicates input activity. Save or download your work before leaving. Tabs are temporary and the warning cannot catch every edit or navigation.
 
+## Document tools
+
+- **Scan to Text** reads printed English in images and PDF pages using Tesseract. Check the editable result before exporting TXT or DOCX. Clear scans work best.
+- **Word to PDF** converts unencrypted DOCX files to A4 using pdfmake. It supports common paragraphs, basic tables and embedded PNG and JPEG images. Custom fonts, headers and floating objects may change or be omitted. Linked remote images are skipped.
+- **PDF to Excel** infers tables from gaps in selectable text. Review the worksheet previews. XLSX cells contain text to keep leading zeros and prevent formula execution.
+- **Extract PDF Images** decodes embedded raster pictures to PNG, individually or in a ZIP. To export whole pages, use PDF to Images instead.
+- **PDF Password** uses qpdf in a temporary worker to set an opening password or unlock a copy with the current password. Save the password separately. Rewriting a PDF can invalidate signatures.
+- **Compare PDFs** highlights rendered differences by page number. Print layout shifts can produce widespread highlights. Hidden content and metadata are outside this visual comparison.
+
+The predev and prebuild scripts copy the English model, OCR worker, qpdf binary and associated files into `public/document-engines/`. The offline library includes them. The source files stay in your browser.
+
 ## PDF to Word
 
-Choose **Word** in PDF to Text & Word. Leave Word pages empty for all pages, or enter a range like `1, 3-5`. The search filter affects the preview only. Conversion runs locally. Selectable text is editable, with best-effort headings and simple tables. Image-only pages are embedded as pictures without OCR. Enable original page images for illustrated documents. This increases file size and includes the full visible content of each selected page.
+Choose **Word** in PDF to Text & Word. Leave Word pages empty for all pages, or enter a range like `1, 3-5`. The search filter affects the preview only. Conversion runs locally. Selectable text is editable, with best-effort headings, page sizes, indentation, line spacing and simple tables. Image-only pages are embedded as pictures without OCR. Enable original page images for illustrated documents. This increases file size and includes the full visible content of each selected page.
 
 ## Workspace panels and previews
 

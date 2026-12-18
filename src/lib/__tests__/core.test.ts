@@ -4,9 +4,9 @@ import { computeTextDiff } from "@/lib/diffEngine";
 import { buildSplitChunkSpecs } from "@/lib/pdfTools";
 
 describe("Weiber catalog integrity", () => {
-  it("contains 125 tools across 10 categories with unique slugs", () => {
+  it("contains 131 tools across 10 categories with unique slugs", () => {
     expect(CATEGORIES).toHaveLength(10);
-    expect(TOOLS).toHaveLength(125);
+    expect(TOOLS).toHaveLength(131);
 
     const slugs = new Set(TOOLS.map((t) => t.slug));
     expect(slugs.size).toBe(TOOLS.length);

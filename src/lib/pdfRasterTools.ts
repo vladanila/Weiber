@@ -68,18 +68,17 @@ export function resolvePageSelection(range: string | null, count: number) {
   }
 }
 
-async function withPdfJsDocument<T>(
+export async function withPdfJsDocument<T>(
   pdfBytes: Uint8Array,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   fn: (doc: any) => Promise<T>
 ): Promise<T> {
   const pdfjs = await getPdfJs();
   const task = pdfjs.getDocument({ data: pdfBytes.slice() });
-  const doc = await task.promise;
   try {
+    const doc = await task.promise;
     return await fn(doc);
   } finally {
-    await doc.cleanup().catch(() => {});
     await task.destroy().catch(() => {});
   }
 }
@@ -103,7 +102,7 @@ export async function inspectPdfWithPdfJs(
   });
 }
 
-async function renderSinglePdfPageCanvas(
+export async function renderSinglePdfPageCanvas(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   doc: any,
   pageNumber: number,
@@ -306,6 +305,8 @@ export async function compressPdfViaRaster(
 
 export interface PdfPageTextResult {
   lines?: WordLine[];
+  widthPt?: number;
+  heightPt?: number;
   pageNumber: number;
   text: string;
   wordCount: number;
@@ -368,6 +369,8 @@ export async function extractPdfTextByPage(
           pageNumber: i,
           text: cleanText,
           lines: wordLines(items),
+          widthPt: page.view[2] - page.view[0],
+          heightPt: page.view[3] - page.view[1],
           wordCount: words,
           charCount: cleanText.length,
         });

@@ -60,6 +60,30 @@ export const TOOL_REGISTRY: Partial<
     ssr: false,
     loading: ToolChunkFallback,
   }),
+  "pdf-ocr": dynamic(() => import("@/tools/impl/DocumentStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "word-to-pdf": dynamic(() => import("@/tools/impl/DocumentStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-to-excel": dynamic(() => import("@/tools/impl/DocumentStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-extract-images": dynamic(() => import("@/tools/impl/DocumentStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-password": dynamic(() => import("@/tools/impl/DocumentStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
+  "pdf-compare": dynamic(() => import("@/tools/impl/DocumentStudio"), {
+    ssr: false,
+    loading: ToolChunkFallback,
+  }),
   "pdf-to-text": dynamic(() => import("@/tools/impl/PdfToText"), {
     ssr: false,
     loading: ToolChunkFallback,

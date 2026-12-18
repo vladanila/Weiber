@@ -1,5 +1,6 @@
 "use client";
 
+import { StudioLink } from "@/components/StudioLink";
 import { Metric } from "@/components/StudioFields";
 
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
@@ -374,7 +375,8 @@ export default function PdfToText({
             </label>
             <p className="leading-relaxed text-[var(--text-secondary)]">
               Selectable text becomes editable. Scans stay as images. Complex layouts may change.
-              Include page images to keep illustrations alongside the text.
+              Include page images to keep illustrations alongside the text.{" "}
+              <StudioLink className="wb-textlink" href="/tools/pdf-ocr/">Read scanned pages with OCR</StudioLink>
             </p>
           </div>}
           <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-xs">

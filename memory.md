@@ -76,7 +76,7 @@ Verified from `package.json`:
 - `Desktop.tsx` handles install availability and offline status. Keep the manifest scope, shortcuts and 192/512 PNG icons in sync with both static deployments.
 
 ### App Router Routes (`src/app/`)
-Static export generates `147` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 125):
+Static export generates `153` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 131):
 - `src/app/page.tsx` — Home page (`HomeCover`)
 - `src/app/categories/[category]/page.tsx` — Category landing pages (`CategoryView`)
 - `src/app/workflows/page.tsx` — Workflow editor with compatible steps, local presets and batch export (`WorkflowStudio`)
@@ -89,7 +89,7 @@ Static export generates `147` routes (`/` + info pages + `/categories/[category]
 
 ### Core Application Systems
 1. **Catalog & Auto-Classifier (`src/data/catalog.ts`)**
-   - Exports `CATEGORIES` (`10` categories across `4` groups: `"Documents & Data"`, `"Media & Design"`, `"Dev & Security"`, `"Core Utilities"`) and `TOOLS` (`125` `ToolEntry` definitions).
+   - Exports `CATEGORIES` (`10` categories across `4` groups: `"Documents & Data"`, `"Media & Design"`, `"Dev & Security"`, `"Core Utilities"`) and `TOOLS` (`131` `ToolEntry` definitions).
    - Exports `classifyFileInput(file)` and `classifyTextInput(raw)` used by `UniversalSpotlightDrop` to detect file MIME/extensions or pasted JSON/SVG/hex colors/Markdown/CSV/config snippets and route directly to matching tools.
    - Allowed `EngineTarget` union values:
      - `"Canvas / OffscreenCanvas"`
@@ -97,7 +97,7 @@ Static export generates `147` routes (`/` + info pages + `/categories/[category]
      - `"Web Crypto"`
      - `"Browser Native"`
 2. **Lazy Dynamic Registry (`src/tools/registry.ts` & `src/tools/types.ts`)**
-   - `TOOL_REGISTRY` maps all `125` slugs to `next/dynamic(() => import("@/tools/impl/..."), { ssr: false, loading: ToolChunkFallback })` across `117` component modules in `src/tools/impl/`.
+   - `TOOL_REGISTRY` maps all `131` slugs to `next/dynamic(() => import("@/tools/impl/..."), { ssr: false, loading: ToolChunkFallback })` across `118` component modules in `src/tools/impl/`.
    - Multi-mode shared workbenches include `PdfWorkbench.tsx` (powers `pdf-studio`, `merge-pdf`, `images-to-pdf`, `pdf-organize`, `pdf-extract-delete`, `pdf-reverse`) and `ArchiveStudio.tsx` (powers `zip-studio`, `zip-extractor`, `zip-creator`).
    - All tools receive `ToolComponentProps`: `{ tool, category, stagedInput, onClearStagedInput, onRecordFile, notify }`.
    - `ToastTone` is strictly `"info" | "success" | "warn"`.
@@ -139,9 +139,9 @@ Static export generates `147` routes (`/` + info pages + `/categories/[category]
 ## 6. Complete Tool Suite
 
 <!-- catalog-summary -->
-The catalog has **125 tools** in **10 categories**. **19 source tools** offer **72 file handoffs**.
+The catalog has **131 tools** in **10 categories**. **19 source tools** offer **72 file handoffs**.
 
-Images (23) · PDF & Docs (21) · Data & Tables (7) · Developer (13) · Text & Writing (7) · Design & SVG (11) · Audio & Video (15) · Security & Crypto (9) · Archives & Files (9) · Calculators & Units (10)
+Images (23) · PDF & Docs (27) · Data & Tables (7) · Developer (13) · Text & Writing (7) · Design & SVG (11) · Audio & Video (15) · Security & Crypto (9) · Archives & Files (9) · Calculators & Units (10)
 <!-- /catalog-summary -->
 
 1. **`01` Images (`images` · Media & Design · `Canvas` · `23` tools)**

@@ -25,6 +25,7 @@ export type EngineTarget =
 export type InputKind =
   | "image"
   | "pdf"
+  | "docx"
   | "json"
   | "csv"
   | "svg"
@@ -607,6 +608,78 @@ export const TOOLS: ToolEntry[] = [
     popular: true,
     formatBadge: "ZIP archive",
     capabilities: ["Page Range", "Render Scale (DPI)", "Output Archive"],
+  },
+  {
+    slug: "pdf-ocr",
+    name: "Scan to Text",
+    categoryId: "pdf",
+    tagline: "Read scanned PDFs and images",
+    description: "Recognise printed English text from scanned pages or images. Review and correct the result before saving a text file or Word document.",
+    engineTarget: "Web Worker",
+    accepts: ["pdf", "image"],
+    tags: ["OCR", "scanned PDF", "image to text", "scan to word"],
+    formatBadge: "OCR",
+    capabilities: ["Page ranges", "Editable text", "TXT and DOCX"],
+  },
+  {
+    slug: "word-to-pdf",
+    name: "Word to PDF",
+    categoryId: "pdf",
+    tagline: "Turn a DOCX into a PDF",
+    description: "Create a readable PDF from Word paragraphs, headings, tables and embedded photos. Complex layouts may reflow.",
+    engineTarget: "Browser Native",
+    accepts: ["docx"],
+    tags: ["word to pdf", "docx to pdf"],
+    formatBadge: "DOCX → PDF",
+    capabilities: ["Formatted text", "Tables", "Inline photos"],
+  },
+  {
+    slug: "pdf-to-excel",
+    name: "PDF to Excel",
+    categoryId: "pdf",
+    tagline: "Extract tables into a workbook",
+    description: "Find columns in selectable PDF text, review rows and save each detected table as an Excel worksheet.",
+    engineTarget: "Browser Native",
+    accepts: ["pdf"],
+    tags: ["pdf to excel", "table extraction", "pdf to xlsx"],
+    formatBadge: "XLSX",
+    capabilities: ["Table preview", "Page selection", "Text-safe cells"],
+  },
+  {
+    slug: "pdf-extract-images",
+    name: "Extract PDF Images",
+    categoryId: "pdf",
+    tagline: "Save pictures embedded in a PDF",
+    description: "Extract individual raster images from selected pages and download the decoded pictures as PNGs or a ZIP.",
+    engineTarget: "Browser Native",
+    accepts: ["pdf"],
+    tags: ["extract images from pdf", "embedded images", "pdf photos"],
+    formatBadge: "PNG / ZIP",
+    capabilities: ["Image gallery", "Individual PNGs", "ZIP archive"],
+  },
+  {
+    slug: "pdf-password",
+    name: "PDF Password",
+    categoryId: "pdf",
+    tagline: "Protect or unlock a PDF",
+    description: "Set an opening password or save a decrypted copy with the current password. Passwords stay in this session.",
+    engineTarget: "Web Worker",
+    accepts: ["pdf"],
+    tags: ["protect pdf", "unlock pdf", "encrypt pdf", "pdf password"],
+    formatBadge: "PDF",
+    capabilities: ["Password confirmation", "Encrypted copy", "Unlock with password"],
+  },
+  {
+    slug: "pdf-compare",
+    name: "Compare PDFs",
+    categoryId: "pdf",
+    tagline: "Spot changes between two PDFs",
+    description: "Review pages side by side with changed areas highlighted, including differences in scanned pages.",
+    engineTarget: "Browser Native",
+    accepts: ["pdf"],
+    tags: ["compare pdf", "pdf diff", "compare documents"],
+    formatBadge: "PDF × 2",
+    capabilities: ["Side by side", "Change highlights", "Page navigation"],
   },
   {
     slug: "pdf-to-text",
@@ -1920,8 +1993,9 @@ export interface ClassificationResult {
 // Only recommend workbenches that actually consume the staged value.
 // Catalog "accepts" also describes tools where the user enters data manually.
 export const HANDOFF_TOOLS: Record<InputKind, string[]> = {
-  image: ["image-compress", "photo-editor", "image-resize", "image-convert", "circle-crop", "images-to-pdf"],
-  pdf: ["pdf-studio", "pdf-viewer", "pdf-compress", "pdf-sign", "pdf-to-images", "pdf-rotate"],
+  docx: ["word-to-pdf"],
+  image: ["image-compress", "photo-editor", "image-resize", "image-convert", "circle-crop", "images-to-pdf", "pdf-ocr"],
+  pdf: ["pdf-studio", "pdf-viewer", "pdf-compress", "pdf-sign", "pdf-to-images", "pdf-rotate", "pdf-to-text", "pdf-ocr", "pdf-to-excel", "pdf-extract-images", "pdf-password", "pdf-compare"],
   json: ["json-formatter", "json-to-ts", "yaml-json", "json-flatten", "jsonpath-tester", "diff-checker"],
   csv: ["csv-studio", "diff-checker", "word-counter"],
   svg: ["svg-optimizer", "svg-to-png", "image-convert"],
@@ -1956,6 +2030,9 @@ export function classifyFileInput(file: File): ClassificationResult {
   } else if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp", "avif", "gif"].includes(ext)) {
     kind = "image";
     label = `${ext ? ext.toUpperCase() : "Raster"} Image`;
+  } else if (ext === "docx" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    kind = "docx";
+    label = "Word Document";
   } else if (mime === "application/pdf" || ext === "pdf") {
     kind = "pdf";
     label = "PDF Document";
