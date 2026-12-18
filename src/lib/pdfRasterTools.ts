@@ -28,7 +28,7 @@ export interface RedactionBox {
   hPct: number; // 0..1 normalized
 }
 
-async function getPdfJs() {
+export async function getPdfJs() {
   const pdfjs = await import("pdfjs-dist");
   if (typeof window !== "undefined") {
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";

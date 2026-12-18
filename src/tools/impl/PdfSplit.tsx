@@ -1,5 +1,7 @@
 "use client";
 
+import { PagePreview } from "@/components/PagePreview";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { zipSync } from "fflate";
@@ -286,6 +288,14 @@ export default function PdfSplit({
                       <p className="truncate font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--text-primary)]">
                         {chunk.filename}
                       </p>
+                      {pdf.bytes && <div className="mt-2 flex gap-2 overflow-x-auto border-l-2 border-[var(--accent)] pl-2">
+                        {chunk.pages.map((page, i) => (
+                          <div key={i} className="min-w-28 flex-1 text-center text-xs">
+                            <PagePreview bytes={pdf.bytes!} page={page} />
+                            {i === 0 ? "Start · " : ""}Page {page}
+                          </div>
+                        ))}
+                      </div>}
                       <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
                         {chunk.label} ({chunk.pages.length}{" "}
                         {chunk.pages.length === 1 ? "page" : "pages"})

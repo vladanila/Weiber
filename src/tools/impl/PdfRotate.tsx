@@ -1,9 +1,11 @@
 "use client";
 
+import { LivePreview } from "@/components/PagePreview";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { Download, FileUp, RotateCw, Sparkles, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
@@ -46,6 +48,10 @@ export default function PdfRotate({
   const invalid = !selection || !!selection.error;
   const fileRef = useRef<HTMLInputElement | null>(null);
 
+  const buildOutput = useCallback((file: File) =>
+    rotatePdfPages(file, angle, scope === "all" ? "all" : resolvePageSelection(rangeText, total ?? 0).pages),
+    [angle, scope, rangeText, total]);
+
   const handleLoad = (file: File | null) => {
     if (!file) return;
     setOutputFile(null);
@@ -63,8 +69,7 @@ export default function PdfRotate({
     if (!sourceFile || invalid) return;
     setBusy(true);
     try {
-      const pages = scope === "all" ? "all" : selection.pages;
-      const bytes = await rotatePdfPages(sourceFile, angle, pages);
+      const bytes = await buildOutput(sourceFile);
       const outName = `${sourceFile.name.replace(/\.pdf$/i, "")}-rotated-${angle}.pdf`;
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       setOutputFile(new File([blob], outName, { type: "application/pdf" }));
@@ -139,9 +144,10 @@ export default function PdfRotate({
 
       <WorkspaceSplit initial={300} className="gap-6 p-5 sm:p-6">
         <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/40 p-6 text-center">
-          <RotateCw className="size-8 text-[var(--accent)]" />
+          {!sourceFile && <RotateCw className="size-8 text-[var(--accent)]" />}
           {sourceFile ? (
             <>
+              {!invalid && <LivePreview file={sourceFile} build={buildOutput} />}
               <p className="mt-3 font-[family-name:var(--font-mono)] text-sm font-semibold text-[var(--text-primary)]">
                 {sourceFile.name}
               </p>

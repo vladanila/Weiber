@@ -1,5 +1,7 @@
 "use client";
 
+import { PagePreview } from "@/components/PagePreview";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { ToolChainBar } from "@/components/ToolChainBar";
@@ -64,6 +66,7 @@ export default function PdfToImages({
     ? resolvePageSelection(rangeText, summary.pageCount)
     : { pages: [], error: null }, [summary, rangeText]);
   const targetPages = selection.pages;
+  const selectedPages = new Set(targetPages);
   const renderRequest = useMemo(() => ({ pdfBytes, targetPages, dpi, format, quality }),
     [pdfBytes, targetPages, dpi, format, quality]);
   const [output, setOutput] = useState<{ request: typeof renderRequest; pages: RenderedPdfPage[] } | null>(null);
@@ -327,6 +330,26 @@ export default function PdfToImages({
                 </span>
               </div>
 
+              {summary && pdfBytes && <fieldset>
+                <legend className="mb-2 text-sm font-semibold">Choose pages to export</legend>
+                <div className="grid max-h-64 grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2 overflow-auto p-1">
+                  {summary.pages.map(({ pageNumber }) => {
+                    const checked = selectedPages.has(pageNumber);
+                    return <label key={pageNumber} className={"cursor-pointer rounded-xl border p-1 text-xs " +
+                      (checked ? "border-[var(--accent)]" : "border-[var(--border-subtle)] opacity-70")}>
+                      <PagePreview bytes={pdfBytes} page={pageNumber} />
+                      <span className="flex items-center gap-2 p-2">
+                        <input type="checkbox" checked={checked} className="accent-[var(--accent)]"
+                          onChange={() => {
+                            const next = checked ? targetPages.filter(n => n !== pageNumber) : [...targetPages, pageNumber];
+                            setRangeText(next.join(", "));
+                          }} />
+                        Page {pageNumber}
+                      </span>
+                    </label>;
+                  })}
+                </div>
+              </fieldset>}
               <div className="grid gap-4 sm:grid-cols-2">
                 {rendered.map((page) => (
                   <div

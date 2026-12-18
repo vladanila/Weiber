@@ -1,5 +1,7 @@
 "use client";
 
+import { DocumentPreview } from "@/components/PagePreview";
+
 import { Level } from "@/components/StudioFields";
 
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
@@ -17,13 +19,11 @@ import {
 import { ToolChainBar } from "@/components/ToolChainBar";
 import { between, useToolSettings } from "@/components/ToolSettings";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BitmapPreviewCanvas } from "@/components/BitmapPreviewCanvas";
 import { formatBytes } from "@/data/catalog";
 import { downloadBlob } from "@/lib/browser";
 import {
   compressPdfViaRaster,
   generateHeavySamplePdfFile,
-  rasterizePdfPages,
 } from "@/lib/pdfRasterTools";
 import type { ToolComponentProps } from "@/tools/types";
 
@@ -51,8 +51,6 @@ export default function PdfCompressor({
   const [output, setCompressedBytes] = useState<{ request: typeof request; bytes: Uint8Array } | null>(null);
   const compressedBytes = output?.request === request ? output.bytes : null;
   const [pageCount, setPageCount] = useState(0);
-  const [preview, setPreviewBlob] = useState<{ request: typeof request; blob: Blob | null } | null>(null);
-  const previewBlob = preview?.request === request ? preview.blob : null;
   const [generatingSample, setGeneratingSample] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(
     null
@@ -71,7 +69,6 @@ export default function PdfCompressor({
       }
       setError(null);
       setCompressedBytes(null);
-      setPreviewBlob(null);
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         setPdfFile(file);
@@ -120,14 +117,6 @@ export default function PdfCompressor({
           if (!active) return;
           setCompressedBytes({ request, bytes: res.bytes });
           setPageCount(res.pageCount);
-          const previews = await rasterizePdfPages(res.bytes, {
-            pageNumbers: [1],
-            dpi: 96,
-            format: "image/png",
-            quality: 100,
-          });
-          if (!active) return;
-          setPreviewBlob({ request, blob: previews[0]?.blob ?? null });
           setProgress(null);
         })
         .catch((err) => {
@@ -214,7 +203,6 @@ export default function PdfCompressor({
                 setPdfFile(null);
                 setPdfBytes(null);
                 setCompressedBytes(null);
-                setPreviewBlob(null);
                 setError(null);
                 onClearStagedInput();
               }}
@@ -342,21 +330,17 @@ export default function PdfCompressor({
                 </p>
               )}
 
-              {previewBlob && (
+              {compressedBytes && pdfBytes && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="font-semibold text-[var(--text-primary)]">
-                      Page 1 Output Preview ({pageCount} pages total)
+                      Compare quality ({pageCount} pages total)
                     </span>
                     <span className="font-[family-name:var(--font-mono)] text-[var(--text-muted)]">
                       {dpi} DPI · JPEG {quality}% {grayscale ? "· Grayscale" : ""}
                     </span>
                   </div>
-                  <BitmapPreviewCanvas
-                    source={previewBlob}
-                    label="Compressed PDF page 1 preview"
-                    className="max-h-[320px] w-full rounded-2xl border border-[var(--border-subtle)] bg-white object-contain"
-                  />
+                  <DocumentPreview original={pdfBytes} bytes={compressedBytes} />
                 </div>
               )}
             </div>

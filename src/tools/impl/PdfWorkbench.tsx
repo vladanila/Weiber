@@ -1,5 +1,7 @@
 "use client";
 
+import { PagePreview } from "@/components/PagePreview";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import {
@@ -484,7 +486,9 @@ export default function PdfWorkbench({
                       )}
                     </div>
 
-                    <div className="mt-3 flex h-24 flex-col items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-center">
+                    <div className="mt-3 flex flex-col gap-2 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-center">
+                      <PagePreview bytes={docsMap.get(tile.docId)!.bytes} page={tile.sourcePageIndex + 1}
+                        image={tile.kind === "image"} rotation={tile.rotationDelta} />
                       <p className="w-full truncate font-[family-name:var(--font-mono)] text-[11px] font-medium text-[var(--text-primary)]">
                         {tile.docName}
                       </p>
