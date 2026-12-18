@@ -1,3 +1,4 @@
+import { drawImageSheets, type ImageLayout } from "./imageLayout";
 import {
   PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream,
   StandardFonts, degrees, rgb, type PDFObject,
@@ -104,12 +105,14 @@ export async function inspectFilesForWorkbench(
 export async function assemblePdfDocument(
   docsMap: Map<string, SourceDocument>,
   tiles: PageTile[],
-  options: { watermarkText?: string }
+  options: { watermarkText?: string; layout?: ImageLayout }
 ): Promise<Uint8Array> {
   const outDoc = await PDFDocument.create({ updateMetadata: false });
   const loadedPdfCache = new Map<string, PDFDocument>();
 
-  for (const tile of tiles) {
+  if (options.layout) {
+    await drawImageSheets(outDoc, docsMap, tiles, options.layout);
+  } else for (const tile of tiles) {
     const src = docsMap.get(tile.docId);
     if (!src) continue;
 

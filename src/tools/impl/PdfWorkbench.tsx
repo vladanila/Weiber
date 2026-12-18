@@ -1,5 +1,9 @@
 "use client";
 
+import { LayoutControls, EnlargedPage, OutputPanel, useAssemblyPreview } from "@/components/AssemblyPreview";
+import { usePageDrag } from "@/components/usePageDrag";
+import { defaultLayout, pageCount, type ImageLayout } from "@/lib/imageLayout";
+import { GripVertical, Maximize2 } from "lucide-react";
 import { PagePreview } from "@/components/PagePreview";
 
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
@@ -38,7 +42,7 @@ export default function PdfWorkbench({
 }: ToolComponentProps) {
   const [docs, setDocs] = useState<SourceDocument[]>([]);
   const [tiles, setTiles, history, resetTiles] = useEditHistory<PageTile[]>([]);
-  const [prepared, setPrepared] = useState<{ file: File; tiles: PageTile[]; watermarkText: string } | null>(null);
+  const [prepared, setPrepared] = useState<{ file: File; tiles: PageTile[]; watermarkText: string; layout?: ImageLayout } | null>(null);
   const [watermarkText, setWatermarkText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,6 +188,21 @@ export default function PdfWorkbench({
     }
   };
 
+  const [layout, setLayout] = useState(defaultLayout);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [size, setSize] = useState(160);
+  const [view, setView] = useState<"grid" | "all" | "selected">("grid");
+  const imagesOnly = tiles.length > 0 && tiles.every(tile => tile.kind === "image");
+  const activeLayout = imagesOnly ? layout : undefined;
+  const partial = selectedCount > 0 && selectedCount < tiles.length;
+  const selectedOnly = view === "selected" && partial;
+  const request = useMemo(() => ({
+    docs: docsMap, pages: selectedOnly ? tiles.filter(tile => tile.selected) : tiles,
+    watermarkText, layout: activeLayout,
+  }), [docsMap, tiles, selectedOnly, watermarkText, activeLayout]);
+  const preview = useAssemblyPreview(request, view !== "grid");
+  const { grid, start, marker } = usePageDrag(tiles, setTiles);
+
   const moveTile = (idx: number, delta: -1 | 1) => {
     const nextIdx = idx + delta;
     if (nextIdx < 0 || nextIdx >= tiles.length) return;
@@ -250,19 +269,20 @@ export default function PdfWorkbench({
     }
     setBusy(true);
     try {
-      const pdfBytes = await assemblePdfDocument(docsMap, subset, {
-        watermarkText,
+      const cached = onlySelected === selectedOnly ? preview?.bytes : undefined;
+      const pdfBytes = cached ?? await assemblePdfDocument(docsMap, subset, {
+        watermarkText, layout: activeLayout,
       });
       const filename = onlySelected
         ? "weiber-extracted.pdf"
         : "weiber-assembled.pdf";
       const file = new File([pdfBytes.slice()], filename, { type: "application/pdf" });
       if (prepare) {
-        setPrepared({ file, tiles, watermarkText });
+        setPrepared({ file, tiles, watermarkText, layout: activeLayout });
         return;
       }
       downloadBlob(file, filename);
-      notify(`Exported ${filename} (${subset.length} pages)`, "success");
+      notify(`Exported ${filename} (${pageCount(subset, activeLayout)} pages)`, "success");
     } catch (err) {
       notify(
         err instanceof Error ? err.message : "Failed to assemble PDF",
@@ -354,6 +374,9 @@ export default function PdfWorkbench({
               <button
                 type="button"
                 onClick={() => {
+                  setView("grid");
+                  setLayout(defaultLayout);
+                  setWatermarkText("");
                   setDocs([]);
                   resetTiles([]);
                   setPrepared(null);
@@ -378,7 +401,7 @@ export default function PdfWorkbench({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent)]"
             >
               <Download className="size-3.5" />
-              <span>Export Selected ({selectedCount})</span>
+              <span>Export Selected ({pageCount(tiles.filter(t => t.selected), activeLayout)})</span>
             </button>
           )}
 
@@ -390,7 +413,7 @@ export default function PdfWorkbench({
           >
             <Download className="size-3.5" />
             <span>
-              {preset.exportLabel} ({tiles.length})
+              {preset.exportLabel} ({pageCount(tiles, activeLayout)})
             </span>
           </button>
         </div>
@@ -399,7 +422,7 @@ export default function PdfWorkbench({
       <div className="wb-editor">
         <HistoryButtons history={history} disabled={busy} />
         {tiles.length > 0 && !busy && <ToolChainBar currentSlug="pdf-studio"
-          file={prepared?.tiles === tiles && prepared.watermarkText === watermarkText ? prepared.file : null}
+          file={prepared?.tiles === tiles && prepared.watermarkText === watermarkText && prepared.layout === activeLayout ? prepared.file : null}
           onPrepare={() => void handleExportPdf(false, true)} />}
       </div>
       {/* Main Split */}
@@ -458,11 +481,34 @@ export default function PdfWorkbench({
               </div>
             </div>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <>
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+              {(["grid", "all", ...(partial ? ["selected" as const] : [])] as const).map(mode => (
+                <button type="button" key={mode} aria-pressed={(view === "selected" && !partial ? "all" : view) === mode}
+                  onClick={() => setView(mode)}
+                  className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--accent)]">
+                  {mode === "grid" ? "Arrange" : mode === "all" ? "Preview PDF" : "Preview selected"}
+                </button>
+              ))}
+              {view === "grid" && <label className="flex items-center gap-2 sm:ml-auto">Thumbnail size
+                <input type="range" min="100" max="320" step="20" value={size}
+                  className="w-24 accent-[var(--accent)]" onChange={e => setSize(Number(e.target.value))} />
+              </label>}
+            </div>
+            {view !== "grid" ? <OutputPanel request={request} result={preview} /> : <>
+            <p className="mb-4 text-xs leading-relaxed text-[var(--text-muted)]">
+              {partial && selectedCount > 1
+                ? "Drag the handle on a checked page to move the " + selectedCount + " selected pages together."
+                : "Drag a handle to move a page. For group moves, check only the pages you want to move."} Click a preview to enlarge it.
+            </p>
+            <div ref={grid} className="relative grid gap-3" style={{
+              gridTemplateColumns: "repeat(auto-fill,minmax(min(100%, " + (148 + size * .53) + "px), 1fr))",
+              "--thumbnail-height": size + "px",
+            } as React.CSSProperties}>
               {tiles.map((tile, idx) => (
                 <div
-                  key={tile.uid}
-                  className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
+                  key={tile.uid} data-page-id={tile.uid}
+                  className={`min-w-0 flex flex-col justify-between rounded-2xl border p-3 transition-colors ${marker[idx]} ${
                     tile.selected
                       ? "border-[var(--accent)]/60 bg-[var(--bg-elevated)]/60"
                       : "border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-70"
@@ -470,6 +516,9 @@ export default function PdfWorkbench({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
+                      {tiles.length > 1 && <span title="Drag to move" aria-hidden="true"
+                        className="grid size-9 shrink-0 touch-none cursor-grab select-none place-items-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--accent-soft)] active:cursor-grabbing"
+                        onPointerDown={e => start(e, tile)}><GripVertical size={19} /></span>}
                       <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
                         <input
                           type="checkbox"
@@ -487,8 +536,12 @@ export default function PdfWorkbench({
                     </div>
 
                     <div className="mt-3 flex flex-col gap-2 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-center">
-                      <PagePreview bytes={docsMap.get(tile.docId)!.bytes} page={tile.sourcePageIndex + 1}
+                      <button type="button" aria-label={"Enlarge page " + (idx + 1)} onClick={() => setZoom(idx)}
+                        className="group relative block w-full cursor-zoom-in">
+                        <Maximize2 size={15} className="absolute right-1 top-1 text-[var(--accent)] opacity-60 group-hover:opacity-100" />
+                        <PagePreview bytes={docsMap.get(tile.docId)!.bytes} page={tile.sourcePageIndex + 1}
                         image={tile.kind === "image"} rotation={tile.rotationDelta} />
+                      </button>
                       <p className="w-full truncate font-[family-name:var(--font-mono)] text-[11px] font-medium text-[var(--text-primary)]">
                         {tile.docName}
                       </p>
@@ -496,12 +549,12 @@ export default function PdfWorkbench({
                         {tile.kind === "pdf"
                           ? `Source p.${tile.sourcePageIndex + 1}`
                           : "Embedded Image"}{" "}
-                        · {tile.widthPt}×{tile.heightPt} pt
+                        {tile.kind === "pdf" && <> · {tile.widthPt}×{tile.heightPt} pt</>}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between gap-1 border-t border-[var(--border-subtle)] pt-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-1 border-t border-[var(--border-subtle)] pt-3">
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -553,11 +606,18 @@ export default function PdfWorkbench({
                 </div>
               ))}
             </div>
+            {zoom !== null && tiles[zoom] && <EnlargedPage tiles={tiles} docs={docsMap} initial={zoom} close={() => setZoom(null)} />}
+            </>}
+            </>
           )}
         </div>
 
         {/* Right Rail: Document Stats & Watermark */}
         <aside className="space-y-6 bg-[var(--bg-elevated)]/40 p-5">
+          {imagesOnly && <LayoutControls value={layout} change={next => {
+            setLayout(next);
+            if (view === "grid") setView("all");
+          }} />}
           <div>
             <h2 className="font-[family-name:var(--font-mono)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Assembly Summary
@@ -570,9 +630,9 @@ export default function PdfWorkbench({
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
-                <p className="text-[11px] text-[var(--text-muted)]">Total Pages</p>
+                <p className="text-[11px] text-[var(--text-muted)]">Output Pages</p>
                 <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
-                  {tiles.length}
+                  {pageCount(tiles, activeLayout)}
                 </p>
               </div>
             </div>
@@ -657,7 +717,7 @@ export default function PdfWorkbench({
         <span className="font-medium text-[var(--accent)]">
           {busy
             ? "Processing PDF in memory…"
-            : `${tiles.length} pages ready (${selectedCount} selected)`}
+            : `${tiles.length} items · ${selectedCount} selected · ${pageCount(tiles, activeLayout)} output pages`}
         </span>
         <span className="text-[var(--text-muted)]">
           Assembled locally via pdf-lib · 0 bytes uploaded

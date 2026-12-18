@@ -106,7 +106,7 @@ export function PagePreview({ bytes, page, rotation = 0, image, large, onCount }
 
   return <span ref={host} role="img" aria-label={image ? "Image preview" : "Page " + page + " preview"}
     className={"flex w-full items-center justify-center rounded-xl bg-[var(--bg-elevated)] p-2 text-xs text-[var(--text-muted)] " +
-      (large ? "h-[clamp(260px,48vh,560px)]" : "h-40")} />;
+      (large ? "h-[clamp(260px,48vh,560px)]" : "h-[var(--thumbnail-height,10rem)]")} />;
 }
 
 export function DocumentPreview({ bytes, original }: { bytes: Uint8Array; original?: Uint8Array }) {
