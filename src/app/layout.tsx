@@ -26,6 +26,9 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "";
+const favicon = (name: string) => basePath + "/" + name + "?v=2";
+
 export const metadata: Metadata = {
   title: {
     default: "Weiber — Everyday browser tools",
@@ -34,7 +37,15 @@ export const metadata: Metadata = {
   description:
     "Edit images, work with PDFs, format data and trim audio in your browser. Your files stay on your device.",
   applicationName: "Weiber",
-  icons: { apple: (process.env.NEXT_PUBLIC_BASE_PATH?.trim() || "") + "/app-192.png" },
+  icons: {
+    icon: [
+      { url: favicon("favicon.ico"), type: "image/x-icon", sizes: "16x16 32x32 48x48" },
+      { url: favicon("favicon-16.png"), type: "image/png", sizes: "16x16" },
+      { url: favicon("favicon-32.png"), type: "image/png", sizes: "32x32" },
+      { url: favicon("icon.svg"), type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: basePath + "/app-192.png",
+  },
 };
 
 export const viewport: Viewport = {

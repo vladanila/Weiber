@@ -35,6 +35,20 @@ for (const icon of manifest.icons.filter((icon) => icon.type === "image/png")) {
   const image = readFileSync(join("out", icon.src.slice(prefix.length + 1)));
   assert.equal(image.readUInt32BE(16) + "x" + image.readUInt32BE(20), icon.sizes);
 }
+const ico = readFileSync("out/favicon.ico");
+assert.equal(ico.readUInt32LE(0), 65536);
+assert.equal(ico.readUInt16LE(4), 3);
+for (const [i, size] of [16, 32, 48].entries()) {
+  const entry = 6 + 16 * i;
+  const offset = ico.readUInt32LE(entry + 12);
+  const png = ico.subarray(offset, offset + ico.readUInt32LE(entry + 8));
+  assert.equal(ico[entry], size);
+  assert.equal(ico[entry + 1], size);
+  assert.equal(png.toString("ascii", 1, 4), "PNG");
+  assert.equal(png.readUInt32BE(16), size);
+  assert.equal(png.readUInt32BE(20), size);
+  if (size < 48) assert(png.equals(readFileSync("out/favicon-" + size + ".png")));
+}
 const downloadPage = read("downloads/index.html");
 assert(urls.has(site + "/downloads/"));
 const papers = JSON.parse(readFileSync("src/data/downloads.json", "utf8"));
@@ -62,6 +76,11 @@ for (const file of files) {
     assert(!data.includes("weiber.example"), file + " contains a placeholder domain");
     // CSS background images aren't covered by the href/src checks below.
     const html = data.toString();
+    const head = html.split("</head>", 1)[0];
+    const icons = Array.from(head.matchAll(/<link [^>]*rel="icon"[^>]*>/g), m => m[0]);
+    for (const name of ["favicon.ico", "favicon-16.png", "favicon-32.png", "icon.svg"]) {
+      assert(icons.some(tag => tag.includes('href="' + prefix + '/' + name + '?v=')), file + " missing favicon " + name);
+    }
     for (const [, ref] of html.matchAll(/background-image:url\(&quot;([^&]+)&quot;\)/g)) {
       assert(ref.startsWith(prefix + "/prints/"), file + " invalid print path: " + ref);
       assert(existsSync(join("out", ref.slice(prefix.length + 1))), file + " missing print: " + ref);
