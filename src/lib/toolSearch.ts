@@ -173,7 +173,7 @@ export const commands = [
   { slug: ">theme", name: "Switch theme", tagline: "Toggle light and dark mode", href: "" },
   { slug: ">settings", name: "Open settings", tagline: "Appearance, privacy and offline tools", href: "/settings/" },
   { slug: ">recent", name: "Open recent & pinned", tagline: "Resume drafts and find favourites", href: "/recent/" },
-  { slug: ">downloads", name: "Open downloads", tagline: "A4 papers and OMR answer sheets", keywords: "printable pdf ruled lined graph squared dot grid seyes Seyès French handwriting paper", href: "/downloads/" },
+  { slug: ">downloads", name: "Open downloads", tagline: "A4 papers, maps and OMR answer sheets", keywords: "printable pdf ruled lined graph squared dot grid seyes Seyès French handwriting paper geography blank outline India physical political USA US America United States countries", href: "/downloads/" },
   { slug: ">workflows", name: "Browse workflows", tagline: "Multi-step tasks", href: "/workflows/" },
   { slug: ">home", name: "Go home", tagline: "Open a file or paste text", href: "/" },
   { slug: ">tools", name: "Browse all tools", tagline: "Explore categories", href: "/tools/" },

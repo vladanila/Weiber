@@ -39,10 +39,11 @@
   height: clamp(255px, 23vw, 364px);
 }
 .preview img {
-  height: 81%;
+  height: auto;
   width: auto;
   max-width: 88%;
-  aspect-ratio: 210 / 297;
+  aspect-ratio: auto;
+  max-height: 81%;
   object-fit: contain;
   box-shadow: 0 16px 28px -10px #1113, 0 2px 5px #1111;
 }

@@ -7,16 +7,17 @@ import styles from "./downloads.module.css";
 type Props = {
   path: string;
   title: string;
+  landscape?: boolean;
   pages: { label: string; image: string }[];
 };
 
-export function SheetPreview({ path, title, pages }: Props) {
+export function SheetPreview({ path, title, pages, landscape }: Props) {
   const [index, setIndex] = useState(0);
   const page = pages[index];
   return (
     <figure className={styles.preview}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={path + "/" + page.image} width="849" height="1200"
+      <img src={path + "/" + page.image} width={landscape ? 1200 : 849} height={landscape ? 848 : 1200}
         alt={pages.length > 1 ? title + " · " + page.label : title + " preview"} />
       {pages.length > 1 && (
         <figcaption>

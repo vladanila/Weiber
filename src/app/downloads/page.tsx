@@ -7,7 +7,7 @@ import styles from "./downloads.module.css";
 
 export const metadata = {
   title: "Downloads",
-  description: "Download printable A4 PDFs for exam practice, writing and drawing. Choose OMR, ruled, graph, dot grid, squared or Seyès paper.",
+  description: "Download printable A4 PDFs for exam practice, writing and geography. Choose an OMR sheet, writing paper or maps of India and the USA.",
 };
 
 export default function DownloadsPage() {
@@ -19,15 +19,15 @@ export default function DownloadsPage() {
         <p>All sheets are sized for <strong>A4 paper</strong> (210 × 297 mm). Print at actual size to keep the spacing accurate.</p>
       </header>
       <div className={styles.library}>
-        {papers.map(({ file, title, description, pages, bytes }) => {
+        {papers.map(({ file, title, description, pages, bytes, landscape }) => {
           const url = path + "/" + file;
           return (
             <article className={styles.paper} key={file} aria-label={title}>
-              <SheetPreview path={path} pages={pages} title={title} />
+              <SheetPreview path={path} landscape={landscape} pages={pages} title={title} />
               <h2>{title}</h2>
               <p>{description}</p>
               <ul className={styles.facts} aria-label="File details">
-                <li>PDF</li><li>A4</li>
+                <li>PDF</li><li>{landscape ? "A4 landscape" : "A4"}</li>
                 <li>{pages.length} {pages.length === 1 ? "page" : "pages"}</li>
                 <li>{formatBytes(bytes)}</li>
               </ul>

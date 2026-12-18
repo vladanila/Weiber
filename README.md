@@ -17,7 +17,7 @@ Weiber is a privacy-focused, static Next.js studio where **131 client-side tools
 
 ## Downloads
 
-Open **Downloads** from the navigation menu or search for a paper by name. The library includes an OMR answer sheet, ruled, graph, dot grid, squared and Seyès paper. All six PDFs print on A4 (210 × 297 mm). Choose actual size to preserve the printed spacing. The offline library includes every PDF and preview.
+Open **Downloads** from the navigation menu or search for a paper or map by name. The library includes an OMR answer sheet, ruled, graph, dot grid, squared and Seyès paper, plus landscape maps of India and the USA. All PDFs print on A4 (210 × 297 mm). Choose actual size to preserve the printed spacing. The offline library includes every PDF and preview.
 
 ## Finding tools and using the workspace
 

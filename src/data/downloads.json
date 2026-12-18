@@ -78,5 +78,44 @@
         "image": "seyes.png"
       }
     ]
+  },
+  {
+    "file": "india-physical.pdf",
+    "title": "India physical map",
+    "description": "Mark rivers, mountain ranges and plains on an outline of India.",
+    "bytes": 73662,
+    "landscape": true,
+    "pages": [
+      {
+        "label": "India physical map",
+        "image": "india-physical.png"
+      }
+    ]
+  },
+  {
+    "file": "india-political.pdf",
+    "title": "India political map",
+    "description": "Label states, capitals and neighbouring countries.",
+    "bytes": 94956,
+    "landscape": true,
+    "pages": [
+      {
+        "label": "India political map",
+        "image": "india-political.png"
+      }
+    ]
+  },
+  {
+    "file": "usa-states.pdf",
+    "title": "USA state map",
+    "description": "Label all 50 states, including Alaska and Hawaii.",
+    "bytes": 61739,
+    "landscape": true,
+    "pages": [
+      {
+        "label": "USA state map",
+        "image": "usa-states.png"
+      }
+    ]
   }
 ]
