@@ -1,5 +1,7 @@
 "use client";
 
+import { ProgressButton } from "@/components/MotionControls";
+
 import { useEffect, useRef, useState } from "react";
 import { downloadBlob } from "@/lib/browser";
 import { packFiles } from "@/lib/zipTools";
@@ -16,6 +18,7 @@ export function BatchZipControl({ accept, filename, instructions, convert }: Bat
   const { notify } = useApp();
   const [files, setFiles] = useState<File[]>([]);
   const [progress, setProgress] = useState("");
+  const [completed, setCompleted] = useState(0);
   const [failed, setFailed] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const job = useRef(0);
@@ -27,6 +30,7 @@ export function BatchZipControl({ accept, filename, instructions, convert }: Bat
     const converted = [];
     const skipped: string[] = [];
     setFailed([]);
+    setCompleted(0);
     try {
       // Process sequentially so only one file needs to be decoded at a time.
       for (const [index, file] of files.entries()) {
@@ -37,6 +41,7 @@ export function BatchZipControl({ accept, filename, instructions, convert }: Bat
           skipped.push(file.name + " · " + (err instanceof Error ? err.message : "Conversion failed"));
         }
         if (id !== job.current) return;
+        setCompleted(index + 1);
       }
       setFailed(skipped);
       if (!converted.length) throw new Error("No files could be converted.");
@@ -66,10 +71,12 @@ export function BatchZipControl({ accept, filename, instructions, convert }: Bat
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" disabled={!!progress} onClick={() => input.current?.click()}
           className="rounded-lg border border-[var(--border-strong)] px-3 py-2">Choose batch files</button>
-        <button type="button" disabled={!!progress || !files.length} onClick={run}
+        <ProgressButton disabled={!files.length} run={run}
+          fraction={completed < files.length ? completed / files.length : undefined}
+          label={progress ? (completed === files.length ? "Packing ZIP…" : "Converting " + completed + "/" + files.length) : ""}
           className="rounded-lg bg-[var(--accent)] px-3 py-2 font-semibold text-[var(--accent-contrast)] disabled:opacity-50">
           Export ZIP ({files.length})
-        </button>
+        </ProgressButton>
         {files.length > 0 && <button type="button" className="underline" onClick={() => {
           job.current++;
           setFiles([]);

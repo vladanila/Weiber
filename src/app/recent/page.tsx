@@ -1,5 +1,7 @@
 "use client";
 
+import { HoldButton } from "@/components/MotionControls";
+
 import { DraftList } from "@/components/DraftRecovery";
 import { useRouter } from "next/navigation";
 import { PinnedTools } from "@/components/PinnedTools";
@@ -71,15 +73,14 @@ export default function RecentPage() {
           </p>
         </div>
 
-        <button
-          type="button"
+        <HoldButton
           disabled={recentEntries.length === 0 && recentFiles.length === 0 && !prefs.recovery}
-          onClick={clearRecents}
+          onDelete={clearRecents}
           className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Trash2 className="size-3.5" />
-          Clear history and drafts
-        </button>
+          Clear history, drafts &amp; vault
+        </HoldButton>
       </div>
 
       <DraftList />

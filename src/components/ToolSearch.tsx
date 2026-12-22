@@ -1,5 +1,7 @@
 "use client";
 
+import { menuOrigin } from "@/components/MotionControls";
+
 import { ArrowRight, ArrowUpRight, Search, Terminal, Star, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -54,7 +56,9 @@ export function ToolSearch({ onPick, onDismiss }: {
     const resize = () => el.style.setProperty("--visible", (viewport?.height ?? window.innerHeight) + "px");
     resize();
     viewport?.addEventListener("resize", resize);
+    const opener = document.activeElement;
     el.showModal();
+    menuOrigin(el, opener);
     input.current?.focus();
     return () => {
       viewport?.removeEventListener("resize", resize);
@@ -94,7 +98,7 @@ export function ToolSearch({ onPick, onDismiss }: {
   }
 
   return (
-    <dialog ref={dialog} role="dialog" aria-label="Spotlight tool search" className={styles.dialog}
+    <dialog ref={dialog} role="dialog" aria-label="Spotlight tool search" className={styles.dialog + " wb-origin"}
       onKeyDown={(event) => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();

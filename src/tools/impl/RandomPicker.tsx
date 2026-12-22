@@ -1,5 +1,7 @@
 "use client";
 
+import { DecodeText, Odometer } from "@/components/MotionControls";
+
 import { Dices, Shuffle } from "lucide-react";
 import { useState } from "react";
 import { getCryptoRandomInt } from "@/lib/utilityTools";
@@ -92,7 +94,7 @@ export default function RandomPicker({ notify }: ToolComponentProps) {
 
           {winner && (
             <span className="rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3.5 py-1.5 font-[family-name:var(--font-mono)] text-sm font-bold text-[var(--accent)]">
-              {winner}
+              <DecodeText text={winner} />
             </span>
           )}
         </div>
@@ -134,7 +136,7 @@ export default function RandomPicker({ notify }: ToolComponentProps) {
               Generate Number
             </button>
             <span className="font-[family-name:var(--font-mono)] text-2xl font-bold text-[var(--text-primary)]">
-              {rolledInt ?? "—"}
+              {rolledInt === null ? "—" : <Odometer value={rolledInt} />}
             </span>
           </div>
         </div>
@@ -171,7 +173,7 @@ export default function RandomPicker({ notify }: ToolComponentProps) {
               Roll d{diceSides}
             </button>
             <span className="font-[family-name:var(--font-mono)] text-3xl font-bold text-[var(--accent)]">
-              {diceRoll ?? "—"}
+              {diceRoll === null ? "—" : <Odometer value={diceRoll} />}
             </span>
           </div>
         </div>

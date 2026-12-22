@@ -1,5 +1,7 @@
 "use client";
 
+import { ProgressButton } from "@/components/MotionControls";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getOfflinePlan, saveAssets } from "@/lib/offline";
 import { formatBytes, TOOLS } from "@/data/catalog";
@@ -87,16 +89,19 @@ export function OfflineSettings({ pins }: { pins: string[] }) {
         status || (!controlled ? "Reload this page to finish setting up offline access." :
         !plan?.missing.length ? "Selection ready offline." : online ? "Save before disconnecting." : "Reconnect to download missing resources.")}</p>
       <div className={styles.actions}>
-        {progress ? <button onClick={() => job.current?.abort()}>Stop download</button>
-          : confirm ? <>
+        {confirm ? <>
             <button onClick={clear}>Remove offline library</button>
             <button onClick={() => setConfirm(false)}>Cancel</button>
           </> : <>
-            <button disabled={!online || !plan?.missing.length} onClick={save}>
+            <ProgressButton className="wb-offline-save" disabled={!online || !plan?.missing.length} run={save}
+              fraction={progress && progress.total ? progress.done / progress.total : undefined}
+              label={progress ? progress.done === progress.total ? "Verifying…" : "Saving " + Math.floor(100 * progress.done / progress.total) + "%" : ""}>
               {mode === "all" ? "Save all tools offline" : selectedPins.length ? "Save pinned tools offline" : "Save app offline"}
-            </button>
-            <button onClick={() => void check()}>Check again</button>
-            {!!library?.stored && online && <button onClick={() => setConfirm(true)}>Remove downloads</button>}
+            </ProgressButton>
+            {progress ? <button onClick={() => job.current?.abort()}>Stop download</button> : <>
+              <button onClick={() => void check()}>Check again</button>
+              {!!library?.stored && online && <button onClick={() => setConfirm(true)}>Remove downloads</button>}
+            </>}
           </>}
       </div>
       {controlled && library && <details>

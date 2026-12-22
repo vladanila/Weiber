@@ -1,5 +1,7 @@
 "use client";
 
+import { HoldButton, wipeTheme } from "@/components/MotionControls";
+
 import { Check, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useApp } from "@/components/AppContext";
@@ -123,7 +125,7 @@ export default function SettingsPage() {
                 role="radio"
                 aria-checked={selected}
                 tabIndex={selected ? 0 : -1}
-                onClick={() => setTheme(opt.id)}
+                onClick={event => { if (!selected) wipeTheme(event.currentTarget, () => setTheme(opt.id)); }}
                 onKeyDown={(event) => {
                   const count = THEME_OPTIONS.length;
                   const keys: Record<string, number> = {
@@ -275,22 +277,21 @@ export default function SettingsPage() {
           </StudioLink>
         </div>
 
+        <p className="text-xs text-[var(--text-muted)]">Hold for one second and release, or tap to review before deleting.</p>
         <div className="flex flex-wrap gap-3 pt-1">
-          <button
-            type="button"
-            onClick={clearRecents}
+          <HoldButton
+            onDelete={clearRecents}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
           >
             Clear history, drafts &amp; vault
-          </button>
-          <button
-            type="button"
-            onClick={eraseAllData}
+          </HoldButton>
+          <HoldButton
+            onDelete={eraseAllData}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--rose)]/40 bg-[var(--rose)]/10 px-4 py-2 text-xs font-semibold text-[var(--rose)] hover:bg-[var(--rose)]/20"
           >
             <Trash2 className="size-3.5" />
             Reset all local data
-          </button>
+          </HoldButton>
         </div>
       </section>
       </div>

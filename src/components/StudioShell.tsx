@@ -1,11 +1,13 @@
 "use client";
 
+import { menuOrigin, wipeTheme } from "@/components/MotionControls";
+
 import { usePathname } from "next/navigation";
 import {
-  AlertTriangle, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, Clock,
+  AlertTriangle, ArrowRight, ArrowUpRight, ChevronDown, Clock,
   House, Info, Keyboard, LayoutGrid, Menu, Moon, Search, Settings, Sun, Workflow, X,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/components/AppContext";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { StudioLink } from "@/components/StudioLink";
@@ -56,8 +58,16 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const exploreRef = useRef<HTMLDivElement | null>(null);
 
+  const mobileTrigger = useRef<HTMLButtonElement>(null);
   const shortcutsDialogRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    const root = exploreRef.current;
+    const menu = root?.querySelector<HTMLElement>(".wb-categories-menu");
+    if (menu && root) menuOrigin(menu, root.querySelector("button"));
+    if (drawerRef.current) menuOrigin(drawerRef.current, mobileTrigger.current);
+  }, [exploreOpen, mobileDrawerOpen]);
 
   useEffect(() => {
     const dialog = shortcutsOpen ? shortcutsDialogRef.current
@@ -97,6 +107,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
+        if (exploreRef.current?.contains(document.activeElement)) exploreRef.current.querySelector("button")?.focus();
         setExploreOpen(false);
         setMobileDrawerOpen(false);
         setShortcutsOpen(false);
@@ -160,12 +171,12 @@ export function StudioShell({ children }: { children: ReactNode }) {
               <span>Search tools</span>
               <kbd>Ctrl K</kbd>
             </button>
-            <button className="wb-icon" type="button" onClick={toggleTheme}
+            <button className="wb-icon wb-theme-toggle" type="button" onClick={event => wipeTheme(event.currentTarget, toggleTheme)}
               aria-label={resolvedTheme === "dark" ? "Use light theme" : "Use dark theme"}>
               {resolvedTheme === "dark" ? <Sun /> : <Moon />}
             </button>
             <StudioLink href="/settings/" className="wb-icon wb-settings" aria-current={pathname === "/settings/" ? "page" : undefined} aria-label="Settings"><Settings /></StudioLink>
-            <button className="wb-icon wb-mobile" type="button" aria-label="Open menu"
+            <button ref={mobileTrigger} className="wb-icon wb-mobile" type="button" aria-label="Open menu"
               aria-expanded={mobileDrawerOpen} onClick={() => setMobileDrawerOpen(true)}><Menu /></button>
           </div>
         </div>
@@ -202,7 +213,11 @@ export function StudioShell({ children }: { children: ReactNode }) {
             className="glass-floating anim-spotlight pointer-events-auto flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium text-[var(--text-primary)]"
           >
             {toast.tone === "success" ? (
-              <CheckCircle2 className="size-4 shrink-0 text-[var(--accent)]" />
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                className="size-[18px] shrink-0">
+                <circle cx="12" cy="12" r="9.5" />
+                <path className="wb-success-mark" d="m7.5 12 3 3 6-6" strokeLinecap="round" strokeLinejoin="round" pathLength="1" />
+              </svg>
             ) : toast.tone === "warn" ? (
               <AlertTriangle className="size-4 shrink-0 text-[var(--amber)]" />
             ) : (
@@ -234,7 +249,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Mobile categories"
-            className="anim-drawer flex h-full w-80 max-w-[85vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
+            className="wb-origin anim-drawer flex h-full w-80 max-w-[85vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3.5">
               <StudioLink

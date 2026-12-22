@@ -1,5 +1,7 @@
 "use client";
 
+import { ProgressButton } from "@/components/MotionControls";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ArrowRight, Download, Files, Plus, X } from "lucide-react";
@@ -296,9 +298,11 @@ export function WorkflowStudio() {
             )}
           </fieldset>
           <div className={styles.run}>
-            {busy ? <button type="button" className="wb-button" onClick={cancel}>Cancel</button> :
-              <button type="button" className="wb-button wb-primary" disabled={!!error || files.length < (merge ? 2 : 1)}
-                onClick={() => void start("run")}>Run workflow <ArrowRight /></button>}
+            <ProgressButton className="wb-button wb-primary" disabled={!!error || files.length < (merge ? 2 : 1)}
+              label={progress ? progress.total > 1 ? "Processing " + progress.completed + "/" + progress.total : "Working…" : ""}
+              fraction={progress && progress.total > 1 ? progress.completed / progress.total : undefined}
+              run={() => void start("run")}>Run workflow <ArrowRight /></ProgressButton>
+            {busy && <button type="button" className="wb-button" onClick={cancel}>Cancel</button>}
             <span>{merge ? "Two or more PDFs → one PDF" : family === "audio" ? "One WAV per file" : "One output per file"}</span>
           </div>
           <div role="status" aria-live="polite">

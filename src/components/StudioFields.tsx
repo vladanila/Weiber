@@ -1,5 +1,7 @@
 "use client";
 
+import { Odometer } from "@/components/MotionControls";
+
 import { Minus, Plus } from "lucide-react";
 import type { ComponentProps, CSSProperties } from "react";
 
@@ -27,5 +29,5 @@ export function Level({ value, min = 0, max = 100, style, ...props }: ComponentP
 }
 
 export function Metric({ value }: { value: number }) {
-  return <span key={value} className="wb-metric">{value.toLocaleString()}</span>;
+  return <span className="wb-metric"><Odometer value={value} /></span>;
 }

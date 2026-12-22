@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { motionAllowed } from "./MotionControls";
 import { movePages } from "@/lib/imageLayout";
 import type { PageTile } from "@/lib/pdfTools";
 
@@ -16,7 +17,7 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
     const previous = boxes.current;
     boxes.current = new Map();
     if (!grid.current) return;
-    const animate = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const animate = motionAllowed();
     for (const el of grid.current.querySelectorAll<HTMLElement>("[data-page-id]")) {
       const id = el.dataset.pageId!;
       const rect = { x: el.offsetLeft, y: el.offsetTop };
@@ -47,13 +48,29 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
     let x = event.clientX, y = event.clientY;
     let target = -1, after = false, frame = 0;
     const badge = document.createElement("div");
-    badge.className = "fixed pointer-events-none z-[9999] rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-bold text-white shadow-xl";
-    badge.textContent = group ? ids.size + " pages" : "Page " + (tiles.indexOf(tile) + 1);
+    badge.className = "wb-lift";
+    badge.setAttribute("aria-hidden", "true");
+    badge.toggleAttribute("data-group", group);
+    const source = handle.closest("[data-page-id]")?.querySelector("canvas");
+    if (source && source.width && source.height) {
+      const thumb = document.createElement("canvas");
+      const scale = 160 / Math.max(source.width, source.height);
+      thumb.width = Math.max(1, Math.round(source.width * scale));
+      thumb.height = Math.max(1, Math.round(source.height * scale));
+      const context = thumb.getContext("2d");
+      if (context) {
+        context.drawImage(source, 0, 0, thumb.width, thumb.height);
+        badge.append(thumb);
+      }
+    }
+    badge.append(group ? ids.size + " pages" : "Page " + (tiles.indexOf(tile) + 1));
     document.body.append(badge);
+    const width = badge.offsetWidth, height = badge.offsetHeight;
 
     function locate() {
-      badge.style.left = Math.max(0, Math.min(x + 12, window.innerWidth - badge.offsetWidth)) + "px";
-      badge.style.top = (y - 42) + "px";
+      const left = Math.max(6, Math.min(x + 14, window.innerWidth - width - 6));
+      const top = Math.max(6, Math.min(y - height - 8, window.innerHeight - height - 6));
+      badge.style.translate = left + "px " + top + "px";
       let best = Infinity, index = -1, end = false;
       cards.forEach((card, i) => {
         const rect = card.getBoundingClientRect();
@@ -117,7 +134,7 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
 
   function marker(i: number) {
     if (!drag) return "";
-    if (drag.ids.has(tiles[i].uid)) return "opacity-40";
+    if (drag.ids.has(tiles[i].uid)) return "wb-lifted opacity-40";
     if (drag.target !== i) return "";
     if (drag.vertical) return drag.after ? "shadow-[0_5px_var(--accent)]" : "shadow-[0_-5px_var(--accent)]";
     return drag.after ? "shadow-[5px_0_var(--accent)]" : "shadow-[-5px_0_var(--accent)]";

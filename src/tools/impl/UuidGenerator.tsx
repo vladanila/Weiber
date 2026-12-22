@@ -1,5 +1,7 @@
 "use client";
 
+import { DecodeText, Odometer } from "@/components/MotionControls";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { Copy, Download, RefreshCw } from "lucide-react";
@@ -105,7 +107,7 @@ export default function UuidGenerator({ notify }: ToolComponentProps) {
                 className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2"
               >
                 <span className="truncate font-[family-name:var(--font-mono)] text-xs font-semibold text-[var(--text-primary)]">
-                  {tok}
+                  {kind === "uuid-v4" && i < 8 ? <DecodeText text={tok} /> : tok}
                 </span>
                 <button
                   type="button"
@@ -139,6 +141,7 @@ export default function UuidGenerator({ notify }: ToolComponentProps) {
                 <button
                   key={opt.id}
                   type="button"
+                  aria-pressed={kind === opt.id}
                   onClick={() => setKind(opt.id)}
                   className={`w-full rounded-xl border px-3 py-2 text-left font-medium ${
                     kind === opt.id
@@ -156,7 +159,7 @@ export default function UuidGenerator({ notify }: ToolComponentProps) {
             <div className="flex justify-between">
               <span className="font-semibold text-[var(--text-primary)]">Batch Count</span>
               <span className="font-[family-name:var(--font-mono)] font-bold text-[var(--accent)]">
-                {count}
+                <Odometer value={count} />
               </span>
             </div>
             <input

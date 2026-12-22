@@ -1,5 +1,7 @@
 "use client";
 
+import { HoldButton } from "@/components/MotionControls";
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArchiveRestore, Save, Trash2 } from "lucide-react";
 import { useApp } from "./AppContext";
@@ -44,7 +46,6 @@ function ActiveDraft<T>({ scope, generation, value, apply, parse, disabled, sett
   const [offer, setOffer] = useState(() => unpack(initial, generation));
   const [status, setStatus] = useState("Autosave on");
   const [saved, setSaved] = useState(!!offer);
-  const [confirm, setConfirm] = useState(false);
   const raw = useRef(initial);
   const flush = useRef<(() => void) | null>(null);
   const previous = useRef(value);
@@ -119,11 +120,9 @@ function ActiveDraft<T>({ scope, generation, value, apply, parse, disabled, sett
     apply(parsed);
     setOffer(null);
     setStatus("Draft restored");
-    setConfirm(false);
   }
 
   function discard() {
-    setConfirm(false);
     if (readDraft(scope) !== raw.current) {
       setStatus(messages.conflict);
       raw.current = readDraft(scope);
@@ -147,14 +146,9 @@ function ActiveDraft<T>({ scope, generation, value, apply, parse, disabled, sett
         {offer && status === "Autosave on" ? "Restore or discard before autosaving." : status}
         {settingsOnly && <small>Settings only. Open source files separately.</small>}
       </div>
-      {confirm ? <>
-        <button onClick={discard}>Delete draft</button>
-        <button onClick={() => setConfirm(false)}>Cancel</button>
-      </> : <>
-        {offer ? <button disabled={disabled} onClick={restore}><ArchiveRestore /> Restore draft</button>
-          : <button disabled={disabled} onClick={save}><Save /> Save draft</button>}
-        {saved && <button onClick={() => setConfirm(true)}>Discard</button>}
-      </>}
+      {offer ? <button disabled={disabled} onClick={restore}><ArchiveRestore /> Restore draft</button>
+        : <button disabled={disabled} onClick={save}><Save /> Save draft</button>}
+      {saved && <HoldButton disabled={disabled} onDelete={discard}>Delete draft</HoldButton>}
     </div>
   );
 }
@@ -230,7 +224,6 @@ export function ContinueDrafts() {
 
 export function DraftList() {
   const { prefs, notify } = useApp();
-  const [remove, setRemove] = useState("");
   const items = useDrafts();
   return (
     <section className={styles.panel} id="drafts">
@@ -245,10 +238,9 @@ export function DraftList() {
               <StudioLink href={draftPath(scope)}>
                 {draftTitle(scope)}<small>{new Date(savedAt).toLocaleString()}</small>
               </StudioLink>
-              {remove === scope ? <>
-                <button onClick={() => { if (!deleteDraft(scope)) notify("Could not delete draft", "warn"); setRemove(""); }}>Delete draft</button>
-                <button onClick={() => setRemove("")}>Cancel</button>
-              </> : <button aria-label={`Delete ${draftTitle(scope)} draft`} onClick={() => setRemove(scope)}><Trash2 /></button>}
+              <HoldButton label={`Delete ${draftTitle(scope)} draft`} onDelete={() => {
+                if (!deleteDraft(scope)) notify("Could not delete draft", "warn");
+              }}><Trash2 /> Delete draft</HoldButton>
             </div>
           ))}
         </>}

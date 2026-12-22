@@ -1,10 +1,13 @@
 "use client";
 
+import { menuOrigin } from "@/components/MotionControls";
+
 import {
   Check, Plus, Columns2, ArrowUpRight, ChevronRight, CircleHelp, Clock, Copy, LayoutGrid, Link2, Maximize2,
   Minimize2, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Star, Workflow, X,
 } from "lucide-react";
 import { Activity, Suspense, useEffectEvent, useCallback, useEffect, useRef, useState } from "react";
+import { ToolChunkFallback } from "./ToolChunkFallback";
 import { useApp } from "@/components/AppContext";
 import { emptyArtwork } from "@/lib/emptyArtwork";
 import { ToolIcon } from "@/components/CategoryIcon";
@@ -219,6 +222,11 @@ function ToolPane({
   const [focusMode, setFocusMode] = useState(false);
   const [details, setDetails] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
+  function openSwitcher(trigger: HTMLElement) {
+    if (!drawer.current) return;
+    drawer.current.showModal();
+    menuOrigin(drawer.current, trigger);
+  }
   const [imageDock, setImageDock] = useState<HTMLDivElement | null>(null);
   const surface = useRef<HTMLDivElement>(null);
 
@@ -322,7 +330,7 @@ function ToolPane({
             {prefs.hideToolRail ? <PanelLeftOpen /> : <PanelLeftClose />}
             {prefs.hideToolRail ? "Expand tools" : "Collapse tools"}
           </button>}
-          <button className={styles.switch} aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
+          <button className={styles.switch} aria-haspopup="dialog" onClick={event => openSwitcher(event.currentTarget)}>
             <LayoutGrid /> Switch
           </button>
           <button aria-label={isFav ? "Pinned" : "Pin tool"} data-hint={isFav ? "Unpin tool" : "Pin tool"} className="wb-pin" aria-pressed={isFav} onClick={() => toggleFavorite(tool.slug)}>
@@ -374,13 +382,7 @@ function ToolPane({
                 ) : `Reading ${textFile.name}…`}
               </div>
             ) : RegisteredTool ? (
-              <Suspense
-                fallback={
-                  <div className="studio-card flex min-h-[320px] items-center justify-center rounded-3xl p-8 text-sm text-[var(--text-muted)]">
-                    Loading {tool.name} module…
-                  </div>
-                }
-              >
+              <Suspense fallback={<ToolChunkFallback />}>
                 <WorkspaceScope.Provider value={tool.slug}>
                   <ImageDock.Provider value={imageDock}>
                     <RegisteredTool
@@ -406,7 +408,7 @@ function ToolPane({
           </div>
         </div>
       </div>
-      <dialog className={styles.drawer} ref={drawer} aria-label="Tool switcher"
+      <dialog className={styles.drawer + " wb-origin"} ref={drawer} aria-label="Tool switcher"
         onClick={(event) => {
           if (event.target === event.currentTarget || (event.target as Element).closest("a")) drawer.current?.close();
         }}>
@@ -421,7 +423,7 @@ function ToolPane({
       <nav aria-label="Workspace actions" className={`wb-bottom ${styles.dock}`}>
         <button onClick={() => jump()}><PanelLeftOpen />Editor</button>
         <button className={styles.adjust} onClick={() => jump(true)}><SlidersHorizontal />Controls</button>
-        <button aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><LayoutGrid />Switch</button>
+        <button aria-haspopup="dialog" onClick={event => openSwitcher(event.currentTarget)}><LayoutGrid />Switch</button>
         <button aria-haspopup="dialog" onClick={() => setSearchOpen(true)}><Search />Search</button>
         {focusButton}
         <div ref={setImageDock} style={{ display: "contents" }} />

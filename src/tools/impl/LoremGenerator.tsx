@@ -1,5 +1,7 @@
 "use client";
 
+import { DecodeText, Odometer } from "@/components/MotionControls";
+
 import { WorkspaceSplit } from "@/components/WorkspaceSplit";
 
 import { Copy, RefreshCw } from "lucide-react";
@@ -55,13 +57,15 @@ export default function LoremGenerator({ notify }: ToolComponentProps) {
 
       <WorkspaceSplit initial={290}>
         <div className="border-b border-[var(--border-subtle)] p-5 sm:p-6 lg:border-b-0 lg:border-r">
-          <textarea
-            readOnly
-            aria-label="Generated placeholder text"
-            rows={12}
-            value={output}
-            className="h-full min-h-[280px] w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4 text-sm leading-relaxed text-[var(--text-primary)]"
-          />
+          <DecodeText text={output} block>
+            <textarea
+              readOnly
+              aria-label="Generated placeholder text"
+              rows={12}
+              value={output}
+              className="h-full min-h-[280px] w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-4 text-sm leading-relaxed text-[var(--text-primary)]"
+            />
+          </DecodeText>
         </div>
 
         <aside className="space-y-4 bg-[var(--bg-elevated)]/40 p-5 text-xs">
@@ -72,6 +76,7 @@ export default function LoremGenerator({ notify }: ToolComponentProps) {
                 <button
                   key={u}
                   type="button"
+                  aria-pressed={unit === u}
                   onClick={() => setUnit(u)}
                   className={`rounded-xl border py-2 font-medium capitalize ${
                     unit === u
@@ -89,7 +94,7 @@ export default function LoremGenerator({ notify }: ToolComponentProps) {
             <div className="flex justify-between">
               <span className="font-semibold text-[var(--text-primary)]">Count</span>
               <span className="font-[family-name:var(--font-mono)] font-bold text-[var(--accent)]">
-                {count}
+                <Odometer value={count} />
               </span>
             </div>
             <input
@@ -114,6 +119,7 @@ export default function LoremGenerator({ notify }: ToolComponentProps) {
                 <button
                   key={t.id}
                   type="button"
+                  aria-pressed={tone === t.id}
                   onClick={() => setTone(t.id)}
                   className={`rounded-xl border py-2 font-medium ${
                     tone === t.id
@@ -143,7 +149,7 @@ export default function LoremGenerator({ notify }: ToolComponentProps) {
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-elevated)]/70 px-6 py-2.5 text-xs">
         <span className="font-medium text-[var(--accent)]">
-          {output.split(/\s+/).filter(Boolean).length} words generated
+          <Odometer value={output.split(/\s+/).filter(Boolean).length} /> words generated
         </span>
         <span className="text-[var(--text-muted)]">Generated offline · 0 bytes uploaded</span>
       </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { ProgressButton, Odometer } from "@/components/MotionControls";
+
 import { LayoutControls, EnlargedPage, OutputPanel, useAssemblyPreview } from "@/components/AssemblyPreview";
 import { usePageDrag } from "@/components/usePageDrag";
 import { defaultLayout, pageCount, type ImageLayout } from "@/lib/imageLayout";
@@ -44,6 +46,7 @@ export default function PdfWorkbench({
   const [tiles, setTiles, history, resetTiles] = useEditHistory<PageTile[]>([]);
   const [prepared, setPrepared] = useState<{ file: File; tiles: PageTile[]; watermarkText: string; layout?: ImageLayout } | null>(null);
   const [watermarkText, setWatermarkText] = useState("");
+  const [exporting, setExporting] = useState<"all" | "selected" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -268,6 +271,7 @@ export default function PdfWorkbench({
       return;
     }
     setBusy(true);
+    if (!prepare) setExporting(onlySelected ? "selected" : "all");
     try {
       const cached = onlySelected === selectedOnly ? preview?.bytes : undefined;
       const pdfBytes = cached ?? await assemblePdfDocument(docsMap, subset, {
@@ -290,6 +294,7 @@ export default function PdfWorkbench({
       );
     } finally {
       setBusy(false);
+      setExporting(null);
     }
   };
 
@@ -394,28 +399,28 @@ export default function PdfWorkbench({
 
         <div className="flex flex-wrap items-center gap-2">
           {selectedCount > 0 && selectedCount < tiles.length && (
-            <button
-              type="button"
+            <ProgressButton
+              label={exporting === "selected" ? "Creating PDF…" : ""}
               disabled={busy}
-              onClick={() => void handleExportPdf(true)}
+              run={() => void handleExportPdf(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent)]"
             >
               <Download className="size-3.5" />
               <span>Export Selected ({pageCount(tiles.filter(t => t.selected), activeLayout)})</span>
-            </button>
+            </ProgressButton>
           )}
 
-          <button
-            type="button"
+          <ProgressButton
+            label={exporting === "all" ? "Creating PDF…" : ""}
             disabled={busy || tiles.length === 0}
-            onClick={() => void handleExportPdf(false)}
+            run={() => void handleExportPdf(false)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] hover:bg-[var(--accent-hover)] disabled:opacity-50"
           >
             <Download className="size-3.5" />
             <span>
               {preset.exportLabel} ({pageCount(tiles, activeLayout)})
             </span>
-          </button>
+          </ProgressButton>
         </div>
       </div>
 
@@ -626,13 +631,13 @@ export default function PdfWorkbench({
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
                 <p className="text-[11px] text-[var(--text-muted)]">Source Docs</p>
                 <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
-                  {new Set(tiles.map((tile) => tile.docId)).size}
+                  <Odometer value={new Set(tiles.map((tile) => tile.docId)).size} />
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
                 <p className="text-[11px] text-[var(--text-muted)]">Output Pages</p>
                 <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
-                  {pageCount(tiles, activeLayout)}
+                  <Odometer value={pageCount(tiles, activeLayout)} />
                 </p>
               </div>
             </div>
