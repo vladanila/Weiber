@@ -17,7 +17,8 @@ export const defaultLayout: ImageLayout = {
 };
 
 export function pageCount(tiles: PageTile[], layout?: ImageLayout) {
-  return Math.ceil(tiles.length / (layout && layout.paper !== "Original" ? layout.perPage : 1));
+  if (!layout) return tiles.reduce((sum, tile) => sum + (tile.wholePdfPages ?? 1), 0);
+  return Math.ceil(tiles.length / (layout.paper !== "Original" ? layout.perPage : 1));
 }
 
 // The insertion boundary is indexed in the original list, before lifting any cards.

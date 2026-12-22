@@ -97,7 +97,7 @@ export function EnlargedPage({ tiles, docs, initial, close }: {
     node.showModal();
     return () => node.close();
   }, []);
-  return <dialog ref={dialog} aria-label="Enlarged page" onCancel={close}
+  return <dialog ref={dialog} aria-label={tile.wholePdfPages ? "PDF cover" : "Enlarged page"} onCancel={close}
     className="m-auto w-[min(92vw,860px)] rounded-3xl bg-[var(--bg-surface)] p-5 text-[var(--text-primary)] shadow-xl backdrop:bg-black/60"
     onKeyDown={e => {
       if (e.key === "ArrowLeft" && index) setIndex(index - 1);
@@ -111,7 +111,7 @@ export function EnlargedPage({ tiles, docs, initial, close }: {
       rotation={tile.rotationDelta} large />
     <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs">
       <button type="button" className="wb-button" disabled={!index} onClick={() => setIndex(index - 1)}>Previous</button>
-      <span aria-live="polite">Page {index + 1} of {tiles.length}</span>
+      <span aria-live="polite">{tile.wholePdfPages ? "PDF" : "Page"} {index + 1} of {tiles.length}</span>
       <button type="button" className="wb-button" disabled={index === tiles.length - 1} onClick={() => setIndex(index + 1)}>Next</button>
     </div>
   </dialog>;

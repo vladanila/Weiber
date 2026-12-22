@@ -22,10 +22,12 @@ export interface PageTile {
   heightPt: number;
   rotationDelta: number; // 0 | 90 | 180 | 270
   selected: boolean;
+  // In Merge PDF a single cover represents all pages of a source file.
+  wholePdfPages?: number;
 }
 
 export async function inspectFilesForWorkbench(
-  files: File[]
+  files: File[], mode: "pages" | "files" = "pages"
 ): Promise<{ docs: SourceDocument[]; pages: PageTile[] }> {
   const docs: SourceDocument[] = [];
   const pages: PageTile[] = [];
@@ -41,6 +43,7 @@ export async function inspectFilesForWorkbench(
     if (isPdf) {
       const pdf = await PDFDocument.load(bytes, { ignoreEncryption: false, updateMetadata: false });
       const pdfPages = pdf.getPages();
+      if (mode === "files" && !pdfPages.length) throw new Error(file.name + " has no pages to merge.");
       docs.push({
         id,
         name: file.name,
@@ -49,13 +52,15 @@ export async function inspectFilesForWorkbench(
         pageCount: pdfPages.length,
       });
 
-      pdfPages.forEach((p, idx) => {
+      const thumbnails = mode === "files" ? pdfPages.slice(0, 1) : pdfPages;
+      thumbnails.forEach((p, idx) => {
         const size = p.getSize();
         pages.push({
           uid: `${id}-p${idx}-${Math.random().toString(36).slice(2, 6)}`,
           docId: id,
           docName: file.name,
           sourcePageIndex: idx,
+          wholePdfPages: mode === "files" ? pdfPages.length : undefined,
           kind: "pdf",
           widthPt: Math.round(size.width),
           heightPt: Math.round(size.height),
@@ -63,6 +68,8 @@ export async function inspectFilesForWorkbench(
           selected: true,
         });
       });
+    } else if (mode === "files") {
+      throw new Error("Choose PDF files to merge.");
     } else if (
       file.type === "image/png" ||
       file.type === "image/jpeg" ||
@@ -122,10 +129,12 @@ export async function assemblePdfDocument(
         parsed = await PDFDocument.load(src.bytes, { updateMetadata: false });
         loadedPdfCache.set(src.id, parsed);
       }
-      const [copied] = await outDoc.copyPages(parsed, [tile.sourcePageIndex]);
-      const currentRot = copied.getRotation().angle;
-      copied.setRotation(degrees((currentRot + tile.rotationDelta) % 360));
-      outDoc.addPage(copied);
+      const indices = tile.wholePdfPages ? parsed.getPageIndices() : [tile.sourcePageIndex];
+      for (const copied of await outDoc.copyPages(parsed, indices)) {
+        const currentRot = copied.getRotation().angle;
+        copied.setRotation(degrees((currentRot + tile.rotationDelta) % 360));
+        outDoc.addPage(copied);
+      }
     } else {
       const isPng = src.name.toLowerCase().endsWith(".png");
       const img = isPng

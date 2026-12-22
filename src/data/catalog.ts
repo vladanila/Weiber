@@ -574,13 +574,13 @@ export const TOOLS: ToolEntry[] = [
     categoryId: "pdf",
     tagline: "Combine multiple PDFs cleanly",
     description:
-      "Append multiple PDF documents, organize page order, and combine them into one file offline.",
+      "Drag PDF files into order and merge them offline. Each document keeps its original page order.",
     engineTarget: "Web Worker",
     accepts: ["pdf"],
     tags: ["pdf", "merge", "combine", "join"],
     popular: true,
     formatBadge: "PDF",
-    capabilities: ["Multi-File Drop", "Page Reorder", "Clean Export"],
+    capabilities: ["Multi-File Drop", "Drag to Reorder PDFs", "Clean Export"],
   },
   {
     slug: "images-to-pdf",

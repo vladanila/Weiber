@@ -42,6 +42,8 @@ export default function PdfWorkbench({
   onRecordFile,
   notify,
 }: ToolComponentProps) {
+  const merge = tool.slug === "merge-pdf";
+  const itemName = merge ? "PDF" : "page";
   const [docs, setDocs] = useState<SourceDocument[]>([]);
   const [tiles, setTiles, history, resetTiles] = useEditHistory<PageTile[]>([]);
   const [prepared, setPrepared] = useState<{ file: File; tiles: PageTile[]; watermarkText: string; layout?: ImageLayout } | null>(null);
@@ -60,7 +62,7 @@ export default function PdfWorkbench({
         return {
           accept: ".pdf,application/pdf",
           emptyTitle: "Drop two or more PDFs to merge in any order",
-          emptyBody: "Combine documents, rearrange pages if needed, and export one clean merged PDF locally via pdf-lib.",
+          emptyBody: "Drag the files left or right to set the merge order. Pages stay in their original order within each PDF.",
           addLabel: "Add PDFs",
           exportLabel: "Merge & Export",
         };
@@ -116,7 +118,7 @@ export default function PdfWorkbench({
         // PDF embedding accepts JPEG/PNG. Decode other browser image formats once.
         const inputs: File[] = [];
         for (const file of files) {
-          if (!file.type.startsWith("image/") || ["image/png", "image/jpeg"].includes(file.type)) {
+          if (merge || !file.type.startsWith("image/") || ["image/png", "image/jpeg"].includes(file.type)) {
             inputs.push(file);
             continue;
           }
@@ -130,14 +132,14 @@ export default function PdfWorkbench({
             image.release();
           }
         }
-        const res = await inspectFilesForWorkbench(inputs);
+        const res = await inspectFilesForWorkbench(inputs, merge ? "files" : "pages");
         setDocs((prev) => [...prev, ...res.docs]);
         setTiles((prev) => [...prev, ...res.pages]);
         for (const f of files) {
           onRecordFile(f, tool.slug);
         }
         notify(
-          `Added ${res.pages.length} ${res.pages.length === 1 ? "page" : "pages"} locally`,
+          `Added ${res.pages.length} ${itemName}${res.pages.length === 1 ? "" : "s"} locally`,
           "success"
         );
       } catch (err) {
@@ -149,7 +151,7 @@ export default function PdfWorkbench({
         setBusy(false);
       }
     },
-    [notify, onRecordFile, tool.slug, setTiles]
+    [notify, onRecordFile, tool.slug, setTiles, merge, itemName]
   );
 
   useEffect(() => {
@@ -204,11 +206,12 @@ export default function PdfWorkbench({
     watermarkText, layout: activeLayout,
   }), [docsMap, tiles, selectedOnly, watermarkText, activeLayout]);
   const preview = useAssemblyPreview(request, view !== "grid");
-  const { grid, start, marker } = usePageDrag(tiles, setTiles);
+  const { grid, start, marker, revealFile } = usePageDrag(tiles, setTiles);
 
   const moveTile = (idx: number, delta: -1 | 1) => {
     const nextIdx = idx + delta;
     if (nextIdx < 0 || nextIdx >= tiles.length) return;
+    if (merge) revealFile(tiles[idx].uid);
     setTiles((prev) => {
       const copy = [...prev];
       const [item] = copy.splice(idx, 1);
@@ -239,7 +242,7 @@ export default function PdfWorkbench({
       copy.splice(idx + 1, 0, clone);
       return copy;
     });
-    notify("Duplicated page", "info");
+    notify("Duplicated " + itemName, "info");
   };
 
   const deleteTile = (uid: string) => {
@@ -249,13 +252,13 @@ export default function PdfWorkbench({
   const deleteSelectedTiles = () => {
     if (selectedCount === 0) return;
     setTiles((prev) => prev.filter((t) => !t.selected));
-    notify(`Removed ${selectedCount} selected pages`, "info");
+    notify(`Removed ${selectedCount} selected ${itemName}${selectedCount === 1 ? "" : "s"}`, "info");
   };
 
   const reverseTiles = () => {
     if (tiles.length < 2) return;
     setTiles((prev) => [...prev].reverse());
-    notify("Reversed page order", "info");
+    notify("Reversed " + itemName + " order", "info");
   };
 
   const toggleSelect = (uid: string) => {
@@ -406,7 +409,7 @@ export default function PdfWorkbench({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent)]"
             >
               <Download className="size-3.5" />
-              <span>Export Selected ({pageCount(tiles.filter(t => t.selected), activeLayout)})</span>
+              <span>Export Selected ({merge ? selectedCount : pageCount(tiles.filter(t => t.selected), activeLayout)})</span>
             </ProgressButton>
           )}
 
@@ -418,7 +421,7 @@ export default function PdfWorkbench({
           >
             <Download className="size-3.5" />
             <span>
-              {preset.exportLabel} ({pageCount(tiles, activeLayout)})
+              {preset.exportLabel} ({merge ? tiles.length + (tiles.length === 1 ? " PDF" : " PDFs") : pageCount(tiles, activeLayout)})
             </span>
           </ProgressButton>
         </div>
@@ -492,7 +495,7 @@ export default function PdfWorkbench({
                 <button type="button" key={mode} aria-pressed={(view === "selected" && !partial ? "all" : view) === mode}
                   onClick={() => setView(mode)}
                   className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-[var(--accent)]">
-                  {mode === "grid" ? "Arrange" : mode === "all" ? "Preview PDF" : "Preview selected"}
+                  {mode === "grid" ? (merge ? "Arrange PDFs" : "Arrange") : mode === "all" ? "Preview PDF" : "Preview selected"}
                 </button>
               ))}
               {view === "grid" && <label className="flex items-center gap-2 sm:ml-auto">Thumbnail size
@@ -502,18 +505,27 @@ export default function PdfWorkbench({
             </div>
             {view !== "grid" ? <OutputPanel request={request} result={preview} /> : <>
             <p className="mb-4 text-xs leading-relaxed text-[var(--text-muted)]">
-              {partial && selectedCount > 1
+              {merge ? "Drag a PDF left or right, or use the arrows. Pages within each PDF stay in order."
+                : partial && selectedCount > 1
                 ? "Drag the handle on a checked page to move the " + selectedCount + " selected pages together."
-                : "Drag a handle to move a page. For group moves, check only the pages you want to move."} Click a preview to enlarge it.
+                : "Drag a handle to move a page. For group moves, check only the pages you want to move. Click a preview to enlarge it."}
             </p>
-            <div ref={grid} className="relative grid gap-3" style={{
-              gridTemplateColumns: "repeat(auto-fill,minmax(min(100%, " + (148 + size * .53) + "px), 1fr))",
+            <div ref={grid} aria-label={merge ? "PDF merge order" : undefined} role={merge ? "group" : undefined}
+              className={merge ? "relative flex gap-3 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-4" : "relative grid gap-3"} style={{
+              gridTemplateColumns: merge ? undefined : "repeat(auto-fill,minmax(min(100%, " + (148 + size * .53) + "px), 1fr))",
               "--thumbnail-height": size + "px",
             } as React.CSSProperties}>
               {tiles.map((tile, idx) => (
                 <div
                   key={tile.uid} data-page-id={tile.uid}
-                  className={`min-w-0 flex flex-col justify-between rounded-2xl border p-3 transition-colors ${marker[idx]} ${
+                  style={merge ? {
+                    flex: "0 1 " + (146 + size * .42) + "px",
+                    minWidth: "min(100%, " + (164 + size * .125) + "px)",
+                  } : undefined}
+                  onPointerDown={merge ? e => {
+                    if (!(e.target as Element).closest("button, label, input")) start(e, tile);
+                  } : undefined}
+                  className={`min-w-0 flex flex-col justify-between rounded-2xl border p-3 transition-colors ${merge && tiles.length > 1 ? "cursor-grab select-none active:cursor-grabbing" : ""} ${marker[idx]} ${
                     tile.selected
                       ? "border-[var(--accent)]/60 bg-[var(--bg-elevated)]/60"
                       : "border-[var(--border-subtle)] bg-[var(--bg-surface)] opacity-70"
@@ -523,7 +535,7 @@ export default function PdfWorkbench({
                     <div className="flex items-center justify-between gap-2">
                       {tiles.length > 1 && <span title="Drag to move" aria-hidden="true"
                         className="grid size-9 shrink-0 touch-none cursor-grab select-none place-items-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--accent-soft)] active:cursor-grabbing"
-                        onPointerDown={e => start(e, tile)}><GripVertical size={19} /></span>}
+                        onPointerDown={merge ? undefined : e => start(e, tile)}><GripVertical size={19} /></span>}
                       <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[var(--text-primary)]">
                         <input
                           type="checkbox"
@@ -531,7 +543,7 @@ export default function PdfWorkbench({
                           onChange={() => toggleSelect(tile.uid)}
                           className="size-4 accent-[var(--accent)]"
                         />
-                        <span>Page {idx + 1}</span>
+                        <span>{merge ? "PDF" : "Page"} {idx + 1}</span>
                       </label>
                       {tile.rotationDelta !== 0 && (
                         <span className="rounded bg-[var(--amber-soft)] px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[var(--amber)]">
@@ -541,21 +553,35 @@ export default function PdfWorkbench({
                     </div>
 
                     <div className="mt-3 flex flex-col gap-2 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-center">
-                      <button type="button" aria-label={"Enlarge page " + (idx + 1)} onClick={() => setZoom(idx)}
-                        className="group relative block w-full cursor-zoom-in">
-                        <Maximize2 size={15} className="absolute right-1 top-1 text-[var(--accent)] opacity-60 group-hover:opacity-100" />
-                        <PagePreview bytes={docsMap.get(tile.docId)!.bytes} page={tile.sourcePageIndex + 1}
-                        image={tile.kind === "image"} rotation={tile.rotationDelta} />
-                      </button>
-                      <p className="w-full truncate font-[family-name:var(--font-mono)] text-[11px] font-medium text-[var(--text-primary)]">
-                        {tile.docName}
-                      </p>
-                      <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                        {tile.kind === "pdf"
-                          ? `Source p.${tile.sourcePageIndex + 1}`
-                          : "Embedded Image"}{" "}
-                        {tile.kind === "pdf" && <> · {tile.widthPt}×{tile.heightPt} pt</>}
-                      </p>
+                      {merge ? <>
+                        <div className="relative w-full touch-pan-y">
+                          <PagePreview bytes={docsMap.get(tile.docId)!.bytes} page={1} rotation={tile.rotationDelta} />
+                          <button type="button" aria-label={"Enlarge PDF " + (idx + 1)} onClick={() => setZoom(idx)}
+                            className="absolute top-1 right-1 grid size-8 place-items-center rounded-lg bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm">
+                            <Maximize2 size={15} />
+                          </button>
+                        </div>
+                        <p className="w-full line-clamp-2 text-xs font-semibold [overflow-wrap:anywhere]" title={tile.docName}>{tile.docName}</p>
+                        <p className="text-xs text-[var(--text-muted)]">
+                          {tile.wholePdfPages} {tile.wholePdfPages === 1 ? "page" : "pages"}
+                        </p>
+                      </> : <>
+                        <button type="button" aria-label={"Enlarge page " + (idx + 1)} onClick={() => setZoom(idx)}
+                          className="group relative block w-full cursor-zoom-in">
+                          <Maximize2 size={15} className="absolute right-1 top-1 text-[var(--accent)] opacity-60 group-hover:opacity-100" />
+                          <PagePreview bytes={docsMap.get(tile.docId)!.bytes} page={tile.sourcePageIndex + 1}
+                          image={tile.kind === "image"} rotation={tile.rotationDelta} />
+                        </button>
+                        <p className="w-full truncate font-[family-name:var(--font-mono)] text-[11px] font-medium text-[var(--text-primary)]">
+                          {tile.docName}
+                        </p>
+                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                          {tile.kind === "pdf"
+                            ? `Source p.${tile.sourcePageIndex + 1}`
+                            : "Embedded Image"}{" "}
+                          {tile.kind === "pdf" && <> · {tile.widthPt}×{tile.heightPt} pt</>}
+                        </p>
+                      </>}
                     </div>
                   </div>
 
@@ -565,7 +591,7 @@ export default function PdfWorkbench({
                         type="button"
                         disabled={idx === 0}
                         onClick={() => moveTile(idx, -1)}
-                        aria-label={`Move page ${idx + 1} left`}
+                        aria-label={`Move ${itemName} ${idx + 1} left`}
                         className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35"
                       >
                         <ArrowLeft className="size-3.5" />
@@ -574,7 +600,7 @@ export default function PdfWorkbench({
                         type="button"
                         disabled={idx === tiles.length - 1}
                         onClick={() => moveTile(idx, 1)}
-                        aria-label={`Move page ${idx + 1} right`}
+                        aria-label={`Move ${itemName} ${idx + 1} right`}
                         className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-35"
                       >
                         <ArrowRight className="size-3.5" />
@@ -585,7 +611,7 @@ export default function PdfWorkbench({
                       <button
                         type="button"
                         onClick={() => rotateTile(tile.uid)}
-                        aria-label={`Rotate page ${idx + 1}`}
+                        aria-label={`Rotate ${itemName} ${idx + 1}`}
                         className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
                       >
                         <RotateCw className="size-3.5" />
@@ -593,7 +619,7 @@ export default function PdfWorkbench({
                       <button
                         type="button"
                         onClick={() => duplicateTile(idx)}
-                        aria-label={`Duplicate page ${idx + 1}`}
+                        aria-label={`Duplicate ${itemName} ${idx + 1}`}
                         className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
                       >
                         <CopyPlus className="size-3.5" />
@@ -601,7 +627,7 @@ export default function PdfWorkbench({
                       <button
                         type="button"
                         onClick={() => deleteTile(tile.uid)}
-                        aria-label={`Delete page ${idx + 1}`}
+                        aria-label={`Delete ${itemName} ${idx + 1}`}
                         className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-muted)] hover:border-[var(--rose)] hover:text-[var(--rose)]"
                       >
                         <Trash2 className="size-3.5" />
@@ -629,9 +655,9 @@ export default function PdfWorkbench({
             </h2>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
-                <p className="text-[11px] text-[var(--text-muted)]">Source Docs</p>
+                <p className="text-[11px] text-[var(--text-muted)]">{merge ? "PDF files" : "Source Docs"}</p>
                 <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
-                  <Odometer value={new Set(tiles.map((tile) => tile.docId)).size} />
+                  <Odometer value={merge ? tiles.length : new Set(tiles.map((tile) => tile.docId)).size} />
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
@@ -698,7 +724,7 @@ export default function PdfWorkbench({
                   }
                   className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  Odd Pages
+                  {merge ? "Odd PDFs" : "Odd Pages"}
                 </button>
                 <button
                   type="button"
@@ -709,7 +735,7 @@ export default function PdfWorkbench({
                   }
                   className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  Even Pages
+                  {merge ? "Even PDFs" : "Even Pages"}
                 </button>
               </div>
             </div>
@@ -722,6 +748,7 @@ export default function PdfWorkbench({
         <span className="font-medium text-[var(--accent)]">
           {busy
             ? "Processing PDF in memory…"
+            : merge ? `${tiles.length} ${tiles.length === 1 ? "PDF" : "PDFs"} · ${selectedCount} selected · ${pageCount(tiles)} output pages`
             : `${tiles.length} items · ${selectedCount} selected · ${pageCount(tiles, activeLayout)} output pages`}
         </span>
         <span className="text-[var(--text-muted)]">

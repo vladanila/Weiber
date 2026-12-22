@@ -11,6 +11,8 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
   const grid = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const stop = useRef<(() => void) | null>(null);
+  const reveal = useRef<string | null>(null);
+  function revealFile(uid: string) { reveal.current = uid; }
   const boxes = useRef(new Map<string, { x: number; y: number }>());
 
   useLayoutEffect(() => {
@@ -22,6 +24,12 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
       const id = el.dataset.pageId!;
       const rect = { x: el.offsetLeft, y: el.offsetTop };
       boxes.current.set(id, rect);
+      if (reveal.current === id) {
+        const strip = grid.current;
+        const min = rect.x + el.offsetWidth + 4 - strip.clientWidth;
+        strip.scrollLeft = Math.max(min, Math.min(strip.scrollLeft, rect.x - 4));
+        reveal.current = null;
+      }
       const from = previous.get(id);
       if (from && animate && el.animate) {
         const dx = from.x - rect.x, dy = from.y - rect.y;
@@ -40,11 +48,14 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
     const handle = event.currentTarget;
     const pointer = event.pointerId;
     handle.setPointerCapture(pointer);
+    const strip = grid.current;
+    const file = !!tile.wholePdfPages;
+    const origin = tiles.indexOf(tile);
     const selected = tiles.filter(t => t.selected);
-    const group = tile.selected && selected.length < tiles.length && selected.length > 1;
+    const group = !file && tile.selected && selected.length < tiles.length && selected.length > 1;
     const ids = new Set((group ? selected : [tile]).map(t => t.uid));
     const cards = Array.from(grid.current.querySelectorAll<HTMLElement>("[data-page-id]"));
-    const vertical = cards[0].offsetLeft === cards[1].offsetLeft;
+    const vertical = !file && cards[0].offsetLeft === cards[1].offsetLeft;
     let x = event.clientX, y = event.clientY;
     let target = -1, after = false, frame = 0;
     const badge = document.createElement("div");
@@ -63,7 +74,7 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
         badge.append(thumb);
       }
     }
-    badge.append(group ? ids.size + " pages" : "Page " + (tiles.indexOf(tile) + 1));
+    badge.append(group ? ids.size + " pages" : (file ? "PDF " : "Page ") + (origin + 1));
     document.body.append(badge);
     const width = badge.offsetWidth, height = badge.offsetHeight;
 
@@ -79,7 +90,8 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
         if (distance < best) {
           best = distance;
           index = i;
-          end = vertical ? dy > 0 : dx > 0;
+          // Dropping anywhere on the adjacent PDF swaps the files.
+          end = file ? i > origin : vertical ? dy > 0 : dx > 0;
         }
       });
       if (index !== target || end !== after) {
@@ -89,6 +101,15 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
       }
     }
     function scroll() {
+      if (file && strip.scrollWidth > strip.clientWidth) {
+        const rect = strip.getBoundingClientRect();
+        const dx = x < rect.left + 36 ? -10 : x > rect.right - 36 ? 10 : 0;
+        if (dx && y >= rect.top && y <= rect.bottom) {
+          const old = strip.scrollLeft;
+          strip.scrollLeft += dx;
+          if (old !== strip.scrollLeft) locate();
+        }
+      }
       const dy = y < 68 ? -14 : y > window.innerHeight - 68 ? 14 : 0;
       if (dy) { window.scrollBy(0, dy); locate(); }
       frame = requestAnimationFrame(scroll);
@@ -119,7 +140,10 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
       cancel();
       const bounds = grid.current?.getBoundingClientRect();
       const inside = bounds && x >= bounds.left - 24 && x <= bounds.right + 24 && y >= bounds.top - 24 && y <= bounds.bottom + 24;
-      if (moved && inside && !ids.has(tiles[target].uid)) update(movePages(tiles, ids, target + Number(after)));
+      if (moved && inside && !ids.has(tiles[target].uid)) {
+        if (file) revealFile(tile.uid);
+        update(movePages(tiles, ids, target + Number(after)));
+      }
     }
     stop.current = cancel;
     handle.addEventListener("pointermove", move);
@@ -139,5 +163,5 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
     if (drag.vertical) return drag.after ? "shadow-[0_5px_var(--accent)]" : "shadow-[0_-5px_var(--accent)]";
     return drag.after ? "shadow-[5px_0_var(--accent)]" : "shadow-[-5px_0_var(--accent)]";
   }
-  return { grid, start, marker: tiles.map((_, i) => marker(i)) };
+  return { grid, start, revealFile, marker: tiles.map((_, i) => marker(i)) };
 }
