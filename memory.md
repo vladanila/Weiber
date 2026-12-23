@@ -9,9 +9,7 @@
 - **Project Name:** Weiber — Local-First Browser Utility Studio
 - **Local Workspace:** `c:\Users\Geetartha Sarma\Desktop\github projects\Weiber`
 - **GitHub Repository:** `https://github.com/vladanila/Weiber` (`main` branch, git author email `geetarthasarma1@gmail.com`)
-- **Live Deployments:**
-  - **Cloudflare Workers Static Assets:** `https://weiber.geetarthasarma1.workers.dev` (Worker name: `weiber`)
-  - **GitHub Pages:** `https://vladanila.github.io/Weiber/` (built with `NEXT_PUBLIC_BASE_PATH=/Weiber`)
+- Publish releases only to [GitHub Pages](https://vladanila.github.io/Weiber/). Leave the existing Cloudflare site unchanged.
 - **Core Promise:** `100%` client-side browser studio. Static HTML/JS/CSS export (`output: "export"` into `out/`), zero backend APIs, and zero server uploads. All file/text/media processing executes locally via `Canvas / OffscreenCanvas`, `Web Workers`, `Web Crypto`, `Web Audio`, `pdf-lib`, `pdfjs-dist`, `fflate`, `gifenc`, `qrcode`, `jsqr`, and `jsbarcode`.
 
 ---
@@ -55,7 +53,7 @@ Verified from `package.json`:
 | GIF / QR / Barcodes | `gifenc`, `qrcode`, `jsqr`, `jsbarcode` | `^1.0.3`, `^1.5.4`, `^1.4.0`, `^3.12.3` | `src/types/gifenc.d.ts` supplies `gifenc` types |
 | Testing | `vitest` | `^3.2.4` | Node test environment (`vitest.config.ts`) |
 | Linting | `eslint`, `eslint-config-next` | `^10`, `16.5.1` | Core Web Vitals + TypeScript + React hooks checks |
-| Deployment CLI | `cf` | `^1.0.0-rc.6` | Cloudflare CLI (`cf.cmd deploy ./out`) |
+| Deployment | GitHub Pages | GitHub Actions | Push to `main` |
 
 **Fonts (`src/app/layout.tsx`):** `Plus Jakarta Sans` (`--font-jakarta`), `Space Grotesk` (`--font-space`), `JetBrains Mono` (`--font-jetbrains`).
 
@@ -73,7 +71,7 @@ Verified from `package.json`:
 - `public/pdf/pdf.worker.min.mjs` — Static PDF.js worker script.
 - `public/sw.js` uses a release cache per deployment path. `scripts/check-export.mjs` stamps the worker and lists the app and category resources in `offline.json`. Settings can download pinned tools or the full catalogue, stop and resume in groups, verify cache coverage and remove downloads. The browser may evict cached assets.
 - `src/lib/drafts.ts` and `DraftRecovery.tsx` provide optional recovery in 16 workspaces. Only explicitly selected text and settings are eligible. They use versioned localStorage entries limited to 128 KiB per tool, outside the file vault. An existing draft requires a restore or discard decision. A generation identifier prevents pending writes from reviving cleared drafts. Keep drafts disabled by default and clear them when history is cleared or turned off.
-- `Desktop.tsx` handles install availability and offline status. Keep the manifest scope, shortcuts and 192/512 PNG icons in sync with both static deployments.
+- `Desktop.tsx` handles install availability and offline status. Keep the manifest scope, shortcuts and 192/512 PNG icons in sync with the GitHub Pages base path.
 
 ### App Router Routes (`src/app/`)
 Static export generates `154` routes (`/` + info pages + `/categories/[category]/` x 10 + `/tools/[slug]/` x 131):
@@ -188,14 +186,7 @@ npm.cmd run dev    # Starts local Next.js dev server
 ```
 
 ### Deploying
-- **Cloudflare Workers:**
-  ```powershell
-  npm.cmd run build
-  cf.cmd deploy ./out --message "Describe changes"
-  ```
-  Or `npm.cmd run deploy`. Production URL: `https://weiber.geetarthasarma1.workers.dev`.
-- **GitHub Pages:**
-  Push to `main`: `.github/workflows/deploy-pages.yml` automatically builds with `NEXT_PUBLIC_BASE_PATH=/Weiber`, creates `out/.nojekyll`, and publishes to `https://vladanila.github.io/Weiber/`.
+Push the tested changes to `origin/main`. The [GitHub Pages workflow](https://github.com/vladanila/Weiber/actions/workflows/deploy-pages.yml) builds with `NEXT_PUBLIC_BASE_PATH=/Weiber`. Verify the workflow and check the live page. Skip `npm run deploy`, which targets the legacy Cloudflare Worker.
 
 ---
 
@@ -220,7 +211,7 @@ npm.cmd run dev    # Starts local Next.js dev server
 4. **Registry Mapping:** Add the lazy `dynamic(() => import("@/tools/impl/<ToolName>"), { ssr: false, loading: ToolChunkFallback })` entry in `src/tools/registry.ts`.
 5. **Icon & Art:** Ensure `src/components/CategoryIcon.tsx` (`getToolIcon`) and optionally `src/components/ToolPreviewArt.tsx` style the new slug cleanly.
 6. **Docs & Tests:** Update tool counts/listings in `README.md`, `memory.md`, and `src/lib/__tests__/core.test.ts` (update expected `TOOLS` length assertion + add pure-logic unit tests if appropriate).
-7. **Verify & Ship:** Run `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run build`; verify UI in headless/live browser; commit, push (`origin/main`), and deploy to Cloudflare Workers (`cf.cmd deploy ./out`).
+7. Run tests, lint, type checks and local builds before publishing to GitHub Pages only.
 
 ### Current workflow and data guarantees
 - `src/lib/workflow.ts` defines compatible steps and validates stored presets. `runWorkflow.ts` applies steps to files sequentially. PDF merge is an explicit first step. Each failed file has its own error. Completed results remain available after cancellation.

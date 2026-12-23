@@ -7,7 +7,10 @@ import type { PageTile } from "@/lib/pdfTools";
 
 type Drag = { ids: Set<string>; target: number; after: boolean; vertical: boolean };
 
-export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => void) {
+export type CardType = "PDF" | "Image" | "Page";
+
+export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => void, cardType: CardType) {
+  const horizontal = cardType !== "Page";
   const grid = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const stop = useRef<(() => void) | null>(null);
@@ -41,7 +44,7 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
 
   useEffect(() => () => stop.current?.(), [tiles]);
 
-  function start(event: PointerEvent<HTMLElement>, tile: PageTile) {
+  function start(event: PointerEvent<HTMLElement>, tile: PageTile, fromGrip = false) {
     if (event.button !== 0 || !event.isPrimary || !grid.current || tiles.length < 2) return;
     event.preventDefault();
     stop.current?.();
@@ -49,13 +52,12 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
     const pointer = event.pointerId;
     handle.setPointerCapture(pointer);
     const strip = grid.current;
-    const file = !!tile.wholePdfPages;
     const origin = tiles.indexOf(tile);
     const selected = tiles.filter(t => t.selected);
-    const group = !file && tile.selected && selected.length < tiles.length && selected.length > 1;
+    const group = fromGrip && cardType !== "PDF" && tile.selected && selected.length < tiles.length && selected.length > 1;
     const ids = new Set((group ? selected : [tile]).map(t => t.uid));
     const cards = Array.from(grid.current.querySelectorAll<HTMLElement>("[data-page-id]"));
-    const vertical = !file && cards[0].offsetLeft === cards[1].offsetLeft;
+    const vertical = !horizontal && cards[0].offsetLeft === cards[1].offsetLeft;
     let x = event.clientX, y = event.clientY;
     let target = -1, after = false, frame = 0;
     const badge = document.createElement("div");
@@ -74,7 +76,7 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
         badge.append(thumb);
       }
     }
-    badge.append(group ? ids.size + " pages" : (file ? "PDF " : "Page ") + (origin + 1));
+    badge.append(group ? ids.size + (cardType === "Image" ? " images" : " pages") : cardType + " " + (origin + 1));
     document.body.append(badge);
     const width = badge.offsetWidth, height = badge.offsetHeight;
 
@@ -90,8 +92,8 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
         if (distance < best) {
           best = distance;
           index = i;
-          // Dropping anywhere on the adjacent PDF swaps the files.
-          end = file ? i > origin : vertical ? dy > 0 : dx > 0;
+          // In a strip the whole adjacent card is a drop target.
+          end = horizontal ? i > origin : vertical ? dy > 0 : dx > 0;
         }
       });
       if (index !== target || end !== after) {
@@ -101,7 +103,7 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
       }
     }
     function scroll() {
-      if (file && strip.scrollWidth > strip.clientWidth) {
+      if (horizontal && strip.scrollWidth > strip.clientWidth) {
         const rect = strip.getBoundingClientRect();
         const dx = x < rect.left + 36 ? -10 : x > rect.right - 36 ? 10 : 0;
         if (dx && y >= rect.top && y <= rect.bottom) {
@@ -141,7 +143,7 @@ export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => voi
       const bounds = grid.current?.getBoundingClientRect();
       const inside = bounds && x >= bounds.left - 24 && x <= bounds.right + 24 && y >= bounds.top - 24 && y <= bounds.bottom + 24;
       if (moved && inside && !ids.has(tiles[target].uid)) {
-        if (file) revealFile(tile.uid);
+        if (horizontal) revealFile(tile.uid);
         update(movePages(tiles, ids, target + Number(after)));
       }
     }

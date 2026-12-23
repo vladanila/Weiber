@@ -25,6 +25,36 @@ describe("Image layout and page ordering", () => {
     expect(tiles.map(t => t.uid)).toEqual(["0", "1", "2", "3", "4"]);
   });
 
+  it("exports same-named files in card order after right and left moves", async () => {
+    const files = ["india-physical", "ruled", "dot-grid"].map(name =>
+      new File([new Uint8Array(readFileSync("public/downloads/" + name + ".png"))], "scan.png", { type: "image/png" })
+    );
+    const { docs, pages } = await inspectFilesForWorkbench(files);
+    const sources = new Map(docs.map(doc => [doc.id, doc]));
+    const sizes = docs.map(({ bytes }) => {
+      const header = new DataView(bytes.buffer, bytes.byteOffset);
+      return [header.getUint32(16) * .75, header.getUint32(20) * .75];
+    });
+    const order = async (tiles: typeof pages) => {
+      const layout: ImageLayout = { ...defaultLayout, paper: "Original", margin: 0 };
+      const doc = await PDFDocument.load(await assemblePdfDocument(sources, tiles, { layout }));
+      return doc.getPages().map(p => [p.getWidth(), p.getHeight()]);
+    };
+    const first = new Set([pages[0].uid]);
+    const right = movePages(pages, first, 3);
+    expect(await order(right)).toEqual([sizes[1], sizes[2], sizes[0]]);
+    expect(await order(movePages(right, first, 0))).toEqual(sizes);
+  });
+
+  it("retains rotations and selected-image order when moving a group", async () => {
+    const { tiles } = await pictures(5);
+    const selected = new Set(["0", "2", "3"]);
+    const moved = movePages(tiles, selected, 5);
+    expect(moved.map(t => t.uid)).toEqual(["1", "4", "0", "2", "3"]);
+    expect(moved.filter(t => selected.has(t.uid)).map(t => t.rotationDelta)).toEqual([0, 180, 270]);
+    expect(pageCount(moved, { ...defaultLayout, perPage: 4 })).toBe(2);
+  });
+
   for (const perPage of [1, 2, 4, 6, 9] as const) {
     it("keeps a partial last sheet with " + perPage + " images per page", async () => {
       const { tiles, build } = await pictures(perPage + 1);

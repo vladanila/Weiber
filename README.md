@@ -113,9 +113,7 @@ Undo and redo support up to 40 edits in Workflows, Photo Studio, Image Compresso
 
 ## Live Deployment
 
-Hosted live on **Cloudflare Workers Static Assets** via [`cloudflare.config.ts`](./cloudflare.config.ts):
-
-- **Production URL**: https://weiber.geetarthasarma1.workers.dev
+[Weiber on GitHub Pages](https://vladanila.github.io/Weiber/) updates on pushes to `main` through the [Pages workflow](./.github/workflows/deploy-pages.yml).
 
 ## Scripts
 
@@ -123,9 +121,8 @@ Hosted live on **Cloudflare Workers Static Assets** via [`cloudflare.config.ts`]
 npm run dev     # Start local Next.js dev server
 npm run lint    # Run ESLint across src/
 npm run build   # Build static export into out/
-npm run deploy  # Build static export and deploy to Cloudflare Workers
 ```
 
 ## Static Hosting Note
 
-The production build outputs a purely static site into `out/` (`output: "export"`). Cloudflare Workers Static Assets (`cloudflare.config.ts`) serves directory trailing slashes (`auto-trailing-slash`), the custom `out/404.html` page (`404-page`), and `.mjs` worker modules (including `out/pdf/pdf.worker.min.mjs`) with the proper `application/javascript` MIME type.
+The Pages workflow sets `NEXT_PUBLIC_BASE_PATH=/Weiber` and publishes the static export from `out/` with a `.nojekyll` file.

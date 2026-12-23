@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DocumentPreview, PagePreview } from "./PagePreview";
 import { assemblePdfDocument, type PageTile, type SourceDocument } from "@/lib/pdfTools";
 import { type ImageLayout, pageCount } from "@/lib/imageLayout";
+import type { CardType } from "./usePageDrag";
 import { formatBytes } from "@/data/catalog";
 
 export type Assembly = {
@@ -86,7 +87,8 @@ export function LayoutControls({ value, change }: { value: ImageLayout; change: 
   </fieldset>;
 }
 
-export function EnlargedPage({ tiles, docs, initial, close }: {
+export function EnlargedPage({ tiles, docs, initial, close, cardType }: {
+  cardType: CardType;
   tiles: PageTile[]; docs: Map<string, SourceDocument>; initial: number; close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -97,7 +99,7 @@ export function EnlargedPage({ tiles, docs, initial, close }: {
     node.showModal();
     return () => node.close();
   }, []);
-  return <dialog ref={dialog} aria-label={tile.wholePdfPages ? "PDF cover" : "Enlarged page"} onCancel={close}
+  return <dialog ref={dialog} aria-label={cardType === "PDF" ? "PDF cover" : "Enlarged " + cardType.toLowerCase()} onCancel={close}
     className="m-auto w-[min(92vw,860px)] rounded-3xl bg-[var(--bg-surface)] p-5 text-[var(--text-primary)] shadow-xl backdrop:bg-black/60"
     onKeyDown={e => {
       if (e.key === "ArrowLeft" && index) setIndex(index - 1);
@@ -111,7 +113,7 @@ export function EnlargedPage({ tiles, docs, initial, close }: {
       rotation={tile.rotationDelta} large />
     <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs">
       <button type="button" className="wb-button" disabled={!index} onClick={() => setIndex(index - 1)}>Previous</button>
-      <span aria-live="polite">{tile.wholePdfPages ? "PDF" : "Page"} {index + 1} of {tiles.length}</span>
+      <span aria-live="polite">{cardType} {index + 1} of {tiles.length}</span>
       <button type="button" className="wb-button" disabled={index === tiles.length - 1} onClick={() => setIndex(index + 1)}>Next</button>
     </div>
   </dialog>;

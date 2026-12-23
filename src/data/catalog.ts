@@ -588,12 +588,12 @@ export const TOOLS: ToolEntry[] = [
     categoryId: "pdf",
     tagline: "Convert PNG & JPEG into PDF",
     description:
-      "Combine multiple images cleanly into a single scaled PDF document strictly inside your browser.",
+      "Drag images left or right to arrange them, then create a PDF with one or more images per page.",
     engineTarget: "Canvas / OffscreenCanvas",
     accepts: ["image"],
     tags: ["pdf", "images", "png", "jpeg", "scan"],
     formatBadge: "Image",
-    capabilities: ["Multi-Image Add", "Page Rotate", "Reorder Tiles"],
+    capabilities: ["Multi-Image Add", "Rotate Images", "Drag to Reorder Images"],
   },
   {
     slug: "pdf-to-images",
