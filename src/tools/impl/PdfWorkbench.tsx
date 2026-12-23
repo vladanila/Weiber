@@ -49,7 +49,8 @@ export default function PdfWorkbench({
   const [tiles, setTiles, history, resetTiles] = useEditHistory<PageTile[]>([]);
   const imagesOnly = tiles.length > 0 && tiles.every(tile => tile.kind === "image");
   const imageOrder = imageTool && imagesOnly;
-  const strip = merge || imageOrder;
+  const organize = tool.slug === "pdf-organize";
+  const strip = merge || imageOrder || organize;
   const cardType = merge ? "PDF" : imageOrder ? "Image" : "Page";
   const itemName = merge ? "PDF" : imageOrder ? "image" : "page";
   const [prepared, setPrepared] = useState<{ file: File; tiles: PageTile[]; watermarkText: string; layout?: ImageLayout } | null>(null);
@@ -100,7 +101,7 @@ export default function PdfWorkbench({
         return {
           accept: ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg",
           emptyTitle: "Drop a PDF to rotate, reorder, or duplicate pages",
-          emptyBody: "Visual page grid to turn pages, reorder sequence, duplicate sheets, or reverse order offline.",
+          emptyBody: "Drag thumbnails left or right to arrange your pages. Rotate, duplicate or remove pages before exporting.",
           addLabel: "Select PDF",
           exportLabel: "Export PDF",
         };
@@ -212,7 +213,7 @@ export default function PdfWorkbench({
     watermarkText, layout: activeLayout,
   }), [docsMap, tiles, selectedOnly, watermarkText, activeLayout]);
   const preview = useAssemblyPreview(request, view !== "grid");
-  const { grid, start, marker, revealFile } = usePageDrag(tiles, setTiles, cardType);
+  const { grid, start, marker, revealFile } = usePageDrag(tiles, setTiles, cardType, strip);
 
   const moveTile = (idx: number, delta: -1 | 1) => {
     const nextIdx = idx + delta;
@@ -512,14 +513,14 @@ export default function PdfWorkbench({
             {view !== "grid" ? <OutputPanel request={request} result={preview} /> : <>
             <p className="mb-4 text-xs leading-relaxed text-[var(--text-muted)]">
               {merge ? "Drag a PDF left or right, or use the arrows. Pages within each PDF stay in order."
-                : imageOrder ? (partial && selectedCount > 1
-                  ? "Drag a thumbnail to move one image, or drag a checked image’s grip to move the " + selectedCount + " selected images together."
-                  : "Drag images left or right, or use the arrows. Use the expand button to zoom in.")
+                : strip ? (partial && selectedCount > 1
+                  ? `Drag a thumbnail to move one ${itemName}, or use the grip on a checked card to move the ${selectedCount} selected ${itemName}s together.`
+                  : `Drag ${itemName} thumbnails left or right, or use the arrows. Use the expand button to zoom in.`)
                 : partial && selectedCount > 1
                 ? "Drag the handle on a checked page to move the " + selectedCount + " selected pages together."
                 : "Drag a handle to move a page. For group moves, check only the pages you want to move. Click a preview to enlarge it."}
             </p>
-            <div ref={grid} aria-label={merge ? "PDF merge order" : imageOrder ? "Image order" : undefined} role={strip ? "group" : undefined}
+            <div ref={grid} aria-label={merge ? "PDF merge order" : strip ? cardType + " order" : undefined} role={strip ? "group" : undefined}
               className={strip ? "relative flex gap-3 overflow-x-auto overscroll-x-contain px-1 pt-1 pb-4" : "relative grid gap-3"} style={{
               gridTemplateColumns: strip ? undefined : "repeat(auto-fill,minmax(min(100%, " + (148 + size * .53) + "px), 1fr))",
               "--thumbnail-height": size + "px",
@@ -564,17 +565,18 @@ export default function PdfWorkbench({
                     <div className="mt-3 flex flex-col gap-2 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-center">
                       {strip ? <>
                         <div className="relative w-full touch-pan-y">
-                          <PagePreview bytes={docsMap.get(tile.docId)!.bytes} page={1} image={imageOrder} rotation={tile.rotationDelta} />
+                          <PagePreview bytes={docsMap.get(tile.docId)!.bytes} page={tile.sourcePageIndex + 1}
+                            image={tile.kind === "image"} rotation={tile.rotationDelta} />
                           <button type="button" aria-label={`Enlarge ${itemName} ${idx + 1}`} onClick={() => setZoom(idx)}
                             className="absolute top-1 right-1 grid size-8 place-items-center rounded-lg bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm">
                             <Maximize2 size={15} />
                           </button>
                         </div>
                         <p className="w-full line-clamp-2 text-xs font-semibold [overflow-wrap:anywhere]" title={tile.docName}>{tile.docName}</p>
-                        <p className="text-xs text-[var(--text-muted)]">
+                        {!organize && <p className="text-xs text-[var(--text-muted)]">
                           {imageOrder ? formatBytes(docsMap.get(tile.docId)!.bytes.byteLength)
                             : tile.wholePdfPages + (tile.wholePdfPages === 1 ? " page" : " pages")}
-                        </p>
+                        </p>}
                       </> : <>
                         <button type="button" aria-label={"Enlarge page " + (idx + 1)} onClick={() => setZoom(idx)}
                           className="group relative block w-full cursor-zoom-in">
@@ -585,13 +587,12 @@ export default function PdfWorkbench({
                         <p className="w-full truncate font-[family-name:var(--font-mono)] text-[11px] font-medium text-[var(--text-primary)]">
                           {tile.docName}
                         </p>
-                        <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                          {tile.kind === "pdf"
-                            ? `Source p.${tile.sourcePageIndex + 1}`
-                            : "Embedded Image"}{" "}
-                          {tile.kind === "pdf" && <> · {tile.widthPt}×{tile.heightPt} pt</>}
-                        </p>
                       </>}
+                      {cardType === "Page" && <p className="text-[11px] text-[var(--text-muted)]">
+                        {tile.kind === "pdf"
+                          ? `Source p.${tile.sourcePageIndex + 1} · ${tile.widthPt}×${tile.heightPt} pt`
+                          : "Embedded Image"}
+                      </p>}
                     </div>
                   </div>
 
@@ -667,7 +668,7 @@ export default function PdfWorkbench({
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">
                 <p className="text-[11px] text-[var(--text-muted)]">{merge ? "PDF files" : imageOrder ? "Images" : "Source Docs"}</p>
                 <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-[var(--text-primary)]">
-                  <Odometer value={strip ? tiles.length : new Set(tiles.map((tile) => tile.docId)).size} />
+                  <Odometer value={merge || imageOrder ? tiles.length : new Set(tiles.map((tile) => tile.docId)).size} />
                 </p>
               </div>
               <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5">

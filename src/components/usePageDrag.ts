@@ -9,8 +9,9 @@ type Drag = { ids: Set<string>; target: number; after: boolean; vertical: boolea
 
 export type CardType = "PDF" | "Image" | "Page";
 
-export function usePageDrag(tiles: PageTile[], update: (next: PageTile[]) => void, cardType: CardType) {
-  const horizontal = cardType !== "Page";
+export function usePageDrag(
+  tiles: PageTile[], update: (next: PageTile[]) => void, cardType: CardType, horizontal: boolean
+) {
   const grid = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const stop = useRef<(() => void) | null>(null);

@@ -700,12 +700,12 @@ export const TOOLS: ToolEntry[] = [
     categoryId: "pdf",
     tagline: "Reorder, rotate & duplicate pages",
     description:
-      "Visual page grid to turn, rearrange, duplicate, and clean up document pages locally.",
+      "Drag page thumbnails left or right to reorder a PDF. Rotate, duplicate or remove pages locally.",
     engineTarget: "Web Worker",
     accepts: ["pdf"],
     tags: ["pdf", "organize", "reorder", "rotate", "duplicate"],
     formatBadge: "PDF",
-    capabilities: ["Rotate 90°", "Duplicate Page", "Reorder Arrows"],
+    capabilities: ["Rotate 90°", "Duplicate Page", "Drag to Reorder Pages"],
   },
   {
     slug: "pdf-extract-delete",
